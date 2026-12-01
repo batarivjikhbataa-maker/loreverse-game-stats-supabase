@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS public.game_library (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
+  CONSTRAINT game_library_user_id_id_key UNIQUE (user_id, id),
   game_title text NOT NULL CHECK (char_length(trim(game_title)) BETWEEN 1 AND 100),
   genre text NOT NULL CHECK (char_length(trim(genre)) BETWEEN 1 AND 50),
   platform text NOT NULL CHECK (platform IN ('PC', 'Mobile', 'Console', 'Cross-Platform', 'Web')),
@@ -171,7 +172,11 @@ ALTER TABLE public.game_steam_link_nonces ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.game_stats (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  library_entry_id uuid REFERENCES public.game_library(id) ON DELETE SET NULL,
+  library_entry_id uuid,
+  CONSTRAINT game_stats_library_owner_fk
+    FOREIGN KEY (user_id, library_entry_id)
+    REFERENCES public.game_library(user_id, id)
+    ON DELETE SET NULL (library_entry_id),
   game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
   game_title text NOT NULL CHECK (char_length(trim(game_title)) BETWEEN 1 AND 100),
   source_type text NOT NULL CHECK (source_type IN ('manual', 'steam_api', 'official_api')),
@@ -360,7 +365,7 @@ DROP POLICY IF EXISTS "game_mkt_delete_own" ON public.game_marketplace_listings;
 CREATE POLICY "game_mkt_delete_own"
   ON public.game_marketplace_listings FOR DELETE
   TO authenticated
-  USING (auth.uid() = seller_user_id);
+  USING (auth.uid() = seller_user_id AND status <> 'sold');
 
 -- 6. GAME MARKETPLACE REPORTS
 CREATE TABLE IF NOT EXISTS public.game_marketplace_reports (
