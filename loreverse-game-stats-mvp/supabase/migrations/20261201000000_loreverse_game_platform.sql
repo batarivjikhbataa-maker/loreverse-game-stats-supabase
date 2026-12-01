@@ -308,6 +308,10 @@ BEGIN
       NEW.images IS DISTINCT FROM OLD.images
     );
 
+    IF NEW.status = 'sold' AND content_changed THEN
+      RAISE EXCEPTION 'Listing content cannot change while marking it sold';
+    END IF;
+
     IF OLD.status = 'sold' AND (
       content_changed OR NEW.status IS DISTINCT FROM OLD.status
     ) THEN
