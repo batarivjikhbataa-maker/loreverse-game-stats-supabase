@@ -217,7 +217,7 @@ CREATE POLICY "game_stats_update_manual_own"
 DROP POLICY IF EXISTS "game_stats_delete_own" ON public.game_stats;
 CREATE POLICY "game_stats_delete_own"
   ON public.game_stats FOR DELETE
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id AND source_type = 'manual' AND verified = false);
 
 -- 5. GAME MARKETPLACE LISTINGS (New isolated table; does NOT touch existing marketplace_listings)
 CREATE TABLE IF NOT EXISTS public.game_marketplace_listings (
@@ -303,6 +303,12 @@ BEGIN
       NEW.images IS DISTINCT FROM OLD.images
     );
 
+    IF OLD.status = 'sold' AND (
+      content_changed OR NEW.status IS DISTINCT FROM OLD.status
+    ) THEN
+      RAISE EXCEPTION 'Sold listings are immutable';
+    END IF;
+
     IF content_changed AND NEW.status NOT IN ('removed', 'sold') THEN
       NEW.status = 'pending';
       NEW.reviewed_at = NULL;
@@ -360,7 +366,7 @@ CREATE POLICY "game_mkt_delete_own"
 CREATE TABLE IF NOT EXISTS public.game_marketplace_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   listing_id uuid NOT NULL REFERENCES public.game_marketplace_listings(id) ON DELETE CASCADE,
-  reporter_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  reporter_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   reason text NOT NULL CHECK (char_length(trim(reason)) BETWEEN 5 AND 500),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -373,7 +379,7 @@ ALTER TABLE public.game_marketplace_reports ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "game_mkt_reports_insert_authenticated" ON public.game_marketplace_reports;
 CREATE POLICY "game_mkt_reports_insert_authenticated"
   ON public.game_marketplace_reports FOR INSERT
-  WITH CHECK (auth.uid() IS NOT NULL AND (reporter_user_id IS NULL OR reporter_user_id = auth.uid()));
+  WITH CHECK (auth.uid() = reporter_user_id);
 
 DROP POLICY IF EXISTS "game_mkt_reports_select_own" ON public.game_marketplace_reports;
 CREATE POLICY "game_mkt_reports_select_own"
