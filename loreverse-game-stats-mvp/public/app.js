@@ -1,0 +1,951 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = v =>
+    String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeHttps = url => {
+    try {
+      const u = new URL(String(url || ""));
+      return u.protocol === "https:" ? u.toString() : "";
+    } catch {
+      return "";
+    }
+  };
+  const money = v => new Intl.NumberFormat("mn-MN").format(Number(v || 0)) + " ₮";
+
+  const state = {
+    config: null,
+    supabase: null,
+    session: null,
+    authMode: "signin",
+    catalog: [],
+    profiles: [],
+    library: [],
+    stats: [],
+    myListings: [],
+    publicListings: [],
+    community: []
+  };
+
+  window.loreverseGetAccessToken = () => state.session?.access_token || null;
+
+  function showGlobalNotice(message, type = "warn") {
+    const el = $("global-notice");
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.className = "notice " + type;
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  async function api(url, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (options.body && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (state.session?.access_token) {
+      headers.Authorization = "Bearer " + state.session.access_token;
+    }
+    const res = await fetch(url, { ...options, headers });
+    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Хүсэлт амжилтгүй боллоо");
+    }
+    return data;
+  }
+
+  function switchSection(name) {
+    document.querySelectorAll(".app-section").forEach(sec => {
+      sec.hidden = sec.id !== "sec-" + name;
+    });
+    document.querySelectorAll(".nav-btn[data-section]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.section === name);
+    });
+    if (location.hash !== "#" + name) {
+      history.replaceState(null, "", "#" + name);
+    }
+  }
+
+  function populateGameSelects() {
+    const options = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    $("lib-preset").innerHTML = `<option value="">Өөр тоглоом гараар бичих</option>` + options;
+    $("prof-game-select").innerHTML = `<option value="custom">Өөр тоглоом</option>` + options;
+    $("stat-game-select").innerHTML = options + `<option value="custom">Өөр тоглоом</option>`;
+    $("stats-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    $("mkt-game").innerHTML = `<option value="">Сонгох</option>` + options;
+    $("mkt-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    $("comm-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    if (state.catalog[0]) {
+      $("stat-game-title").value = state.catalog[0].name;
+    }
+  }
+
+  function renderAuthUI() {
+    const user = state.session?.user || null;
+    $("auth-open-btn").hidden = Boolean(user);
+    $("auth-logout-btn").hidden = !user;
+    $("hero-login-btn").hidden = Boolean(user);
+    $("nav-user-email").hidden = !user;
+    $("nav-user-email").textContent = user?.email || user?.id || "";
+    $("my-listings-panel").hidden = !user;
+  }
+
+  function renderDashboard() {
+    $("kpi-library").textContent = String(state.library.length);
+    $("kpi-profiles").textContent = String(state.profiles.length);
+    const totalHours = state.stats.reduce((sum, s) => sum + Number(s.hoursPlayed || 0), 0);
+    const verifiedCount = state.stats.filter(s => s.verified).length;
+    const manualCount = state.stats.filter(s => !s.verified).length;
+    $("kpi-hours").textContent = totalHours.toFixed(1) + " ц";
+    $("kpi-stats-breakdown").textContent = `Баталгаажсан: ${verifiedCount} · Гараар: ${manualCount}`;
+    $("kpi-listings").textContent = String(state.myListings.length);
+
+    const recentLib = state.library.slice(0, 5);
+    $("dash-recent-library").innerHTML = recentLib.length
+      ? recentLib
+          .map(
+            g =>
+              `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><strong>${esc(
+                g.gameTitle
+              )}</strong><div class="meta-line"><span>${esc(g.platform)}</span><span>·</span><span>${esc(
+                g.genre
+              )}</span>${g.playerIdentifier ? `<span>·</span><span class="mono">${esc(g.playerIdentifier)}</span>` : ""}</div></div>`
+          )
+          .join("")
+      : `<div class="muted">Одоогоор тоглоомын санд бүртгэл алга.</div>`;
+
+    const recentStats = state.stats.slice(0, 5);
+    $("dash-recent-stats").innerHTML = recentStats.length
+      ? recentStats
+          .map(
+            s =>
+              `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><strong>${esc(
+                s.gameTitle
+              )}</strong><div class="meta-line"><span class="${
+                s.verified ? "verified-text" : "manual-text"
+              }">${s.verified ? "Баталгаажсан · Steam API" : "Гараар оруулсан · Баталгаажаагүй"}</span><span>·</span><span class="tabular">${
+                s.hoursPlayed !== null ? esc(s.hoursPlayed) + " цаг" : "—"
+              }</span></div></div>`
+          )
+          .join("")
+      : `<div class="muted">Одоогоор статистик бүртгэгдээгүй байна.</div>`;
+  }
+
+  function renderLibrary() {
+    const el = $("library-list");
+    if (!state.session) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Тоглоомын сангаа удирдахын тулд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.</div>`;
+      return;
+    }
+    if (!state.library.length) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Одоогоор тоглоом нэмээгүй байна. “+ Тоглоом нэмэх” товчийг дарна уу.</div>`;
+      return;
+    }
+    const statusLabels = {
+      playing: "Тоглож байгаа",
+      completed: "Дуусгасан",
+      paused: "Түр зогсоосон",
+      wishlist: "Хүслийн жагсаалт"
+    };
+    el.innerHTML = state.library
+      .map(
+        g => `
+        <article class="item-card">
+          <div>
+            <div class="meta-line">
+              <span>${esc(g.platform)}</span>
+              <span>·</span>
+              <span>${esc(g.genre)}</span>
+              <span>·</span>
+              <span>${esc(statusLabels[g.status] || g.status)}</span>
+            </div>
+            <h3 style="margin-top:8px">${esc(g.gameTitle)}</h3>
+            ${
+              g.playerIdentifier
+                ? `<div class="small muted">Тоглогчийн ID: <span class="mono">${esc(g.playerIdentifier)}</span></div>`
+                : ""
+            }
+            ${g.notes ? `<p class="small muted" style="margin-bottom:0">${esc(g.notes)}</p>` : ""}
+          </div>
+          <div class="actions-row">
+            <button class="btn secondary sm" type="button" data-edit-lib="${esc(g.id)}">Засах</button>
+            <button class="btn danger sm" type="button" data-del-lib="${esc(g.id)}">Устгах</button>
+          </div>
+        </article>`
+      )
+      .join("");
+
+    el.querySelectorAll("[data-edit-lib]").forEach(btn => {
+      btn.onclick = () => {
+        const item = state.library.find(x => x.id === btn.dataset.editLib);
+        if (!item) return;
+        $("lib-id").value = item.id;
+        $("lib-game-id").value = item.gameId;
+        $("lib-game-title").value = item.gameTitle;
+        $("lib-genre").value = item.genre;
+        $("lib-platform").value = item.platform;
+        $("lib-player-id").value = item.playerIdentifier;
+        $("lib-status").value = item.status;
+        $("lib-notes").value = item.notes;
+        $("library-form-title").textContent = "Тоглоомын мэдээлэл засах";
+        $("library-form-panel").hidden = false;
+        $("library-form-panel").scrollIntoView({ behavior: "smooth" });
+      };
+    });
+
+    el.querySelectorAll("[data-del-lib]").forEach(btn => {
+      btn.onclick = async () => {
+        if (btn.dataset.confirm !== "1") {
+          btn.dataset.confirm = "1";
+          btn.textContent = "Баталгаажуулах?";
+          return;
+        }
+        try {
+          await api("/api/library/" + encodeURIComponent(btn.dataset.delLib), { method: "DELETE" });
+          await loadLibrary();
+          renderDashboard();
+        } catch (err) {
+          showGlobalNotice(err.message, "error");
+        }
+      };
+    });
+  }
+
+  function renderProfiles() {
+    const el = $("profiles-list");
+    if (!state.session) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Тоглоомын профайл үүсгэхийн тулд нэвтэрнэ үү.</div>`;
+      return;
+    }
+    if (!state.profiles.length) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Нэг хэрэглэгч олон тоглоомын профайл үүсгэж болно.</div>`;
+      return;
+    }
+    el.innerHTML = state.profiles
+      .map(p => {
+        const avatar = safeHttps(p.avatarUrl);
+        return `
+        <article class="item-card">
+          <div>
+            <div class="avatar-row">
+              ${
+                avatar
+                  ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(p.displayName)}" referrerpolicy="no-referrer">`
+                  : `<div class="avatar-fallback">${esc((p.displayName || "L").slice(0, 1).toUpperCase())}</div>`
+              }
+              <div>
+                <h3 style="margin:0">${esc(p.displayName)}</h3>
+                <div class="meta-line">
+                  <span>${esc(p.gameName)}</span>
+                  ${p.levelRank ? `<span>·</span><span>${esc(p.levelRank)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <div class="small muted" style="margin-top:10px">
+              ID: <span class="mono">${esc(p.playerIdentifier)}</span> · ${p.isPublic ? "Нийтийн" : "Хувийн"}
+            </div>
+            ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
+          </div>
+          <div class="actions-row">
+            <button class="btn secondary sm" type="button" data-edit-prof="${esc(p.id)}">Засах</button>
+            <button class="btn danger sm" type="button" data-del-prof="${esc(p.id)}">Устгах</button>
+          </div>
+        </article>`;
+      })
+      .join("");
+
+    el.querySelectorAll("[data-edit-prof]").forEach(btn => {
+      btn.onclick = () => {
+        const p = state.profiles.find(x => x.id === btn.dataset.editProf);
+        if (!p) return;
+        $("prof-id").value = p.id;
+        $("prof-display-name").value = p.displayName;
+        $("prof-game-select").value = state.catalog.some(g => g.id === p.gameId) ? p.gameId : "custom";
+        $("prof-game-name").value = p.gameName;
+        $("prof-player-id").value = p.playerIdentifier;
+        $("prof-level-rank").value = p.levelRank;
+        $("prof-avatar-url").value = p.avatarUrl;
+        $("prof-is-public").value = p.isPublic ? "true" : "false";
+        $("prof-bio").value = p.bio;
+        $("profile-form-title").textContent = "Профайл засах";
+        $("profile-form-panel").hidden = false;
+        $("profile-form-panel").scrollIntoView({ behavior: "smooth" });
+      };
+    });
+
+    el.querySelectorAll("[data-del-prof]").forEach(btn => {
+      btn.onclick = async () => {
+        if (btn.dataset.confirm !== "1") {
+          btn.dataset.confirm = "1";
+          btn.textContent = "Баталгаажуулах?";
+          return;
+        }
+        try {
+          await api("/api/profiles/" + encodeURIComponent(btn.dataset.delProf), { method: "DELETE" });
+          await Promise.all([loadProfiles(), loadCommunity()]);
+          renderDashboard();
+        } catch (err) {
+          showGlobalNotice(err.message, "error");
+        }
+      };
+    });
+  }
+
+  function renderStats() {
+    const tbody = $("stats-table-body");
+    if (!state.session) {
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">Нэвтэрсний дараа таны статистик харагдана.</td></tr>`;
+      return;
+    }
+    const filterGame = $("stats-filter-game").value;
+    const rows = filterGame ? state.stats.filter(s => s.gameId === filterGame) : state.stats;
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">Энэ тоглоомд статистик бүртгэгдээгүй байна.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows
+      .map(s => {
+        const metricsText = Object.entries(s.customMetrics || {})
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(" · ");
+        return `
+        <tr>
+          <td><strong>${esc(s.gameTitle)}</strong></td>
+          <td class="${s.verified ? "verified-text" : "manual-text"}">
+            ${s.verified ? "Баталгаажсан · Steam API" : "Гараар оруулсан · Баталгаажаагүй"}
+          </td>
+          <td>${esc(s.rankLabel || "—")}</td>
+          <td class="num">${s.hoursPlayed !== null ? esc(s.hoursPlayed) + " ц" : "—"}</td>
+          <td class="num">${
+            s.matchesPlayed !== null ? `${esc(s.matchesPlayed)} / ${esc(s.wins ?? 0)}` : "—"
+          }</td>
+          <td class="small muted">${esc(metricsText || "—")}</td>
+          <td><button class="btn danger sm" type="button" data-del-stat="${esc(s.id)}">Устгах</button></td>
+        </tr>`;
+      })
+      .join("");
+
+    tbody.querySelectorAll("[data-del-stat]").forEach(btn => {
+      btn.onclick = async () => {
+        if (btn.dataset.confirm !== "1") {
+          btn.dataset.confirm = "1";
+          btn.textContent = "Устгах уу?";
+          return;
+        }
+        try {
+          await api("/api/stats/" + encodeURIComponent(btn.dataset.delStat), { method: "DELETE" });
+          await loadStats();
+          renderDashboard();
+        } catch (err) {
+          showGlobalNotice(err.message, "error");
+        }
+      };
+    });
+  }
+
+  function renderMarketplace() {
+    const gameNames = Object.fromEntries(state.catalog.map(g => [g.id, g.name]));
+    const statusLabels = {
+      pending: "Шалгагдаж байна",
+      active: "Идэвхтэй",
+      rejected: "Татгалзсан",
+      sold: "Зарагдсан",
+      removed: "Устгасан"
+    };
+
+    if (state.session) {
+      const myEl = $("my-listings-list");
+      myEl.innerHTML = state.myListings.length
+        ? state.myListings
+            .map(
+              x => `
+            <article class="item-card">
+              <div>
+                <div class="meta-line">
+                  <span>${esc(gameNames[x.gameId] || x.gameId)}</span>
+                  <span>·</span>
+                  <span class="${x.status === "active" ? "verified-text" : "manual-text"}">${esc(
+                statusLabels[x.status] || x.status
+              )}</span>
+                </div>
+                <h3 style="margin-top:8px">${esc(x.title)}</h3>
+                <div class="tabular" style="font-size:18px;font-weight:800;color:var(--gold-soft)">${esc(
+                  money(x.priceMnt)
+                )}</div>
+                ${
+                  x.rejectionReason
+                    ? `<p class="small danger-text">Шалтгаан: ${esc(x.rejectionReason)}</p>`
+                    : ""
+                }
+              </div>
+              <div class="actions-row">
+                <button class="btn secondary sm" type="button" data-edit-mkt="${esc(x.id)}">Засах</button>
+                <button class="btn danger sm" type="button" data-del-mkt="${esc(x.id)}">Устгах</button>
+              </div>
+            </article>`
+            )
+            .join("")
+        : `<div class="empty-box" style="grid-column:1/-1">Та одоогоор зар оруулаагүй байна.</div>`;
+
+      myEl.querySelectorAll("[data-edit-mkt]").forEach(btn => {
+        btn.onclick = () => {
+          const item = state.myListings.find(x => x.id === btn.dataset.editMkt);
+          if (!item) return;
+          $("mkt-id").value = item.id;
+          $("mkt-game").value = item.gameId;
+          $("mkt-price").value = String(item.priceMnt);
+          $("mkt-title").value = item.title;
+          $("mkt-level").value = item.accountLevel;
+          $("mkt-region").value = item.serverRegion;
+          $("mkt-contact").value = item.contactNote;
+          $("mkt-desc").value = item.description;
+          $("mkt-images").value = (item.images || []).join("\n");
+          $("mkt-form-title").textContent = "Зар засах (дахин шалгалтад орно)";
+          $("mkt-form-panel").hidden = false;
+          $("mkt-form-panel").scrollIntoView({ behavior: "smooth" });
+        };
+      });
+
+      myEl.querySelectorAll("[data-del-mkt]").forEach(btn => {
+        btn.onclick = async () => {
+          if (btn.dataset.confirm !== "1") {
+            btn.dataset.confirm = "1";
+            btn.textContent = "Баталгаажуулах?";
+            return;
+          }
+          try {
+            await api("/api/marketplace/listings/" + encodeURIComponent(btn.dataset.delMkt), {
+              method: "DELETE"
+            });
+            await loadMarketplace();
+            renderDashboard();
+          } catch (err) {
+            showGlobalNotice(err.message, "error");
+          }
+        };
+      });
+    }
+
+    const pubEl = $("mkt-public-list");
+    if (!state.publicListings.length) {
+      pubEl.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Одоогоор идэвхтэй зар алга.</div>`;
+      return;
+    }
+
+    pubEl.innerHTML = state.publicListings
+      .map(x => {
+        const img = safeHttps(x.images && x.images[0]);
+        return `
+        <article class="item-card">
+          <div>
+            <div class="thumb-box">
+              ${
+                img
+                  ? `<img src="${esc(img)}" loading="lazy" alt="${esc(x.title)}" referrerpolicy="no-referrer">`
+                  : "Зураг оруулаагүй"
+              }
+            </div>
+            <div class="meta-line" style="margin-top:12px">
+              <span>${esc(gameNames[x.gameId] || x.gameId)}</span>
+              ${x.serverRegion ? `<span>·</span><span>${esc(x.serverRegion)}</span>` : ""}
+              ${x.accountLevel ? `<span>·</span><span>${esc(x.accountLevel)}</span>` : ""}
+            </div>
+            <h3 style="margin-top:6px">${esc(x.title)}</h3>
+            <div class="tabular" style="font-size:20px;font-weight:800;color:var(--gold-soft);margin:6px 0">${esc(
+              money(x.priceMnt)
+            )}</div>
+            <p class="small muted">${esc(String(x.description || "").slice(0, 140))}${
+          String(x.description || "").length > 140 ? "…" : ""
+        }</p>
+            ${x.contactNote ? `<div class="small">Холбоо: ${esc(x.contactNote)}</div>` : ""}
+          </div>
+          <div>
+            <button class="btn secondary sm" type="button" data-report-toggle="${esc(x.id)}" style="width:100%">Зар мэдээлэх</button>
+            <form class="report-inline" data-report-form="${esc(x.id)}" hidden style="margin-top:8px">
+              <input name="reason" minlength="5" maxlength="500" required placeholder="Мэдээлэх шалтгаан…">
+              <button class="btn danger sm" type="submit" style="margin-top:6px;width:100%">Илгээх</button>
+            </form>
+          </div>
+        </article>`;
+      })
+      .join("");
+
+    pubEl.querySelectorAll("[data-report-toggle]").forEach(btn => {
+      btn.onclick = () => {
+        if (!state.session) {
+          openAuthModal("signin");
+          return;
+        }
+        const form = pubEl.querySelector(`[data-report-form="${btn.dataset.reportToggle}"]`);
+        if (form) form.hidden = !form.hidden;
+      };
+    });
+
+    pubEl.querySelectorAll("[data-report-form]").forEach(form => {
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const reason = form.querySelector('input[name="reason"]').value.trim();
+        try {
+          const data = await api(
+            "/api/marketplace/listings/" + encodeURIComponent(form.dataset.reportForm) + "/report",
+            { method: "POST", body: JSON.stringify({ reason }) }
+          );
+          form.innerHTML = `<div class="small verified-text">${esc(data.message)}</div>`;
+        } catch (err) {
+          showGlobalNotice(err.message, "error");
+        }
+      };
+    });
+  }
+
+  function renderCommunity() {
+    const el = $("community-list");
+    if (!state.community.length) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Нийтийн тоглогчийн профайл олдсонгүй. Эхний профайлаа үүсгэж бусадтай хуваалцаарай.</div>`;
+      return;
+    }
+    el.innerHTML = state.community
+      .map(p => {
+        const avatar = safeHttps(p.avatarUrl);
+        return `
+        <article class="item-card">
+          <div>
+            <div class="avatar-row">
+              ${
+                avatar
+                  ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(p.displayName)}" referrerpolicy="no-referrer">`
+                  : `<div class="avatar-fallback">${esc((p.displayName || "L").slice(0, 1).toUpperCase())}</div>`
+              }
+              <div>
+                <h3 style="margin:0">${esc(p.displayName)}</h3>
+                <div class="meta-line">
+                  <span>${esc(p.gameName)}</span>
+                  ${p.levelRank ? `<span>·</span><span>${esc(p.levelRank)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <div class="small muted" style="margin-top:10px">ID: <span class="mono">${esc(p.playerIdentifier)}</span></div>
+            ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
+          </div>
+        </article>`;
+      })
+      .join("");
+  }
+
+  async function loadLibrary() {
+    if (!state.session) {
+      state.library = [];
+      renderLibrary();
+      return;
+    }
+    const p = new URLSearchParams();
+    if ($("lib-search").value.trim()) p.set("q", $("lib-search").value.trim());
+    if ($("lib-filter-platform").value) p.set("platform", $("lib-filter-platform").value);
+    if ($("lib-filter-status").value) p.set("status", $("lib-filter-status").value);
+    const data = await api("/api/library?" + p.toString());
+    state.library = data.games || [];
+    renderLibrary();
+  }
+
+  async function loadProfiles() {
+    if (!state.session) {
+      state.profiles = [];
+      renderProfiles();
+      return;
+    }
+    const data = await api("/api/profiles");
+    state.profiles = data.profiles || [];
+    renderProfiles();
+  }
+
+  async function loadStats() {
+    if (!state.session) {
+      state.stats = [];
+      renderStats();
+      return;
+    }
+    const data = await api("/api/stats");
+    state.stats = data.stats || [];
+    renderStats();
+  }
+
+  async function loadMarketplace() {
+    const p = new URLSearchParams();
+    if ($("mkt-q").value.trim()) p.set("q", $("mkt-q").value.trim());
+    if ($("mkt-filter-game").value) p.set("game", $("mkt-filter-game").value);
+    if ($("mkt-max-price").value) p.set("maxPrice", $("mkt-max-price").value);
+    const pub = await api("/api/marketplace/listings?" + p.toString());
+    state.publicListings = pub.listings || [];
+    if (state.session) {
+      const mine = await api("/api/marketplace/mine");
+      state.myListings = mine.listings || [];
+    } else {
+      state.myListings = [];
+    }
+    renderMarketplace();
+  }
+
+  async function loadCommunity() {
+    const p = new URLSearchParams();
+    if ($("comm-search").value.trim()) p.set("q", $("comm-search").value.trim());
+    if ($("comm-filter-game").value) p.set("gameId", $("comm-filter-game").value);
+    const data = await api("/api/community/players?" + p.toString());
+    state.community = data.players || [];
+    renderCommunity();
+  }
+
+  async function loadAllData() {
+    await Promise.allSettled([loadLibrary(), loadProfiles(), loadStats(), loadMarketplace(), loadCommunity()]);
+    renderDashboard();
+  }
+
+  async function uploadToStorage(file, folder) {
+    if (!state.supabase || !state.session?.user) {
+      throw new Error("Зураг хуулахын тулд Supabase-д нэвтэрсэн байх шаардлагатай");
+    }
+    const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const objectPath = `${state.session.user.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await state.supabase.storage.from("game-assets").upload(objectPath, file, {
+      cacheControl: "3600",
+      upsert: false
+    });
+    if (error) throw new Error("Storage upload алдаа: " + error.message);
+    const { data } = state.supabase.storage.from("game-assets").getPublicUrl(objectPath);
+    return data.publicUrl;
+  }
+
+  function openAuthModal(mode = "signin") {
+    state.authMode = mode;
+    document.querySelectorAll("[data-auth-mode]").forEach(b => {
+      b.classList.toggle("active", b.dataset.authMode === mode);
+    });
+    $("auth-password-wrap").hidden = mode === "magic";
+    $("auth-password").required = mode !== "magic";
+    $("auth-status-msg").textContent = "";
+    $("auth-modal").hidden = false;
+  }
+
+  function bindEvents() {
+    document.querySelectorAll("[data-section]").forEach(btn => {
+      btn.onclick = () => switchSection(btn.dataset.section);
+    });
+    document.querySelectorAll("[data-goto]").forEach(btn => {
+      btn.onclick = () => switchSection(btn.dataset.goto);
+    });
+
+    $("auth-open-btn").onclick = () => openAuthModal("signin");
+    $("hero-login-btn").onclick = () => openAuthModal("signin");
+    $("auth-close-btn").onclick = () => {
+      $("auth-modal").hidden = true;
+    };
+    document.querySelectorAll("[data-auth-mode]").forEach(btn => {
+      btn.onclick = () => openAuthModal(btn.dataset.authMode);
+    });
+
+    $("auth-logout-btn").onclick = async () => {
+      if (state.supabase) await state.supabase.auth.signOut();
+      state.session = null;
+      renderAuthUI();
+      await loadAllData();
+    };
+
+    $("auth-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.supabase) {
+        $("auth-status-msg").textContent = "Supabase тохируулагдаагүй байна (SUPABASE_ANON_KEY).";
+        return;
+      }
+      const email = $("auth-email").value.trim();
+      const password = $("auth-password").value;
+      const btn = $("auth-submit-btn");
+      btn.disabled = true;
+      $("auth-status-msg").textContent = "Шалгаж байна…";
+
+      try {
+        if (state.authMode === "signin") {
+          const { data, error } = await state.supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.session = data.session;
+          $("auth-modal").hidden = true;
+          renderAuthUI();
+          await loadAllData();
+        } else if (state.authMode === "signup") {
+          const { data, error } = await state.supabase.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            state.session = data.session;
+            $("auth-modal").hidden = true;
+            renderAuthUI();
+            await loadAllData();
+          } else {
+            $("auth-status-msg").textContent = "Баталгаажуулах имэйл илгээлээ. Имэйлээ шалгана уу.";
+          }
+        } else {
+          const { error } = await state.supabase.auth.signInWithOtp({
+            email,
+            options: { emailRedirectTo: location.origin }
+          });
+          if (error) throw error;
+          $("auth-status-msg").textContent = "Нэвтрэх холбоосыг имэйл рүү илгээлээ.";
+        }
+      } catch (err) {
+        $("auth-status-msg").textContent = err.message || "Нэвтрэхэд алдаа гарлаа";
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    // Game Library form
+    $("toggle-library-form").onclick = () => {
+      if (!state.session) return openAuthModal("signin");
+      $("library-form").reset();
+      $("lib-id").value = "";
+      $("library-form-title").textContent = "Шинэ тоглоом нэмэх";
+      $("library-form-panel").hidden = !$("library-form-panel").hidden;
+    };
+    $("cancel-library-form").onclick = () => {
+      $("library-form-panel").hidden = true;
+    };
+    $("lib-preset").onchange = () => {
+      const g = state.catalog.find(x => x.id === $("lib-preset").value);
+      if (!g) return;
+      $("lib-game-id").value = g.id;
+      $("lib-game-title").value = g.name;
+      $("lib-genre").value = g.genre;
+      $("lib-platform").value = g.platforms[0] || "PC";
+    };
+    $("library-form").onsubmit = async e => {
+      e.preventDefault();
+      const id = $("lib-id").value;
+      const payload = {
+        gameId: $("lib-game-id").value.trim(),
+        gameTitle: $("lib-game-title").value.trim(),
+        genre: $("lib-genre").value.trim(),
+        platform: $("lib-platform").value,
+        playerIdentifier: $("lib-player-id").value.trim(),
+        status: $("lib-status").value,
+        notes: $("lib-notes").value.trim()
+      };
+      $("library-form-msg").textContent = "Хадгалж байна…";
+      try {
+        if (id) {
+          await api("/api/library/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
+        } else {
+          await api("/api/library", { method: "POST", body: JSON.stringify(payload) });
+        }
+        $("library-form-panel").hidden = true;
+        $("library-form-msg").textContent = "";
+        await loadLibrary();
+        renderDashboard();
+      } catch (err) {
+        $("library-form-msg").textContent = err.message;
+      }
+    };
+    $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
+
+    // Game Profiles form
+    $("toggle-profile-form").onclick = () => {
+      if (!state.session) return openAuthModal("signin");
+      $("profile-form").reset();
+      $("prof-id").value = "";
+      $("profile-form-title").textContent = "Шинэ тоглоомын профайл";
+      $("profile-form-panel").hidden = !$("profile-form-panel").hidden;
+    };
+    $("cancel-profile-form").onclick = () => {
+      $("profile-form-panel").hidden = true;
+    };
+    $("prof-game-select").onchange = () => {
+      const g = state.catalog.find(x => x.id === $("prof-game-select").value);
+      if (g) $("prof-game-name").value = g.name;
+    };
+    $("profile-form").onsubmit = async e => {
+      e.preventDefault();
+      $("profile-form-msg").textContent = "Хадгалж байна…";
+      try {
+        let avatarUrl = $("prof-avatar-url").value.trim();
+        const file = $("prof-avatar-file").files?.[0];
+        if (file) {
+          avatarUrl = await uploadToStorage(file, "avatars");
+        }
+        const id = $("prof-id").value;
+        const payload = {
+          displayName: $("prof-display-name").value.trim(),
+          gameId: $("prof-game-select").value === "custom" ? "custom" : $("prof-game-select").value,
+          gameName: $("prof-game-name").value.trim(),
+          playerIdentifier: $("prof-player-id").value.trim(),
+          levelRank: $("prof-level-rank").value.trim(),
+          avatarUrl,
+          isPublic: $("prof-is-public").value === "true",
+          bio: $("prof-bio").value.trim()
+        };
+        if (id) {
+          await api("/api/profiles/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
+        } else {
+          await api("/api/profiles", { method: "POST", body: JSON.stringify(payload) });
+        }
+        $("profile-form-panel").hidden = true;
+        $("profile-form-msg").textContent = "";
+        await Promise.all([loadProfiles(), loadCommunity()]);
+        renderDashboard();
+      } catch (err) {
+        $("profile-form-msg").textContent = err.message;
+      }
+    };
+
+    // Game Stats
+    $("stat-game-select").onchange = () => {
+      const g = state.catalog.find(x => x.id === $("stat-game-select").value);
+      if (g) $("stat-game-title").value = g.name;
+    };
+    $("stats-filter-game").onchange = renderStats;
+    $("manual-stats-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session) return openAuthModal("signin");
+      const key = $("stat-metric-key").value.trim();
+      const val = $("stat-metric-val").value.trim();
+      const customMetrics = key && val ? { [key]: val } : {};
+      const payload = {
+        gameId: $("stat-game-select").value,
+        gameTitle: $("stat-game-title").value.trim(),
+        hoursPlayed: $("stat-hours").value ? Number($("stat-hours").value) : null,
+        matchesPlayed: $("stat-matches").value ? Number($("stat-matches").value) : null,
+        wins: $("stat-wins").value ? Number($("stat-wins").value) : null,
+        rankLabel: $("stat-rank").value.trim(),
+        customMetrics
+      };
+      $("manual-stats-msg").textContent = "Хадгалж байна…";
+      try {
+        await api("/api/stats/manual", { method: "POST", body: JSON.stringify(payload) });
+        $("manual-stats-form").reset();
+        $("manual-stats-msg").textContent = "Гараар оруулсан статистик хадгалагдлаа.";
+        await loadStats();
+        renderDashboard();
+      } catch (err) {
+        $("manual-stats-msg").textContent = err.message;
+      }
+    };
+
+    $("steam-sync-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session) return openAuthModal("signin");
+      $("steam-sync-msg").textContent = "Steam Web API-аас шалгаж байна…";
+      try {
+        await api("/api/stats/sync/steam", {
+          method: "POST",
+          body: JSON.stringify({
+            gameId: $("steam-sync-game").value,
+            steamId: $("steam-sync-id").value.trim()
+          })
+        });
+        $("steam-sync-msg").textContent = "Албан ёсны Steam статистик амжилттай хадгалагдлаа.";
+        await loadStats();
+        renderDashboard();
+      } catch (err) {
+        $("steam-sync-msg").textContent = err.message;
+      }
+    };
+
+    // Marketplace
+    $("toggle-mkt-form").onclick = () => {
+      if (!state.session) return openAuthModal("signin");
+      $("mkt-form").reset();
+      $("mkt-id").value = "";
+      $("mkt-form-title").textContent = "Шинэ зар оруулах";
+      $("mkt-form-panel").hidden = !$("mkt-form-panel").hidden;
+    };
+    $("cancel-mkt-form").onclick = () => {
+      $("mkt-form-panel").hidden = true;
+    };
+    $("mkt-form").onsubmit = async e => {
+      e.preventDefault();
+      $("mkt-form-msg").textContent = "Илгээж байна…";
+      try {
+        const urls = $("mkt-images").value
+          .split(/\n+/)
+          .map(x => x.trim())
+          .filter(Boolean);
+        const file = $("mkt-image-file").files?.[0];
+        if (file) {
+          urls.unshift(await uploadToStorage(file, "listings"));
+        }
+        const id = $("mkt-id").value;
+        const payload = {
+          gameId: $("mkt-game").value,
+          priceMnt: Number($("mkt-price").value),
+          title: $("mkt-title").value.trim(),
+          accountLevel: $("mkt-level").value.trim(),
+          serverRegion: $("mkt-region").value.trim(),
+          contactNote: $("mkt-contact").value.trim(),
+          description: $("mkt-desc").value.trim(),
+          images: urls.slice(0, 5)
+        };
+        if (id) {
+          await api("/api/marketplace/listings/" + encodeURIComponent(id), {
+            method: "PATCH",
+            body: JSON.stringify(payload)
+          });
+          $("mkt-form-msg").textContent = "Зар шинэчлэгдэж, дахин шалгалтад орлоо.";
+        } else {
+          const data = await api("/api/marketplace/listings", {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          $("mkt-form-msg").textContent = data.message || "Зар илгээгдлээ.";
+        }
+        $("mkt-form-panel").hidden = true;
+        await loadMarketplace();
+        renderDashboard();
+      } catch (err) {
+        $("mkt-form-msg").textContent = err.message;
+      }
+    };
+    $("mkt-search-btn").onclick = () => loadMarketplace().catch(err => showGlobalNotice(err.message, "error"));
+    $("comm-search-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message, "error"));
+  }
+
+  async function init() {
+    bindEvents();
+    const initialSection = location.hash.replace("#", "");
+    if (["dashboard", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
+      switchSection(initialSection);
+    }
+
+    try {
+      const [cfg, catalogRes] = await Promise.all([api("/api/config"), api("/api/stats/catalog")]);
+      state.config = cfg;
+      state.catalog = catalogRes.games || [];
+      populateGameSelects();
+
+      if (!cfg.steamStatsApiConfigured) {
+        $("steam-api-status-text").textContent =
+          "Серверт STEAM_API_KEY тохируулаагүй байна. Зөвхөн гараар статистик оруулах горим идэвхтэй.";
+        $("steam-sync-btn").disabled = true;
+      }
+
+      if (cfg.supabaseConfigured && window.supabase?.createClient) {
+        state.supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        const { data } = await state.supabase.auth.getSession();
+        state.session = data?.session || null;
+        state.supabase.auth.onAuthStateChange((_event, session) => {
+          state.session = session;
+          renderAuthUI();
+          loadAllData();
+        });
+      } else {
+        showGlobalNotice(
+          `Supabase Auth (${cfg.projectRef}) холбохын тулд серверийн SUPABASE_ANON_KEY тохируулна уу.`,
+          "warn"
+        );
+      }
+
+      renderAuthUI();
+      await loadAllData();
+    } catch (err) {
+      showGlobalNotice(err.message || "Системийг ачаалахад алдаа гарлаа", "error");
+    }
+  }
+
+  init();
+})();

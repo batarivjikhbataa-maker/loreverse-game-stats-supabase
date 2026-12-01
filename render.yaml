@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: loreverse-game-stats-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: loreverse-game-stats-mvp
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        value: https://nfacspfctvunwbxtvvyi.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: MARKETPLACE_ADMIN_TOKEN
+        sync: false
+      - key: STEAM_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

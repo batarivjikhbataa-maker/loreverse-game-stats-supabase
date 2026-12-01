@@ -1,0 +1,212 @@
+import express from "express";
+import type { SteamClient } from "../steam.js";
+import type { SupabaseProvider } from "../supabase.js";
+import { makeRequireSupabaseAuth } from "../supabase.js";
+import { manualStatsInput, steamSyncInput, SUPPORTED_GAMES, uuidSchema } from "../validation.js";
+
+const STEAM_APP_IDS: Record<string, { appId: number; title: string }> = {
+  cs2: { appId: 730, title: "Counter-Strike 2" },
+  dota2: { appId: 570, title: "Dota 2" }
+};
+
+function mapStat(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    libraryEntryId: row.library_entry_id ?? null,
+    gameId: row.game_id,
+    gameTitle: row.game_title,
+    sourceType: row.source_type,
+    verified: Boolean(row.verified),
+    hoursPlayed: row.hours_played !== null && row.hours_played !== undefined ? Number(row.hours_played) : null,
+    matchesPlayed: row.matches_played !== null && row.matches_played !== undefined ? Number(row.matches_played) : null,
+    wins: row.wins !== null && row.wins !== undefined ? Number(row.wins) : null,
+    rankLabel: row.rank_label ?? "",
+    customMetrics: (row.custom_metrics as Record<string, unknown>) ?? {},
+    syncedAt: row.synced_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+export function createStatsRouter(provider: SupabaseProvider, steamClient: SteamClient) {
+  const router = express.Router();
+  const requireAuth = makeRequireSupabaseAuth(provider);
+
+  router.get("/catalog", (_req, res) => {
+    const steamConfigured = steamClient.isConfigured();
+    res.json({
+      games: SUPPORTED_GAMES.map(g => ({
+        ...g,
+        officialApiActive: g.officialApiProvider === "steam" ? steamConfigured : false
+      }))
+    });
+  });
+
+  router.get("/", requireAuth, async (req, res, next) => {
+    const gameId = typeof req.query.gameId === "string" ? req.query.gameId.trim() : "";
+    try {
+      let query = req.userDb!
+        .from("game_stats")
+        .select("*")
+        .eq("user_id", req.authUser!.id)
+        .order("updated_at", { ascending: false })
+        .limit(200);
+      if (gameId) query = query.eq("game_id", gameId);
+      const { data, error } = await query;
+      if (error) return res.status(400).json({ error: error.message });
+      res.json({ stats: (data ?? []).map(mapStat) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.post("/manual", requireAuth, async (req, res, next) => {
+    const parsed = manualStatsInput.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Статистикийн мэдээлэл буруу байна",
+        details: parsed.error.flatten()
+      });
+    }
+    const v = parsed.data;
+    if (v.wins !== null && v.matchesPlayed !== null && v.wins > v.matchesPlayed) {
+      return res.status(400).json({ error: "Хожлын тоо нийт тоглосон тоглолтоос их байж болохгүй" });
+    }
+    try {
+      // Manual self-reported entries are always marked source_type='manual' and verified=false.
+      const { data, error } = await req.userDb!
+        .from("game_stats")
+        .insert({
+          user_id: req.authUser!.id,
+          library_entry_id: v.libraryEntryId,
+          game_id: v.gameId,
+          game_title: v.gameTitle,
+          source_type: "manual",
+          verified: false,
+          hours_played: v.hoursPlayed,
+          matches_played: v.matchesPlayed,
+          wins: v.wins,
+          rank_label: v.rankLabel,
+          custom_metrics: v.customMetrics
+        })
+        .select("*")
+        .single();
+      if (error) return res.status(400).json({ error: error.message });
+      res.status(201).json({ stat: mapStat(data) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Official Steam Web API sync — ONLY available for Steam games when STEAM_API_KEY and service role are configured.
+  router.post("/sync/steam", requireAuth, async (req, res, next) => {
+    if (!steamClient.isConfigured()) {
+      return res.status(503).json({
+        error: "Steam Web API түлхүүр (STEAM_API_KEY) серверт тохируулагдаагүй тул албан ёсны API татах боломжгүй. Гараар статистик оруулна уу."
+      });
+    }
+    const adminDb = provider.createAdminClient();
+    if (!adminDb) {
+      return res.status(503).json({
+        error: "Албан ёсны API баталгаажуулалтад SUPABASE_SERVICE_ROLE_KEY серверт шаардлагатай."
+      });
+    }
+    const parsed = steamSyncInput.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Steam ID64 эсвэл тоглоом буруу байна",
+        details: parsed.error.flatten()
+      });
+    }
+    const { gameId, steamId, libraryEntryId } = parsed.data;
+    try {
+      const [summaryRes, gamesRes] = await Promise.all([
+        steamClient.get<any>("ISteamUser/GetPlayerSummaries", { steamids: steamId }),
+        steamClient.get<any>("IPlayerService/GetOwnedGames", {
+          steamid: steamId,
+          include_appinfo: "1",
+          include_played_free_games: "1"
+        })
+      ]);
+      const player = summaryRes?.response?.players?.[0];
+      if (!player) {
+        return res.status(404).json({ error: "Steam профайл олдсонгүй." });
+      }
+      const ownedGames: any[] = gamesRes?.response?.games ?? [];
+      if (!ownedGames.length) {
+        return res.status(404).json({
+          error: "Steam тоглоомын мэдээлэл олдсонгүй (профайлын Game details тохиргоо private байж болзошгүй)."
+        });
+      }
+
+      let gameTitle = "Steam Library";
+      let hoursPlayed = Number((ownedGames.reduce((sum, g) => sum + (g.playtime_forever || 0), 0) / 60).toFixed(1));
+      const customMetrics: Record<string, string | number> = {
+        steamPersona: String(player.personaname || steamId),
+        ownedGamesCount: ownedGames.length
+      };
+
+      if (gameId !== "steam") {
+        const target = STEAM_APP_IDS[gameId];
+        const found = ownedGames.find(g => Number(g.appid) === target.appId);
+        if (!found) {
+          return res.status(404).json({
+            error: `${target.title} нь энэ Steam бүртгэлийн нийтийн тоглоомын жагсаалтад олдсонгүй.`
+          });
+        }
+        gameTitle = target.title;
+        hoursPlayed = Number(((found.playtime_forever || 0) / 60).toFixed(1));
+        if (found.playtime_2weeks) {
+          customMetrics.recentTwoWeeksHours = Number((found.playtime_2weeks / 60).toFixed(1));
+        }
+      }
+
+      const syncedAt = new Date().toISOString();
+      const { data, error } = await adminDb
+        .from("game_stats")
+        .insert({
+          user_id: req.authUser!.id,
+          library_entry_id: libraryEntryId,
+          game_id: gameId,
+          game_title: gameTitle,
+          source_type: "steam_api",
+          verified: true,
+          hours_played: hoursPlayed,
+          matches_played: null,
+          wins: null,
+          rank_label: "",
+          custom_metrics: customMetrics,
+          raw_api_snapshot: { steamId, syncedAt, gameCount: ownedGames.length },
+          synced_at: syncedAt
+        })
+        .select("*")
+        .single();
+      if (error) return res.status(400).json({ error: error.message });
+      res.status(201).json({ stat: mapStat(data) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.delete("/:id", requireAuth, async (req, res, next) => {
+    const idCheck = uuidSchema.safeParse(req.params.id);
+    if (!idCheck.success) return res.status(400).json({ error: "Статистикийн ID буруу байна" });
+    try {
+      const { data, error } = await req.userDb!
+        .from("game_stats")
+        .delete()
+        .eq("id", idCheck.data)
+        .eq("user_id", req.authUser!.id)
+        .select("id")
+        .maybeSingle();
+      if (error) return res.status(400).json({ error: error.message });
+      if (!data) return res.status(404).json({ error: "Статистик олдсонгүй эсвэл устгах эрхгүй байна" });
+      res.status(204).end();
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  return router;
+}

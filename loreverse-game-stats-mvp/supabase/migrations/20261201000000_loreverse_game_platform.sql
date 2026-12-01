@@ -1,0 +1,328 @@
+-- LOREVERSE GAME PLATFORM — Additive Supabase Schema Migration
+-- Target Supabase Project: nfacspfctvunwbxtvvyi
+-- SAFETY GUARANTEE:
+--   1. Does NOT modify, alter, or drop any existing LOREVERSE tables (including marketplace_listings).
+--   2. Creates isolated game_* tables linked cleanly to auth.users(id) via UUID.
+--   3. Enables Row Level Security (RLS) on every new table using auth.uid().
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- Shared updated_at trigger function (scoped name to avoid colliding with existing functions)
+CREATE OR REPLACE FUNCTION public.set_loreverse_game_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+-- 1. GAME PROFILES (One user can create multiple game profiles)
+CREATE TABLE IF NOT EXISTS public.game_profiles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  display_name text NOT NULL CHECK (char_length(trim(display_name)) BETWEEN 2 AND 60),
+  avatar_url text NOT NULL DEFAULT '',
+  game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
+  game_name text NOT NULL CHECK (char_length(trim(game_name)) BETWEEN 1 AND 80),
+  player_identifier text NOT NULL CHECK (char_length(trim(player_identifier)) BETWEEN 1 AND 80),
+  level_rank text NOT NULL DEFAULT '' CHECK (char_length(level_rank) <= 60),
+  bio text NOT NULL DEFAULT '' CHECK (char_length(bio) <= 400),
+  is_public boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_profiles_user_id
+  ON public.game_profiles(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_game_profiles_public_game
+  ON public.game_profiles(is_public, game_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_game_profiles_updated_at ON public.game_profiles;
+CREATE TRIGGER trg_game_profiles_updated_at
+  BEFORE UPDATE ON public.game_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.set_loreverse_game_updated_at();
+
+ALTER TABLE public.game_profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_profiles_select_public_or_own" ON public.game_profiles;
+CREATE POLICY "game_profiles_select_public_or_own"
+  ON public.game_profiles FOR SELECT
+  USING (is_public = true OR auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_profiles_insert_own" ON public.game_profiles;
+CREATE POLICY "game_profiles_insert_own"
+  ON public.game_profiles FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_profiles_update_own" ON public.game_profiles;
+CREATE POLICY "game_profiles_update_own"
+  ON public.game_profiles FOR UPDATE
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_profiles_delete_own" ON public.game_profiles;
+CREATE POLICY "game_profiles_delete_own"
+  ON public.game_profiles FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- 2. GAME LIBRARY (Per-user game catalog & platform identifiers)
+CREATE TABLE IF NOT EXISTS public.game_library (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
+  game_title text NOT NULL CHECK (char_length(trim(game_title)) BETWEEN 1 AND 100),
+  genre text NOT NULL CHECK (char_length(trim(genre)) BETWEEN 1 AND 50),
+  platform text NOT NULL CHECK (platform IN ('PC', 'Mobile', 'Console', 'Cross-Platform', 'Web')),
+  player_identifier text NOT NULL DEFAULT '' CHECK (char_length(player_identifier) <= 80),
+  status text NOT NULL DEFAULT 'playing' CHECK (status IN ('playing', 'completed', 'paused', 'wishlist')),
+  notes text NOT NULL DEFAULT '' CHECK (char_length(notes) <= 500),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_library_user_created
+  ON public.game_library(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_game_library_user_game
+  ON public.game_library(user_id, game_id);
+
+DROP TRIGGER IF EXISTS trg_game_library_updated_at ON public.game_library;
+CREATE TRIGGER trg_game_library_updated_at
+  BEFORE UPDATE ON public.game_library
+  FOR EACH ROW EXECUTE FUNCTION public.set_loreverse_game_updated_at();
+
+ALTER TABLE public.game_library ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_library_select_own" ON public.game_library;
+CREATE POLICY "game_library_select_own"
+  ON public.game_library FOR SELECT
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_library_insert_own" ON public.game_library;
+CREATE POLICY "game_library_insert_own"
+  ON public.game_library FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_library_update_own" ON public.game_library;
+CREATE POLICY "game_library_update_own"
+  ON public.game_library FOR UPDATE
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_library_delete_own" ON public.game_library;
+CREATE POLICY "game_library_delete_own"
+  ON public.game_library FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- 3. GAME STATS (Strict separation between official verified API stats and manual user stats)
+CREATE TABLE IF NOT EXISTS public.game_stats (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  library_entry_id uuid REFERENCES public.game_library(id) ON DELETE SET NULL,
+  game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
+  game_title text NOT NULL CHECK (char_length(trim(game_title)) BETWEEN 1 AND 100),
+  source_type text NOT NULL CHECK (source_type IN ('manual', 'steam_api', 'official_api')),
+  verified boolean NOT NULL DEFAULT false,
+  hours_played numeric(10, 1) CHECK (hours_played IS NULL OR hours_played >= 0),
+  matches_played integer CHECK (matches_played IS NULL OR matches_played >= 0),
+  wins integer CHECK (wins IS NULL OR wins >= 0),
+  rank_label text NOT NULL DEFAULT '' CHECK (char_length(rank_label) <= 60),
+  custom_metrics jsonb NOT NULL DEFAULT '{}'::jsonb,
+  raw_api_snapshot jsonb,
+  synced_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_stats_user_game
+  ON public.game_stats(user_id, game_id, updated_at DESC);
+
+DROP TRIGGER IF EXISTS trg_game_stats_updated_at ON public.game_stats;
+CREATE TRIGGER trg_game_stats_updated_at
+  BEFORE UPDATE ON public.game_stats
+  FOR EACH ROW EXECUTE FUNCTION public.set_loreverse_game_updated_at();
+
+ALTER TABLE public.game_stats ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_stats_select_own" ON public.game_stats;
+CREATE POLICY "game_stats_select_own"
+  ON public.game_stats FOR SELECT
+  USING (auth.uid() = user_id);
+
+-- Clients can ONLY insert/update manual unverified records; verified=true API records are written server-side only.
+DROP POLICY IF EXISTS "game_stats_insert_manual_own" ON public.game_stats;
+CREATE POLICY "game_stats_insert_manual_own"
+  ON public.game_stats FOR INSERT
+  WITH CHECK (auth.uid() = user_id AND source_type = 'manual' AND verified = false);
+
+DROP POLICY IF EXISTS "game_stats_update_manual_own" ON public.game_stats;
+CREATE POLICY "game_stats_update_manual_own"
+  ON public.game_stats FOR UPDATE
+  USING (auth.uid() = user_id AND source_type = 'manual' AND verified = false)
+  WITH CHECK (auth.uid() = user_id AND source_type = 'manual' AND verified = false);
+
+DROP POLICY IF EXISTS "game_stats_delete_own" ON public.game_stats;
+CREATE POLICY "game_stats_delete_own"
+  ON public.game_stats FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- 4. GAME MARKETPLACE LISTINGS (New isolated table; does NOT touch existing marketplace_listings)
+CREATE TABLE IF NOT EXISTS public.game_marketplace_listings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  seller_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  game_id text NOT NULL CHECK (char_length(trim(game_id)) BETWEEN 1 AND 60),
+  title text NOT NULL CHECK (char_length(trim(title)) BETWEEN 8 AND 90),
+  description text NOT NULL CHECK (char_length(trim(description)) BETWEEN 30 AND 3000),
+  price_mnt integer NOT NULL CHECK (price_mnt BETWEEN 1000 AND 500000000),
+  account_level text NOT NULL DEFAULT '' CHECK (char_length(account_level) <= 50),
+  server_region text NOT NULL DEFAULT '' CHECK (char_length(server_region) <= 80),
+  images jsonb NOT NULL DEFAULT '[]'::jsonb,
+  contact_note text NOT NULL DEFAULT '' CHECK (char_length(contact_note) <= 200),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'removed', 'sold')),
+  reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  reviewed_at timestamptz,
+  rejection_reason text NOT NULL DEFAULT '' CHECK (char_length(rejection_reason) <= 300),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_mkt_public
+  ON public.game_marketplace_listings(status, game_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_game_mkt_seller
+  ON public.game_marketplace_listings(seller_user_id, created_at DESC);
+
+-- Prevent sellers from self-approving listings when updating via anon/authenticated JWT
+CREATE OR REPLACE FUNCTION public.enforce_game_marketplace_seller_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' THEN
+    IF NEW.seller_user_id <> OLD.seller_user_id THEN
+      RAISE EXCEPTION 'seller_user_id cannot be changed';
+    END IF;
+    -- Sellers may mark an existing listing as removed or sold; any content edit resets active/rejected back to pending.
+    IF NEW.status = 'active' AND OLD.status <> 'active' THEN
+      RAISE EXCEPTION 'Only administrators can approve listings';
+    END IF;
+    IF NEW.status NOT IN ('removed', 'sold') AND (
+      NEW.title <> OLD.title OR
+      NEW.description <> OLD.description OR
+      NEW.price_mnt <> OLD.price_mnt OR
+      NEW.game_id <> OLD.game_id OR
+      NEW.images IS DISTINCT FROM OLD.images
+    ) THEN
+      NEW.status = 'pending';
+      NEW.reviewed_at = NULL;
+      NEW.reviewed_by = NULL;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_game_mkt_seller_guard ON public.game_marketplace_listings;
+CREATE TRIGGER trg_game_mkt_seller_guard
+  BEFORE UPDATE ON public.game_marketplace_listings
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_game_marketplace_seller_guard();
+
+DROP TRIGGER IF EXISTS trg_game_mkt_updated_at ON public.game_marketplace_listings;
+CREATE TRIGGER trg_game_mkt_updated_at
+  BEFORE UPDATE ON public.game_marketplace_listings
+  FOR EACH ROW EXECUTE FUNCTION public.set_loreverse_game_updated_at();
+
+ALTER TABLE public.game_marketplace_listings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_mkt_select_active_or_own" ON public.game_marketplace_listings;
+CREATE POLICY "game_mkt_select_active_or_own"
+  ON public.game_marketplace_listings FOR SELECT
+  USING (status = 'active' OR auth.uid() = seller_user_id);
+
+DROP POLICY IF EXISTS "game_mkt_insert_pending_own" ON public.game_marketplace_listings;
+CREATE POLICY "game_mkt_insert_pending_own"
+  ON public.game_marketplace_listings FOR INSERT
+  WITH CHECK (auth.uid() = seller_user_id AND status = 'pending');
+
+DROP POLICY IF EXISTS "game_mkt_update_own" ON public.game_marketplace_listings;
+CREATE POLICY "game_mkt_update_own"
+  ON public.game_marketplace_listings FOR UPDATE
+  USING (auth.uid() = seller_user_id)
+  WITH CHECK (auth.uid() = seller_user_id AND status IN ('pending', 'removed', 'sold'));
+
+DROP POLICY IF EXISTS "game_mkt_delete_own" ON public.game_marketplace_listings;
+CREATE POLICY "game_mkt_delete_own"
+  ON public.game_marketplace_listings FOR DELETE
+  USING (auth.uid() = seller_user_id);
+
+-- 5. GAME MARKETPLACE REPORTS
+CREATE TABLE IF NOT EXISTS public.game_marketplace_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  listing_id uuid NOT NULL REFERENCES public.game_marketplace_listings(id) ON DELETE CASCADE,
+  reporter_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  reason text NOT NULL CHECK (char_length(trim(reason)) BETWEEN 5 AND 500),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_mkt_reports_listing
+  ON public.game_marketplace_reports(listing_id, created_at DESC);
+
+ALTER TABLE public.game_marketplace_reports ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_mkt_reports_insert_authenticated" ON public.game_marketplace_reports;
+CREATE POLICY "game_mkt_reports_insert_authenticated"
+  ON public.game_marketplace_reports FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND (reporter_user_id IS NULL OR reporter_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "game_mkt_reports_select_own" ON public.game_marketplace_reports;
+CREATE POLICY "game_mkt_reports_select_own"
+  ON public.game_marketplace_reports FOR SELECT
+  USING (auth.uid() = reporter_user_id);
+
+-- 6. SUPABASE STORAGE BUCKET & RLS POLICIES (game-assets)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'game-assets',
+  'game-assets',
+  true,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "game_assets_public_read" ON storage.objects;
+CREATE POLICY "game_assets_public_read"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'game-assets');
+
+DROP POLICY IF EXISTS "game_assets_owner_insert" ON storage.objects;
+CREATE POLICY "game_assets_owner_insert"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'game-assets'
+    AND auth.role() = 'authenticated'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "game_assets_owner_update" ON storage.objects;
+CREATE POLICY "game_assets_owner_update"
+  ON storage.objects FOR UPDATE
+  USING (
+    bucket_id = 'game-assets'
+    AND auth.role() = 'authenticated'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  )
+  WITH CHECK (
+    bucket_id = 'game-assets'
+    AND auth.role() = 'authenticated'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "game_assets_owner_delete" ON storage.objects;
+CREATE POLICY "game_assets_owner_delete"
+  ON storage.objects FOR DELETE
+  USING (
+    bucket_id = 'game-assets'
+    AND auth.role() = 'authenticated'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );

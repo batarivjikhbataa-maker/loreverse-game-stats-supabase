@@ -1,0 +1,14 @@
+{
+  "name": "loreverse-game-stats-root",
+  "private": true,
+  "workspaces": [
+    "loreverse-game-stats-mvp"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=loreverse-game-stats",
+    "build": "npm run build --workspace=loreverse-game-stats",
+    "start": "npm run start --workspace=loreverse-game-stats",
+    "typecheck": "npm run typecheck --workspace=loreverse-game-stats",
+    "lint": "npm run typecheck --workspace=loreverse-game-stats"
+  }
+}

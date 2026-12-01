@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="LOREVERSE GAME тоглоомын аккаунтын зах зээл.">
+  <title>Зах зээл — LOREVERSE GAME</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">LOREVERSE <span>MARKET</span></a>
+      <nav class="nav-links">
+        <a class="nav-btn" href="/">Хянах самбар</a>
+        <a class="nav-btn active" href="/marketplace.html">Зах зээл</a>
+        <a class="nav-btn" href="/marketplace-admin.html">Админ</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="user-email-label" id="mkt-user-email" hidden></span>
+        <button class="btn sm" type="button" id="mkt-login-btn">Нэвтрэх</button>
+        <button class="btn secondary sm" type="button" id="mkt-logout-btn" hidden>Гарах</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="mkt-notice" class="notice" hidden></div>
+
+    <section class="hero">
+      <div class="kicker">LOREVERSE GAME MARKETPLACE</div>
+      <h1>Тоглоомын аккаунтын зах зээл</h1>
+      <p class="lead">Supabase Auth UUID-ээр баталгаажсан зар оруулалт. Бүх зар админы шалгалтаар орно.</p>
+      <button class="btn gold" id="show-form" type="button">+ Аккаунт зарах</button>
+    </section>
+
+    <section class="panel" id="form-wrap" hidden>
+      <h2 id="form-title">Шинэ зар оруулах</h2>
+      <div class="notice warn">
+        Steam нууц үг, Steam Guard код, имэйл нууц үг, сэргээх кодыг хэзээ ч бүү оруул.
+      </div>
+      <form id="listing-form">
+        <input type="hidden" id="edit-id">
+        <div class="form-grid">
+          <label>Тоглоом
+            <select name="gameId" id="f-game" required>
+              <option value="">Сонгох</option>
+              <option value="cs2">CS2</option>
+              <option value="dota2">Dota 2</option>
+              <option value="pubg_mobile">PUBG Mobile</option>
+              <option value="mobile_legends">Mobile Legends</option>
+              <option value="genshin_impact">Genshin Impact</option>
+              <option value="valorant">VALORANT</option>
+              <option value="free_fire">Free Fire</option>
+              <option value="honkai_star_rail">Honkai: Star Rail</option>
+              <option value="league_of_legends">League of Legends</option>
+              <option value="roblox">Roblox</option>
+            </select>
+          </label>
+          <label>Үнэ (₮)
+            <input name="priceMnt" id="f-price" type="number" min="1000" max="500000000" required>
+          </label>
+          <label class="wide">Зарын гарчиг
+            <input name="title" id="f-title" minlength="8" maxlength="90" required>
+          </label>
+          <label>Түвшин / rank
+            <input name="accountLevel" id="f-level" maxlength="50">
+          </label>
+          <label>Сервер / бүс
+            <input name="serverRegion" id="f-region" maxlength="80">
+          </label>
+          <label class="wide">Холбоо барих тэмдэглэл
+            <input name="contactNote" id="f-contact" maxlength="200">
+          </label>
+          <label class="wide">Тайлбар
+            <textarea name="description" id="f-desc" minlength="30" maxlength="3000" required></textarea>
+          </label>
+          <label>Зургийн HTTPS URL (нэг мөрөнд нэг)
+            <textarea name="images" id="f-images"></textarea>
+          </label>
+          <label>Эсвэл зураг оруулах (Supabase Storage)
+            <input id="f-file" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+        </div>
+        <div id="form-status" class="small muted" style="margin:10px 0"></div>
+        <div class="actions-row">
+          <button class="btn gold sm" type="submit" id="submit-btn">Илгээх</button>
+          <button class="btn secondary sm" type="button" id="cancel-btn">Болих</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="mine-wrap" hidden>
+      <h2>Миний зарууд</h2>
+      <div id="mine-list" class="grid-3"></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <label>Хайх<input id="q" placeholder="Зарын нэр, тайлбар…"></label>
+        <label>Тоглоом
+          <select id="game">
+            <option value="">Бүх тоглоом</option>
+            <option value="cs2">CS2</option>
+            <option value="dota2">Dota 2</option>
+            <option value="pubg_mobile">PUBG Mobile</option>
+            <option value="mobile_legends">Mobile Legends</option>
+            <option value="genshin_impact">Genshin Impact</option>
+            <option value="valorant">VALORANT</option>
+            <option value="free_fire">Free Fire</option>
+            <option value="honkai_star_rail">Honkai: Star Rail</option>
+            <option value="league_of_legends">League of Legends</option>
+            <option value="roblox">Roblox</option>
+          </select>
+        </label>
+        <label>Дээд үнэ (₮)<input id="max" type="number" min="0" placeholder="Хязгааргүй"></label>
+        <button class="btn secondary sm" id="filter" type="button">Хайх</button>
+      </div>
+      <div class="section-header">
+        <h2>Идэвхтэй зарууд</h2>
+        <span id="count" class="small muted">Уншиж байна…</span>
+      </div>
+      <div id="listings" class="grid-3"></div>
+    </section>
+
+    <footer class="site-footer">
+      <span>LOREVERSE GAME MARKET</span>
+      <span>Төлбөр болон аккаунт шилжүүлэлтийг хэрэглэгчид өөрсдөө хариуцна.</span>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="auth-modal" hidden>
+    <div class="modal-card">
+      <div class="section-header">
+        <h2 style="margin:0">LOREVERSE Нэвтрэх</h2>
+        <button class="btn secondary sm" type="button" id="auth-close">Хаах</button>
+      </div>
+      <form id="auth-form">
+        <label>Имэйл<input id="auth-email" type="email" required></label>
+        <label style="margin-top:10px">Нууц үг<input id="auth-password" type="password" required></label>
+        <div id="auth-msg" class="small muted" style="margin:10px 0"></div>
+        <button class="btn" type="submit" style="width:100%">Нэвтрэх</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const money = v => new Intl.NumberFormat("mn-MN").format(Number(v || 0)) + " ₮";
+      const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
+      let supabase = null, session = null;
+
+      function notice(msg, type = "warn") {
+        const el = $("mkt-notice");
+        if (!msg) { el.hidden = true; return; }
+        el.className = "notice " + type;
+        el.textContent = msg;
+        el.hidden = false;
+      }
+
+      async function api(url, opts = {}) {
+        const headers = { ...(opts.headers || {}) };
+        if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+        if (session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+        const r = await fetch(url, { ...opts, headers });
+        const d = r.status === 204 ? {} : await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "Алдаа гарлаа");
+        return d;
+      }
+
+      function renderUser() {
+        const u = session?.user;
+        $("mkt-login-btn").hidden = Boolean(u);
+        $("mkt-logout-btn").hidden = !u;
+        $("mkt-user-email").hidden = !u;
+        $("mkt-user-email").textContent = u?.email || "";
+        $("mine-wrap").hidden = !u;
+      }
+
+      async function loadListings() {
+        const p = new URLSearchParams();
+        if ($("game").value) p.set("game", $("game").value);
+        if ($("q").value.trim()) p.set("q", $("q").value.trim());
+        if ($("max").value) p.set("maxPrice", $("max").value);
+        const d = await api("/api/marketplace/listings?" + p.toString());
+        $("count").textContent = (d.total || 0) + " зар";
+        const el = $("listings");
+        if (!d.listings.length) {
+          el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Идэвхтэй зар одоогоор алга.</div>`;
+        } else {
+          el.innerHTML = d.listings.map(x => {
+            const img = safeHttps(x.images && x.images[0]);
+            return `
+            <article class="item-card">
+              <div>
+                <div class="thumb-box">${img ? `<img src="${esc(img)}" alt="${esc(x.title)}" referrerpolicy="no-referrer">` : "Зураггүй"}</div>
+                <div class="meta-line" style="margin-top:10px"><span>${esc(x.gameId)}</span>${x.serverRegion ? `<span>·</span><span>${esc(x.serverRegion)}</span>` : ""}</div>
+                <h3 style="margin-top:6px">${esc(x.title)}</h3>
+                <div class="tabular" style="font-size:20px;font-weight:800;color:var(--gold-soft)">${esc(money(x.priceMnt))}</div>
+                <p class="small muted">${esc(String(x.description || "").slice(0, 140))}</p>
+              </div>
+              <div>
+                <button class="btn secondary sm" type="button" data-rep-btn="${esc(x.id)}" style="width:100%">Зар мэдээлэх</button>
+                <form data-rep-form="${esc(x.id)}" hidden style="margin-top:8px">
+                  <input name="reason" minlength="5" maxlength="500" required placeholder="Шалтгаан…">
+                  <button class="btn danger sm" type="submit" style="margin-top:6px;width:100%">Илгээх</button>
+                </form>
+              </div>
+            </article>`;
+          }).join("");
+
+          el.querySelectorAll("[data-rep-btn]").forEach(b => b.onclick = () => {
+            if (!session) { $("auth-modal").hidden = false; return; }
+            const f = el.querySelector(`[data-rep-form="${b.dataset.repBtn}"]`);
+            if (f) f.hidden = !f.hidden;
+          });
+          el.querySelectorAll("[data-rep-form]").forEach(f => f.onsubmit = async e => {
+            e.preventDefault();
+            try {
+              const reason = f.querySelector("input[name=reason]").value.trim();
+              const res = await api("/api/marketplace/listings/" + encodeURIComponent(f.dataset.repForm) + "/report", {
+                method: "POST", body: JSON.stringify({ reason })
+              });
+              f.innerHTML = `<div class="small verified-text">${esc(res.message)}</div>`;
+            } catch (err) { notice(err.message, "error"); }
+          });
+        }
+
+        if (session) {
+          const mine = await api("/api/marketplace/mine");
+          const mEl = $("mine-list");
+          mEl.innerHTML = mine.listings.length ? mine.listings.map(x => `
+            <article class="item-card">
+              <div>
+                <div class="meta-line"><span>${esc(x.gameId)}</span><span>·</span><span>${esc(x.status)}</span></div>
+                <h3>${esc(x.title)}</h3>
+                <div class="tabular" style="font-weight:800;color:var(--gold-soft)">${esc(money(x.priceMnt))}</div>
+              </div>
+              <div class="actions-row">
+                <button class="btn danger sm" type="button" data-del="${esc(x.id)}">Устгах</button>
+              </div>
+            </article>`).join("") : `<div class="empty-box" style="grid-column:1/-1">Миний зар алга.</div>`;
+          mEl.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+            if (b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "Баталгаажуулах?"; return; }
+            await api("/api/marketplace/listings/" + encodeURIComponent(b.dataset.del), { method: "DELETE" });
+            await loadListings();
+          });
+        }
+      }
+
+      $("mkt-login-btn").onclick = () => { $("auth-modal").hidden = false; };
+      $("auth-close").onclick = () => { $("auth-modal").hidden = true; };
+      $("mkt-logout-btn").onclick = async () => { if (supabase) await supabase.auth.signOut(); session = null; renderUser(); await loadListings(); };
+      $("show-form").onclick = () => { if (!session) { $("auth-modal").hidden = false; return; } $("form-wrap").hidden = false; };
+      $("cancel-btn").onclick = () => { $("form-wrap").hidden = true; };
+      $("filter").onclick = () => loadListings().catch(e => notice(e.message, "error"));
+
+      $("auth-form").onsubmit = async e => {
+        e.preventDefault();
+        if (!supabase) return ($("auth-msg").textContent = "Supabase тохируулагдаагүй байна.");
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: $("auth-email").value.trim(), password: $("auth-password").value
+        });
+        if (error) return ($("auth-msg").textContent = error.message);
+        session = data.session;
+        $("auth-modal").hidden = true;
+        renderUser();
+        await loadListings();
+      };
+
+      $("listing-form").onsubmit = async e => {
+        e.preventDefault();
+        $("form-status").textContent = "Илгээж байна…";
+        try {
+          const images = $("f-images").value.split(/\n+/).map(x => x.trim()).filter(Boolean);
+          const file = $("f-file").files?.[0];
+          if (file && supabase && session?.user) {
+            const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+            const path = `${session.user.id}/listings/${Date.now()}.${ext}`;
+            const { error } = await supabase.storage.from("game-assets").upload(path, file);
+            if (error) throw error;
+            images.unshift(supabase.storage.from("game-assets").getPublicUrl(path).data.publicUrl);
+          }
+          const res = await api("/api/marketplace/listings", {
+            method: "POST",
+            body: JSON.stringify({
+              gameId: $("f-game").value,
+              priceMnt: Number($("f-price").value),
+              title: $("f-title").value.trim(),
+              accountLevel: $("f-level").value.trim(),
+              serverRegion: $("f-region").value.trim(),
+              contactNote: $("f-contact").value.trim(),
+              description: $("f-desc").value.trim(),
+              images: images.slice(0, 5)
+            })
+          });
+          $("form-status").textContent = res.message;
+          $("listing-form").reset();
+          await loadListings();
+        } catch (err) { $("form-status").textContent = err.message; }
+      };
+
+      (async () => {
+        const cfg = await api("/api/config");
+        if (cfg.supabaseConfigured && window.supabase?.createClient) {
+          supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          const { data } = await supabase.auth.getSession();
+          session = data?.session || null;
+        } else {
+          notice(`Supabase тохиргоо хүлээгдэж байна (SUPABASE_ANON_KEY).`, "warn");
+        }
+        renderUser();
+        await loadListings();
+      })();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>LOREVERSE Game Marketplace Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">LOREVERSE <span>ADMIN</span></a>
+      <nav class="nav-links">
+        <a class="nav-btn" href="/">Үндсэн сайт</a>
+        <a class="nav-btn" href="/marketplace.html">Зах зээл</a>
+      </nav>
+      <div class="nav-actions"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Админ баталгаажуулалт (game_marketplace_listings)</h2>
+      <p class="muted small">Серверийн MARKETPLACE_ADMIN_TOKEN утгаа оруулна уу. Токен зөвхөн санах ойд түр ашиглагдана.</p>
+      <label for="token">Админ токен
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="MARKETPLACE_ADMIN_TOKEN">
+      </label>
+      <div class="actions-row" style="margin-top:12px">
+        <button class="btn gold sm" id="load" type="button">Хүлээгдэж буй зар татах</button>
+        <button class="btn secondary sm" id="clear" type="button">Токен арилгах</button>
+      </div>
+      <p id="status" class="small muted" role="status" style="margin-top:10px"></p>
+    </section>
+
+    <section id="items" class="grid-2"></section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
+
+    async function api(url, options = {}) {
+      const headers = { "x-marketplace-admin-token": $("token").value.trim(), ...(options.headers || {}) };
+      if (options.body) headers["Content-Type"] = "application/json";
+      const r = await fetch(url, { ...options, headers, cache: "no-store" });
+      const d = r.status === 204 ? {} : await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(d.error || "Хүсэлт амжилтгүй");
+      return d;
+    }
+
+    async function load() {
+      if (!$("token").value.trim()) {
+        $("status").textContent = "Админ токеноо оруулна уу.";
+        return;
+      }
+      $("status").textContent = "Ачаалж байна…";
+      $("items").innerHTML = "";
+      try {
+        const d = await api("/api/marketplace/admin/listings");
+        $("status").textContent = d.listings.length + " хүлээгдэж буй зар";
+        if (!d.listings.length) {
+          $("items").innerHTML = `<div class="empty-box" style="grid-column:1/-1">Одоогоор шалгах зар алга.</div>`;
+          return;
+        }
+        $("items").innerHTML = d.listings.map(x => `
+          <article class="item-card">
+            <div>
+              <div class="meta-line"><span>${esc(x.gameId)}</span><span>·</span><span class="mono">${esc(x.sellerUserId)}</span></div>
+              <h3 style="margin-top:6px">${esc(x.title)}</h3>
+              <div class="tabular" style="font-weight:800;color:var(--gold-soft)">${new Intl.NumberFormat("mn-MN").format(x.priceMnt)} ₮</div>
+              <p class="small muted">${esc(x.description)}</p>
+              <div class="small muted">Гомдол: ${esc(x.reportCount)} ${x.reportReasons ? "— " + esc(x.reportReasons) : ""}</div>
+              ${(x.images || []).map(u => safeHttps(u)).filter(Boolean).map(u => `<div class="small"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Зураг харах</a></div>`).join("")}
+            </div>
+            <div>
+              <input placeholder="Татгалзах шалтгаан (сонголтоор)" data-reason="${esc(x.id)}" style="margin-bottom:8px">
+              <div class="actions-row">
+                <button class="btn gold sm" type="button" data-id="${esc(x.id)}" data-status="active">Зөвшөөрөх</button>
+                <button class="btn danger sm" type="button" data-id="${esc(x.id)}" data-status="rejected">Татгалзах</button>
+              </div>
+            </div>
+          </article>`).join("");
+
+        document.querySelectorAll("button[data-status]").forEach(btn => {
+          btn.onclick = async () => {
+            if (btn.dataset.c !== "1") {
+              btn.dataset.c = "1";
+              btn.textContent = "Баталгаажуулах?";
+              return;
+            }
+            const reasonEl = document.querySelector(`input[data-reason="${btn.dataset.id}"]`);
+            try {
+              await api("/api/marketplace/admin/listings/" + encodeURIComponent(btn.dataset.id), {
+                method: "PATCH",
+                body: JSON.stringify({
+                  status: btn.dataset.status,
+                  rejectionReason: reasonEl ? reasonEl.value.trim() : ""
+                })
+              });
+              await load();
+            } catch (e) {
+              $("status").textContent = e.message;
+            }
+          };
+        });
+      } catch (e) {
+        $("status").textContent = e.message;
+      }
+    }
+
+    $("load").onclick = load;
+    $("clear").onclick = () => {
+      $("token").value = "";
+      $("items").innerHTML = "";
+      $("status").textContent = "Токен арилгалаа.";
+    };
+  </script>
+</body>
+</html>
