@@ -33,11 +33,14 @@ function mapListing(row: Record<string, unknown>) {
   };
 }
 
-function isAdminAuthorized(req: express.Request): boolean {
-  const configured = process.env.MARKETPLACE_ADMIN_TOKEN || "";
-  const supplied = req.get("x-marketplace-admin-token") || "";
-  if (configured.length < 32 || supplied.length !== configured.length) return false;
-  return timingSafeEqual(Buffer.from(supplied), Buffer.from(configured));
+export function getConfiguredMarketplaceAdminUserId(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = (env.MARKETPLACE_ADMIN_USER_ID || "").trim();
+  const parsed = uuidSchema.safeParse(raw);
+  return parsed.success ? parsed.data.toLowerCase() : null;
+}
+
+export function isMarketplaceAdminConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getConfiguredMarketplaceAdminUserId(env) !== null;
 }
 
 const FORBIDDEN_SELLER_MODERATION_KEYS = [
@@ -65,6 +68,48 @@ function hasForbiddenSellerModerationInput(body: unknown, allowPendingOrUserStat
 export function createMarketplaceRouter(provider: SupabaseProvider) {
   const router = express.Router();
   const requireAuth = makeRequireSupabaseAuth(provider);
+
+  const requireMarketplaceAdmin: express.RequestHandler = async (req, res, next) => {
+    const adminUid = getConfiguredMarketplaceAdminUserId();
+    if (!adminUid) {
+      return res.status(503).json({
+        error: "Админы эрх тохируулагдаагүй байна (MARKETPLACE_ADMIN_USER_ID)."
+      });
+    }
+    if (!provider.isConfigured()) {
+      return res.status(503).json({
+        error: "Supabase Auth тохируулагдаагүй байна."
+      });
+    }
+    if (!provider.isAdminConfigured()) {
+      return res.status(503).json({
+        error: "Серверт SUPABASE_SERVICE_ROLE_KEY тохируулагдаагүй байна"
+      });
+    }
+    const token = extractBearerToken(req);
+    if (!token) {
+      return res.status(401).json({
+        error: "Админ хэсэгт хандахын тулд Supabase Auth бүртгэлээрээ нэвтэрнэ үү"
+      });
+    }
+    try {
+      const user = await provider.verifyAccessToken(token);
+      if (!user) {
+        return res.status(401).json({
+          error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй JWT токен байна"
+        });
+      }
+      const userIdBuf = Buffer.from(user.id.trim().toLowerCase(), "utf8");
+      const adminUidBuf = Buffer.from(adminUid, "utf8");
+      if (userIdBuf.length !== adminUidBuf.length || !timingSafeEqual(userIdBuf, adminUidBuf)) {
+        return res.status(403).json({ error: "Админы эрх шаардлагатай" });
+      }
+      req.authUser = user;
+      next();
+    } catch {
+      return res.status(401).json({ error: "Хэрэглэгчийг баталгаажуулж чадсангүй" });
+    }
+  };
 
   // Public active listings from isolated game_marketplace_listings table
   router.get("/listings", async (req, res, next) => {
@@ -289,11 +334,8 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     }
   });
 
-  // Admin: view pending listings (uses server-side Service Role key)
-  router.get("/admin/listings", async (req, res, next) => {
-    if (!isAdminAuthorized(req)) {
-      return res.status(403).json({ error: "Админы эрх шаардлагатай" });
-    }
+  // Admin: view pending listings (requires verified Supabase JWT matching MARKETPLACE_ADMIN_USER_ID)
+  router.get("/admin/listings", requireMarketplaceAdmin, async (_req, res, next) => {
     const adminDb = provider.createAdminClient();
     if (!adminDb) {
       return res.status(503).json({ error: "Серверт SUPABASE_SERVICE_ROLE_KEY тохируулагдаагүй байна" });
@@ -337,13 +379,14 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     }
   });
 
-  // Admin: approve or reject pending listing
-  router.patch("/admin/listings/:id", async (req, res, next) => {
-    if (!isAdminAuthorized(req)) {
-      return res.status(403).json({ error: "Админы эрх шаардлагатай" });
-    }
+  // Admin: approve or reject pending listing (requires verified Supabase JWT matching MARKETPLACE_ADMIN_USER_ID)
+  router.patch("/admin/listings/:id", requireMarketplaceAdmin, async (req, res, next) => {
     const idCheck = uuidSchema.safeParse(req.params.id);
     if (!idCheck.success) return res.status(400).json({ error: "Зарын ID буруу байна" });
+    const adminUid = getConfiguredMarketplaceAdminUserId();
+    if (!adminUid) {
+      return res.status(503).json({ error: "Админы эрх тохируулагдаагүй байна (MARKETPLACE_ADMIN_USER_ID)." });
+    }
     const adminDb = provider.createAdminClient();
     if (!adminDb) {
       return res.status(503).json({ error: "Серверт SUPABASE_SERVICE_ROLE_KEY тохируулагдаагүй байна" });
@@ -357,27 +400,12 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     if (!parsed.success) return res.status(400).json({ error: "Төлөв буруу байна" });
 
     try {
-      let reviewedBy: string | null = null;
-      const bearer = extractBearerToken(req);
-      if (bearer) {
-        const verified = await provider.verifyAccessToken(bearer);
-        if (!verified) {
-          return res.status(401).json({ error: "Админы нэвтрэлтийн токен хүчингүй байна" });
-        }
-        reviewedBy = verified.id;
-      } else {
-        const envAdminId = uuidSchema.safeParse((process.env.MARKETPLACE_ADMIN_USER_ID || "").trim());
-        if (envAdminId.success) {
-          reviewedBy = envAdminId.data;
-        }
-      }
-
       const { data, error } = await adminDb
         .from("game_marketplace_listings")
         .update({
           status: parsed.data.status,
           rejection_reason: parsed.data.status === "rejected" ? parsed.data.rejectionReason : "",
-          reviewed_by: reviewedBy,
+          reviewed_by: adminUid,
           reviewed_at: new Date().toISOString()
         })
         .eq("id", idCheck.data)

@@ -168,7 +168,10 @@ export function logSupabaseStartupDiagnostics(env: NodeJS.ProcessEnv = process.e
   const diag = diagnoseSupabaseEnv(env);
   const serverMissing: string[] = [];
   if (!(env.SUPABASE_SERVICE_ROLE_KEY || "").trim()) serverMissing.push("SUPABASE_SERVICE_ROLE_KEY");
-  if (!(env.MARKETPLACE_ADMIN_TOKEN || "").trim()) serverMissing.push("MARKETPLACE_ADMIN_TOKEN");
+  const adminUidRaw = (env.MARKETPLACE_ADMIN_USER_ID || "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adminUidRaw)) {
+    serverMissing.push("MARKETPLACE_ADMIN_USER_ID");
+  }
   if ((env.STEAM_LINK_STATE_SECRET || "").trim().length < 32) serverMissing.push("STEAM_LINK_STATE_SECRET");
 
   if (diag.invalidEnvVars.includes("SUPABASE_ANON_KEY") || diag.invalidEnvVars.includes("SUPABASE_PUBLISHABLE_KEY")) {

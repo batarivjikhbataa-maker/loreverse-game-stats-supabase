@@ -19,4 +19,4 @@ cp ../.env.example .env
 npm run dev
 ```
 
-`.env` дотор `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_ADMIN_TOKEN` утгуудыг тохируулна. Нууц түлхүүрийг GitHub-д бүү байршуул.
+`.env` дотор `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_ADMIN_USER_ID` утгуудыг тохируулна. Нууц түлхүүрийг GitHub-д бүү байршуул.

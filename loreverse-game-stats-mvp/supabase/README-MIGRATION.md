@@ -18,6 +18,6 @@ Production өгөгдөлд санамсаргүй өөрчлөлт хийхгү
    - `SUPABASE_URL=https://nfacspfctvunwbxtvvyi.supabase.co`
    - `SUPABASE_ANON_KEY=<publishable_anon_key>`
    - `SUPABASE_SERVICE_ROLE_KEY=<service_role_key>` (админ баталгаажуулалт ба албан ёсны API статистик sync-д)
-   - `MARKETPLACE_ADMIN_TOKEN=<32+ тэмдэгттэй нууц токен>`
+   - `MARKETPLACE_ADMIN_USER_ID=<админ хэрэглэгчийн Supabase auth.users(id) UUID>`
    - `STEAM_API_KEY=<сонголтоор — зөвхөн CS2/Dota 2 зэрэг Steam тоглоомын албан ёсны статистик татахад>`
    - `OPENAI_API_KEY=<сонголтоор — LOREVERSE AI туслахад>`

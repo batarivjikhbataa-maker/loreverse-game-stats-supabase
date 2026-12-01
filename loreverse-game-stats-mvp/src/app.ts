@@ -6,7 +6,7 @@ import { createAiRouter } from "./ai.js";
 import { createCommunityRouter } from "./routes/community.js";
 import { createLibraryRouter } from "./routes/library.js";
 import { createLinksRouter } from "./routes/links.js";
-import { createMarketplaceRouter } from "./routes/marketplace.js";
+import { createMarketplaceRouter, isMarketplaceAdminConfigured } from "./routes/marketplace.js";
 import { createProfilesRouter } from "./routes/profiles.js";
 import { createStatsRouter } from "./routes/stats.js";
 import { createEnvSteamClient, type SteamClient } from "./steam.js";
@@ -78,9 +78,10 @@ export function createApp(deps: AppDeps = {}) {
   app.get("/api/health", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const diag = provider.getDiagnostics?.();
+    const marketplaceAdminConfigured = isMarketplaceAdminConfigured();
     const serverMissingVars: string[] = [];
     if (!provider.isAdminConfigured()) serverMissingVars.push("SUPABASE_SERVICE_ROLE_KEY");
-    if (!(process.env.MARKETPLACE_ADMIN_TOKEN || "").trim()) serverMissingVars.push("MARKETPLACE_ADMIN_TOKEN");
+    if (!marketplaceAdminConfigured) serverMissingVars.push("MARKETPLACE_ADMIN_USER_ID");
     if (!steamClient.isLinkSecretConfigured()) serverMissingVars.push("STEAM_LINK_STATE_SECRET");
 
     res.json({
@@ -94,6 +95,7 @@ export function createApp(deps: AppDeps = {}) {
       invalidEnvVars: diag?.invalidEnvVars ?? [],
       configIssue: diag?.configIssue ?? null,
       adminClientConfigured: provider.isAdminConfigured(),
+      marketplaceAdminConfigured,
       serverMissingVars,
       steamStatsApiConfigured: steamClient.isConfigured(),
       steamLinkConfigured: steamClient.isLinkSecretConfigured() && provider.isAdminConfigured(),

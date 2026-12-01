@@ -325,8 +325,14 @@ function createTestSupabaseProvider() {
   };
 }
 
-async function startTestServer({ steamConfigured = true, linkSecret = "steam-link-state-secret-test-32-chars-min!" } = {}) {
-  process.env.MARKETPLACE_ADMIN_TOKEN = "test-admin-secret-token-with-at-least-32-chars";
+async function startTestServer({
+  steamConfigured = true,
+  linkSecret = "steam-link-state-secret-test-32-chars-min!",
+  marketplaceAdminUserId = "22222222-2222-4222-8222-222222222222"
+} = {}) {
+  delete process.env.MARKETPLACE_ADMIN_TOKEN;
+  if (marketplaceAdminUserId) process.env.MARKETPLACE_ADMIN_USER_ID = marketplaceAdminUserId;
+  else delete process.env.MARKETPLACE_ADMIN_USER_ID;
   if (linkSecret) process.env.STEAM_LINK_STATE_SECRET = linkSecret;
   else delete process.env.STEAM_LINK_STATE_SECRET;
 
@@ -533,13 +539,27 @@ test("Public config never leaks secrets, supports SUPABASE_PUBLISHABLE_KEY, and 
     const cfg = await cfgRes.json();
     assert.equal("serviceRoleKey" in cfg, false);
     assert.equal("adminToken" in cfg, false);
+    assert.equal("adminUserId" in cfg, false);
+    assert.equal("marketplaceAdminUserId" in cfg, false);
     assert.equal("steamLinkStateSecret" in cfg, false);
     assert.equal(cfg.steamLinkConfigured, true);
+    assert.equal(JSON.stringify(cfg).includes("22222222-2222-4222-8222-222222222222"), false);
 
     const healthRes = await fetch(`${srv.baseUrl}/api/health`);
     assert.match(healthRes.headers.get("cache-control") || "", /no-store/);
     const health = await healthRes.json();
     assert.equal("supabaseAnonKey" in health, false);
+    assert.equal("marketplaceAdminUserId" in health, false);
+    assert.equal(health.marketplaceAdminConfigured, true);
+    assert.equal(JSON.stringify(health).includes("22222222-2222-4222-8222-222222222222"), false);
+
+    // Invalid or unset MARKETPLACE_ADMIN_USER_ID sets marketplaceAdminConfigured to false without leaking value
+    process.env.MARKETPLACE_ADMIN_USER_ID = "not-a-valid-uuid";
+    const healthBadAdmin = await (await fetch(`${srv.baseUrl}/api/health`)).json();
+    assert.equal(healthBadAdmin.marketplaceAdminConfigured, false);
+    assert.ok(healthBadAdmin.serverMissingVars.includes("MARKETPLACE_ADMIN_USER_ID"));
+    assert.equal(JSON.stringify(healthBadAdmin).includes("not-a-valid-uuid"), false);
+    process.env.MARKETPLACE_ADMIN_USER_ID = "22222222-2222-4222-8222-222222222222";
 
     assert.equal(isSecretSupabaseKey("sb_secret_example"), true);
 
@@ -654,10 +674,7 @@ test("CRUD, ownership isolation (RLS), manual stats, and marketplace edit resets
 
     const approve = await fetch(`${srv.baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "x-marketplace-admin-token": process.env.MARKETPLACE_ADMIN_TOKEN
-      },
+      headers: authB,
       body: JSON.stringify({ status: "active" })
     });
     assert.equal(approve.status, 200);
@@ -792,7 +809,7 @@ test("Storage bucket 'game-assets' alignment, friendly Bucket-not-found error, a
   }
 });
 
-test("Marketplace moderation guard, seller isolation, admin approve/reject, and Storage UUID isolation", async () => {
+test("Marketplace moderation guard, seller isolation, UID-based admin approve/reject, and Storage UUID isolation", async () => {
   const provider = createTestSupabaseProvider();
   const steamClient = {
     isConfigured: () => false,
@@ -801,7 +818,13 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
     createLinkRedirectUrl() { throw new Error("not configured"); },
     async verifyLinkCallback() { throw new Error("not configured"); }
   };
-  process.env.MARKETPLACE_ADMIN_TOKEN = "test-admin-secret-token-with-at-least-32-chars";
+  const uidA = "11111111-1111-4111-8111-111111111111";
+  const uidB = "22222222-2222-4222-8222-222222222222";
+  const prevAdminUid = process.env.MARKETPLACE_ADMIN_USER_ID;
+  const prevLegacyAdminToken = process.env.MARKETPLACE_ADMIN_TOKEN;
+  delete process.env.MARKETPLACE_ADMIN_USER_ID;
+  delete process.env.MARKETPLACE_ADMIN_TOKEN;
+
   const app = createApp({ supabaseProvider: provider, steamClient });
   const server = await new Promise(resolve => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
@@ -809,12 +832,19 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const authA = { "Content-Type": "application/json", Authorization: "Bearer token-user-a" };
   const authB = { "Content-Type": "application/json", Authorization: "Bearer token-user-b" };
-  const adminHeaders = {
-    "Content-Type": "application/json",
-    "x-marketplace-admin-token": process.env.MARKETPLACE_ADMIN_TOKEN
-  };
 
   try {
+    // 0. When MARKETPLACE_ADMIN_USER_ID is unset, admin endpoints return 503 without leaking any secret
+    const unconfiguredGet = await fetch(`${baseUrl}/api/marketplace/admin/listings`, { headers: authB });
+    assert.equal(unconfiguredGet.status, 503);
+    const unconfiguredPatch = await fetch(`${baseUrl}/api/marketplace/admin/listings/00000000-0000-4000-8000-000000000001`, {
+      method: "PATCH",
+      headers: authB,
+      body: JSON.stringify({ status: "active" })
+    });
+    assert.equal(unconfiguredPatch.status, 503);
+
+    process.env.MARKETPLACE_ADMIN_USER_ID = uidB;
     // 1. User A cannot create a listing with status='active' or forged moderation fields via API
     const selfApproveCreate = await fetch(`${baseUrl}/api/marketplace/listings`, {
       method: "POST",
@@ -846,8 +876,6 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
 
     // 2. Direct Supabase client insert/update trying to forge status or moderation fields is blocked by RLS/trigger
     const userADb = provider.createUserClient("token-user-a");
-    const uidA = "11111111-1111-4111-8111-111111111111";
-    const uidB = "22222222-2222-4222-8222-222222222222";
 
     const directForgeInsert = await userADb.from("game_marketplace_listings").insert({
       seller_user_id: uidA,
@@ -923,17 +951,66 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
     });
     assert.equal(otherDelete.status, 404);
 
-    // 6. Wrong admin token is rejected (403); valid admin token + verified session records reviewedBy & reviewedAt
-    const badAdmin = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
+    // 6. Strict admin JWT + MARKETPLACE_ADMIN_USER_ID checks (401 missing/invalid/legacy token, 403 wrong UID, 200 matching UID)
+    // 6a. Missing Authorization Bearer header -> 401
+    const noJwtGet = await fetch(`${baseUrl}/api/marketplace/admin/listings`);
+    assert.equal(noJwtGet.status, 401);
+    const noJwtPatch = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", "x-marketplace-admin-token": "wrong-token" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "active" })
     });
-    assert.equal(badAdmin.status, 403);
+    assert.equal(noJwtPatch.status, 401);
+
+    // 6b. Legacy x-marketplace-admin-token header alone (even with MARKETPLACE_ADMIN_TOKEN in env) -> 401
+    process.env.MARKETPLACE_ADMIN_TOKEN = "legacy-admin-token-should-never-work";
+    try {
+      const legacyHeader = {
+        "Content-Type": "application/json",
+        "x-marketplace-admin-token": "legacy-admin-token-should-never-work"
+      };
+      const legacyGet = await fetch(`${baseUrl}/api/marketplace/admin/listings`, { headers: legacyHeader });
+      assert.equal(legacyGet.status, 401);
+      const legacyPatch = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
+        method: "PATCH",
+        headers: legacyHeader,
+        body: JSON.stringify({ status: "active" })
+      });
+      assert.equal(legacyPatch.status, 401);
+    } finally {
+      delete process.env.MARKETPLACE_ADMIN_TOKEN;
+    }
+
+    // 6c. Invalid JWT -> 401
+    const invalidJwtHeaders = { "Content-Type": "application/json", Authorization: "Bearer invalid-jwt-token" };
+    const invalidJwtGet = await fetch(`${baseUrl}/api/marketplace/admin/listings`, { headers: invalidJwtHeaders });
+    assert.equal(invalidJwtGet.status, 401);
+    const invalidJwtPatch = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
+      method: "PATCH",
+      headers: invalidJwtHeaders,
+      body: JSON.stringify({ status: "active" })
+    });
+    assert.equal(invalidJwtPatch.status, 401);
+
+    // 6d. Valid JWT for a non-admin UID (User A) -> 403
+    const wrongUidGet = await fetch(`${baseUrl}/api/marketplace/admin/listings`, { headers: authA });
+    assert.equal(wrongUidGet.status, 403);
+    const wrongUidPatch = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
+      method: "PATCH",
+      headers: authA,
+      body: JSON.stringify({ status: "active" })
+    });
+    assert.equal(wrongUidPatch.status, 403);
+
+    // 6e. Valid JWT matching MARKETPLACE_ADMIN_USER_ID (User B) -> 200 on list & approve, reviewedBy strictly equals uidB
+    const adminListRes = await fetch(`${baseUrl}/api/marketplace/admin/listings?status=pending`, { headers: authB });
+    assert.equal(adminListRes.status, 200);
+    const adminListBody = await adminListRes.json();
+    assert.ok(adminListBody.listings.some(item => item.id === listing.id));
 
     const approveRes = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
       method: "PATCH",
-      headers: { ...adminHeaders, Authorization: "Bearer token-user-b" },
+      headers: authB,
       body: JSON.stringify({ status: "active" })
     });
     assert.equal(approveRes.status, 200);
@@ -955,25 +1032,18 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
     assert.equal(edited.reviewedAt, null);
     assert.equal(edited.rejectionReason, "");
 
-    // Admin can reject pending listing with reason (also verifies MARKETPLACE_ADMIN_USER_ID fallback for reviewed_by)
-    const prevAdminUid = process.env.MARKETPLACE_ADMIN_USER_ID;
-    process.env.MARKETPLACE_ADMIN_USER_ID = uidB;
-    try {
-      const rejectRes = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
-        method: "PATCH",
-        headers: adminHeaders,
-        body: JSON.stringify({ status: "rejected", rejectionReason: "Зургийн чанар хангалтгүй байна" })
-      });
-      assert.equal(rejectRes.status, 200);
-      const rejected = (await rejectRes.json()).listing;
-      assert.equal(rejected.status, "rejected");
-      assert.equal(rejected.reviewedBy, uidB);
-      assert.ok(rejected.reviewedAt);
-      assert.equal(rejected.rejectionReason, "Зургийн чанар хангалтгүй байна");
-    } finally {
-      if (prevAdminUid === undefined) delete process.env.MARKETPLACE_ADMIN_USER_ID;
-      else process.env.MARKETPLACE_ADMIN_USER_ID = prevAdminUid;
-    }
+    // Admin rejects pending listing with reason; reviewedBy strictly equals MARKETPLACE_ADMIN_USER_ID
+    const rejectRes = await fetch(`${baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
+      method: "PATCH",
+      headers: authB,
+      body: JSON.stringify({ status: "rejected", rejectionReason: "Зургийн чанар хангалтгүй байна" })
+    });
+    assert.equal(rejectRes.status, 200);
+    const rejected = (await rejectRes.json()).listing;
+    assert.equal(rejected.status, "rejected");
+    assert.equal(rejected.reviewedBy, uidB);
+    assert.ok(rejected.reviewedAt);
+    assert.equal(rejected.rejectionReason, "Зургийн чанар хангалтгүй байна");
 
     // 7. Storage RLS prevents uploading/updating/deleting into another user's UUID folder & enforces 5MB/MIME
     const otherBucketUpload = await userADb.storage
@@ -1001,6 +1071,10 @@ test("Marketplace moderation guard, seller isolation, admin approve/reject, and 
       .upload(`${uidA}/listings/valid.webp`, { type: "image/webp", size: 2048 });
     assert.equal(ownUpload.error, null);
   } finally {
+    if (prevAdminUid === undefined) delete process.env.MARKETPLACE_ADMIN_USER_ID;
+    else process.env.MARKETPLACE_ADMIN_USER_ID = prevAdminUid;
+    if (prevLegacyAdminToken === undefined) delete process.env.MARKETPLACE_ADMIN_TOKEN;
+    else process.env.MARKETPLACE_ADMIN_TOKEN = prevLegacyAdminToken;
     await new Promise(resolve => server.close(resolve));
   }
 });
