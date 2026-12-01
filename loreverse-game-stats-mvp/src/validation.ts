@@ -170,7 +170,7 @@ export const manualStatsInput = z.object({
 
 export const steamSyncInput = z.object({
   gameId: z.enum(["cs2", "dota2", "steam"]),
-  steamId: z.string().regex(/^\d{17}$/, "17 оронтой Steam ID64 оруулна уу"),
+  steamId: z.string().regex(/^\d{17}$/, "17 оронтой Steam ID64 оруулна уу").optional(),
   libraryEntryId: z.string().uuid().nullable().optional().default(null)
 });
 

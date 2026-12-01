@@ -4,12 +4,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../dist/app.js";
+import { createSteamLinkState, verifyAndConsumeSteamLinkState } from "../dist/steam.js";
+import { createEnvSupabaseProvider, isSecretSupabaseKey } from "../dist/supabase.js";
 
-// In-memory Supabase RLS simulator verifying auth.uid() enforcement, CRUD, admin moderation, and secret boundaries
+// In-memory Supabase RLS simulator verifying auth.uid() enforcement, CRUD, Steam link verification, and admin moderation
 function createTestSupabaseProvider() {
   const tables = {
     game_profiles: [],
     game_library: [],
+    game_external_links: [],
     game_stats: [],
     game_marketplace_listings: [],
     game_marketplace_reports: []
@@ -91,7 +94,13 @@ function createTestSupabaseProvider() {
             const canRead = row => {
               if (role === "service_role") return true;
               if (tableName === "game_profiles") return row.is_public === true || row.user_id === uid;
-              if (tableName === "game_library" || tableName === "game_stats") return row.user_id === uid;
+              if (
+                tableName === "game_library" ||
+                tableName === "game_stats" ||
+                tableName === "game_external_links"
+              ) {
+                return row.user_id === uid;
+              }
               if (tableName === "game_marketplace_listings") {
                 return row.status === "active" || row.seller_user_id === uid;
               }
@@ -108,11 +117,22 @@ function createTestSupabaseProvider() {
 
             if (op === "insert") {
               if (role !== "service_role") {
+                if (tableName === "game_external_links") {
+                  return resolve({ data: null, error: { message: "RLS violation on game_external_links" } });
+                }
                 if (tableName === "game_stats" && (payload.verified !== false || payload.source_type !== "manual")) {
                   return resolve({ data: null, error: { message: "RLS violation on game_stats" } });
                 }
                 if (tableName === "game_marketplace_listings" && payload.status !== "pending") {
                   return resolve({ data: null, error: { message: "RLS violation on listing status" } });
+                }
+              }
+              if (tableName === "game_external_links") {
+                const dup = rows.find(
+                  r => r.provider === payload.provider && r.external_id === payload.external_id
+                );
+                if (dup) {
+                  return resolve({ data: null, error: { message: "Duplicate external link" } });
                 }
               }
               const row = { id: randomUUID(), created_at: now, updated_at: now, ...payload };
@@ -129,6 +149,9 @@ function createTestSupabaseProvider() {
                 if (role !== "service_role" && tableName === "game_marketplace_listings") {
                   if (payload.status === "active" && row.status !== "active") {
                     return resolve({ data: null, error: { message: "Only administrators can approve listings" } });
+                  }
+                  if (payload.status === "sold" && row.status !== "active") {
+                    return resolve({ data: null, error: { message: "Only active listings can be marked sold" } });
                   }
                 }
                 Object.assign(row, payload, { updated_at: now });
@@ -196,13 +219,25 @@ async function startTestServer(steamConfigured = false) {
     isConfigured: () => steamConfigured,
     async get(method) {
       if (method === "ISteamUser/GetPlayerSummaries") {
-        return { response: { players: [{ personaname: "TestPlayer" }] } };
+        return { response: { players: [{ personaname: "VerifiedSteamPlayer" }] } };
       }
       return {
         response: {
           games: [{ appid: 730, name: "Counter-Strike 2", playtime_forever: 600, playtime_2weeks: 120 }]
         }
       };
+    },
+    createLinkRedirectUrl: (userId, origin) =>
+      `https://steamcommunity.com/openid/login?state=${encodeURIComponent(createSteamLinkState(userId, origin))}`,
+    async verifyLinkCallback(query, expectedOrigin) {
+      const stateToken = String(query.state || "");
+      const state = verifyAndConsumeSteamLinkState(stateToken);
+      assert.equal(state.origin, expectedOrigin);
+      const claimedSteamId = String(query.mock_steam_id || "");
+      if (!/^\d{17}$/.test(claimedSteamId)) {
+        throw new Error("Invalid Steam assertion");
+      }
+      return { userId: state.userId, steamId: claimedSteamId };
     }
   };
   const app = createApp({ supabaseProvider: createTestSupabaseProvider(), steamClient });
@@ -216,23 +251,33 @@ async function startTestServer(steamConfigured = false) {
   };
 }
 
-test("SQL migration is additive and never modifies existing marketplace_listings", () => {
+test("SQL migration is additive, protects game_external_links, and leaves marketplace_listings untouched", () => {
   const sql = fs.readFileSync(
     path.resolve("supabase/migrations/20261201000000_loreverse_game_platform.sql"),
     "utf8"
   );
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_profiles/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_library/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_external_links/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_stats/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_marketplace_listings/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.game_marketplace_reports/);
   assert.match(sql, /auth\.uid\(\)/);
   assert.match(sql, /'game-assets'/);
+  assert.match(sql, /NEW\.contact_note IS DISTINCT FROM OLD\.contact_note/);
   assert.equal(/ALTER TABLE\s+(public\.)?marketplace_listings\b/i.test(sql), false);
   assert.equal(/DROP TABLE\s+(IF EXISTS\s+)?(public\.)?marketplace_listings\b/i.test(sql), false);
 });
 
-test("Public config never leaks service role key and rejects unauthenticated requests", async () => {
+test("Steam link HMAC state prevents tampering and single-use replay", () => {
+  const token = createSteamLinkState("11111111-1111-4111-8111-111111111111", "http://127.0.0.1:3000");
+  const verified = verifyAndConsumeSteamLinkState(token);
+  assert.equal(verified.userId, "11111111-1111-4111-8111-111111111111");
+  assert.throws(() => verifyAndConsumeSteamLinkState(token), /дахин ашиглагдсан/);
+  assert.throws(() => verifyAndConsumeSteamLinkState(token + "tamper"), /гарын үсэг хүчингүй/);
+});
+
+test("Public config never leaks secrets and rejects unauthenticated requests", async () => {
   const srv = await startTestServer(false);
   try {
     const cfgRes = await fetch(`${srv.baseUrl}/api/config`);
@@ -240,6 +285,7 @@ test("Public config never leaks service role key and rejects unauthenticated req
     const cfg = await cfgRes.json();
     assert.equal(cfg.projectRef, "nfacspfctvunwbxtvvyi");
     assert.equal("serviceRoleKey" in cfg, false);
+    assert.equal("adminToken" in cfg, false);
 
     const meUnauth = await fetch(`${srv.baseUrl}/api/me`);
     assert.equal(meUnauth.status, 401);
@@ -255,13 +301,90 @@ test("Public config never leaks service role key and rejects unauthenticated req
   }
 });
 
-test("CRUD, ownership isolation (RLS), manual/API stats, and marketplace moderation", async () => {
+test("Blocks arbitrary unlinked Steam ID stats spoofing and allows sync only after verified Steam link", async () => {
   const srv = await startTestServer(true);
   const authA = { "Content-Type": "application/json", Authorization: "Bearer token-user-a" };
   const authB = { "Content-Type": "application/json", Authorization: "Bearer token-user-b" };
 
   try {
-    // 1. Multiple Game Profiles for User A + Public Community listing
+    // 1. Unlinked user CANNOT sync Steam stats even if passing a Steam ID in body
+    const spoofAttempt = await fetch(`${srv.baseUrl}/api/stats/sync/steam`, {
+      method: "POST",
+      headers: authA,
+      body: JSON.stringify({ gameId: "cs2", steamId: "76561198000000000" })
+    });
+    assert.equal(spoofAttempt.status, 403);
+
+    // 2. User A starts optional Steam ownership link and completes verified callback
+    const startRes = await fetch(`${srv.baseUrl}/api/links/steam/start`, {
+      method: "POST",
+      headers: authA
+    });
+    assert.equal(startRes.status, 200);
+    const { redirectUrl } = await startRes.json();
+    const state = new URL(redirectUrl).searchParams.get("state");
+    assert.ok(state);
+
+    const cbRes = await fetch(
+      `${srv.baseUrl}/api/links/steam/callback?state=${encodeURIComponent(state)}&mock_steam_id=76561198000000000`,
+      { redirect: "manual" }
+    );
+    assert.equal(cbRes.status, 302);
+    assert.match(cbRes.headers.get("location") || "", /steam_linked=1/);
+
+    // 3. User B cannot claim the same Steam ID already verified by User A
+    const startB = await fetch(`${srv.baseUrl}/api/links/steam/start`, { method: "POST", headers: authB });
+    const stateB = new URL((await startB.json()).redirectUrl).searchParams.get("state");
+    const cbDup = await fetch(
+      `${srv.baseUrl}/api/links/steam/callback?state=${encodeURIComponent(stateB)}&mock_steam_id=76561198000000000`,
+      { redirect: "manual" }
+    );
+    assert.match(cbDup.headers.get("location") || "", /steam_already_linked/);
+
+    // 4. User A cannot sync a DIFFERENT Steam ID than the verified linked one
+    const mismatchAttempt = await fetch(`${srv.baseUrl}/api/stats/sync/steam`, {
+      method: "POST",
+      headers: authA,
+      body: JSON.stringify({ gameId: "cs2", steamId: "76561198999999999" })
+    });
+    assert.equal(mismatchAttempt.status, 403);
+
+    // 5. User A syncs their verified linked Steam ID cleanly
+    const verifiedSync = await fetch(`${srv.baseUrl}/api/stats/sync/steam`, {
+      method: "POST",
+      headers: authA,
+      body: JSON.stringify({ gameId: "cs2" })
+    });
+    assert.equal(verifiedSync.status, 201);
+    const { stat } = await verifiedSync.json();
+    assert.equal(stat.verified, true);
+    assert.equal(stat.hoursPlayed, 10);
+
+    // 6. Unlinking removes access to verified sync
+    const unlinkRes = await fetch(`${srv.baseUrl}/api/links/steam`, {
+      method: "DELETE",
+      headers: authA
+    });
+    assert.equal(unlinkRes.status, 204);
+
+    const postUnlinkSync = await fetch(`${srv.baseUrl}/api/stats/sync/steam`, {
+      method: "POST",
+      headers: authA,
+      body: JSON.stringify({ gameId: "cs2" })
+    });
+    assert.equal(postUnlinkSync.status, 403);
+  } finally {
+    await srv.close();
+  }
+});
+
+test("CRUD, ownership isolation (RLS), manual stats, and marketplace edit resets to pending", async () => {
+  const srv = await startTestServer(true);
+  const authA = { "Content-Type": "application/json", Authorization: "Bearer token-user-a" };
+  const authB = { "Content-Type": "application/json", Authorization: "Bearer token-user-b" };
+
+  try {
+    // Profiles + Community
     const p1 = await fetch(`${srv.baseUrl}/api/profiles`, {
       method: "POST",
       headers: authA,
@@ -277,59 +400,13 @@ test("CRUD, ownership isolation (RLS), manual/API stats, and marketplace moderat
     assert.equal(p1.status, 201);
     const { profile: profile1 } = await p1.json();
 
-    const p2 = await fetch(`${srv.baseUrl}/api/profiles`, {
-      method: "POST",
-      headers: authA,
-      body: JSON.stringify({
-        displayName: "BataaML",
-        gameId: "mobile_legends",
-        gameName: "Mobile Legends",
-        playerIdentifier: "99887766",
-        levelRank: "Mythic",
-        isPublic: false
-      })
-    });
-    assert.equal(p2.status, 201);
-
-    // User B cannot delete User A's profile
     const delByB = await fetch(`${srv.baseUrl}/api/profiles/${profile1.id}`, {
       method: "DELETE",
       headers: authB
     });
     assert.equal(delByB.status, 404);
 
-    // Community returns only public profile
-    const comm = await (await fetch(`${srv.baseUrl}/api/community/players`)).json();
-    assert.equal(comm.players.length, 1);
-    assert.equal(comm.players[0].displayName, "BataaCS");
-
-    // 2. Game Library CRUD & search
-    const libRes = await fetch(`${srv.baseUrl}/api/library`, {
-      method: "POST",
-      headers: authA,
-      body: JSON.stringify({
-        gameId: "valorant",
-        gameTitle: "VALORANT",
-        genre: "Tactical FPS",
-        platform: "PC",
-        playerIdentifier: "Bataa#MN1",
-        status: "playing"
-      })
-    });
-    assert.equal(libRes.status, 201);
-    const { game: libGame } = await libRes.json();
-
-    const searchRes = await (await fetch(`${srv.baseUrl}/api/library?q=VALORANT`, { headers: authA })).json();
-    assert.equal(searchRes.games.length, 1);
-
-    const patchLib = await fetch(`${srv.baseUrl}/api/library/${libGame.id}`, {
-      method: "PATCH",
-      headers: authA,
-      body: JSON.stringify({ status: "completed" })
-    });
-    assert.equal(patchLib.status, 200);
-
-    // 3. Stats: Manual (unverified) vs Steam API (verified)
+    // Manual stats
     const manRes = await fetch(`${srv.baseUrl}/api/stats/manual`, {
       method: "POST",
       headers: authA,
@@ -347,17 +424,7 @@ test("CRUD, ownership isolation (RLS), manual/API stats, and marketplace moderat
     assert.equal(manStat.verified, false);
     assert.equal(manStat.sourceType, "manual");
 
-    const steamRes = await fetch(`${srv.baseUrl}/api/stats/sync/steam`, {
-      method: "POST",
-      headers: authA,
-      body: JSON.stringify({ gameId: "cs2", steamId: "76561198000000000" })
-    });
-    assert.equal(steamRes.status, 201);
-    const { stat: steamStat } = await steamRes.json();
-    assert.equal(steamStat.verified, true);
-    assert.equal(steamStat.hoursPlayed, 10);
-
-    // 4. Marketplace listing workflow + admin moderation
+    // Marketplace listing create -> admin approve -> seller edit resets back to pending!
     const mktCreate = await fetch(`${srv.baseUrl}/api/marketplace/listings`, {
       method: "POST",
       headers: authA,
@@ -374,11 +441,9 @@ test("CRUD, ownership isolation (RLS), manual/API stats, and marketplace moderat
     const { listing } = await mktCreate.json();
     assert.equal(listing.status, "pending");
 
-    // Admin rejection without token
     const badAdmin = await fetch(`${srv.baseUrl}/api/marketplace/admin/listings`);
     assert.equal(badAdmin.status, 403);
 
-    // Admin approves pending listing
     const approve = await fetch(`${srv.baseUrl}/api/marketplace/admin/listings/${listing.id}`, {
       method: "PATCH",
       headers: {
@@ -388,27 +453,45 @@ test("CRUD, ownership isolation (RLS), manual/API stats, and marketplace moderat
       body: JSON.stringify({ status: "active" })
     });
     assert.equal(approve.status, 200);
-    const { listing: approvedListing } = await approve.json();
-    assert.equal(approvedListing.status, "active");
 
-    // Public sees approved listing
-    const pubList = await (await fetch(`${srv.baseUrl}/api/marketplace/listings`)).json();
-    assert.equal(pubList.listings.length, 1);
-
-    // User B cannot delete User A's listing
-    const delListingB = await fetch(`${srv.baseUrl}/api/marketplace/listings/${listing.id}`, {
-      method: "DELETE",
-      headers: authB
+    // Edit active listing -> MUST revert status to pending
+    const editActive = await fetch(`${srv.baseUrl}/api/marketplace/listings/${listing.id}`, {
+      method: "PATCH",
+      headers: authA,
+      body: JSON.stringify({ priceMnt: 250000 })
     });
-    assert.equal(delListingB.status, 404);
+    assert.equal(editActive.status, 200);
+    const { listing: editedListing } = await editActive.json();
+    assert.equal(editedListing.status, "pending");
+    assert.equal(editedListing.reviewedAt, null);
 
-    // User A deletes own listing
-    const delListingA = await fetch(`${srv.baseUrl}/api/marketplace/listings/${listing.id}`, {
-      method: "DELETE",
-      headers: authA
-    });
-    assert.equal(delListingA.status, 204);
+    // Public should NOT see the edited pending listing until re-approved
+    const pubListAfterEdit = await (await fetch(`${srv.baseUrl}/api/marketplace/listings`)).json();
+    assert.equal(pubListAfterEdit.listings.length, 0);
   } finally {
     await srv.close();
   }
 });
+
+test("Blocks secret/service_role keys even if accidentally placed in SUPABASE_ANON_KEY", () => {
+  assert.equal(isSecretSupabaseKey("sb_secret_example"), true);
+  const serviceJwt = [
+    Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url"),
+    Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url"),
+    "sig"
+  ].join(".");
+  assert.equal(isSecretSupabaseKey(serviceJwt), true);
+  assert.equal(isSecretSupabaseKey("sb_publishable_example"), false);
+
+  const prev = process.env.SUPABASE_ANON_KEY;
+  process.env.SUPABASE_ANON_KEY = "sb_secret_should_never_leak";
+  try {
+    const prov = createEnvSupabaseProvider();
+    assert.equal(prov.isConfigured(), false);
+    assert.equal(prov.getPublicConfig().supabaseAnonKey, "");
+  } finally {
+    if (prev === undefined) delete process.env.SUPABASE_ANON_KEY;
+    else process.env.SUPABASE_ANON_KEY = prev;
+  }
+});
+

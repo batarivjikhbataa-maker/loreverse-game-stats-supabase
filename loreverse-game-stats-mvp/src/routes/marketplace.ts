@@ -149,17 +149,39 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     }
     const v = parsed.data;
     const patch: Record<string, unknown> = {};
-    if (v.gameId !== undefined) patch.game_id = v.gameId;
-    if (v.title !== undefined) patch.title = v.title;
-    if (v.description !== undefined) patch.description = v.description;
-    if (v.priceMnt !== undefined) patch.price_mnt = v.priceMnt;
-    if (v.accountLevel !== undefined) patch.account_level = v.accountLevel;
-    if (v.serverRegion !== undefined) patch.server_region = v.serverRegion;
-    if (v.images !== undefined) patch.images = v.images;
-    if (v.contactNote !== undefined) patch.contact_note = v.contactNote;
+    let hasContentEdit = false;
+    if (v.gameId !== undefined) { patch.game_id = v.gameId; hasContentEdit = true; }
+    if (v.title !== undefined) { patch.title = v.title; hasContentEdit = true; }
+    if (v.description !== undefined) { patch.description = v.description; hasContentEdit = true; }
+    if (v.priceMnt !== undefined) { patch.price_mnt = v.priceMnt; hasContentEdit = true; }
+    if (v.accountLevel !== undefined) { patch.account_level = v.accountLevel; hasContentEdit = true; }
+    if (v.serverRegion !== undefined) { patch.server_region = v.serverRegion; hasContentEdit = true; }
+    if (v.images !== undefined) { patch.images = v.images; hasContentEdit = true; }
+    if (v.contactNote !== undefined) { patch.contact_note = v.contactNote; hasContentEdit = true; }
     if (v.status !== undefined) patch.status = v.status;
 
+    if (hasContentEdit && v.status !== "removed" && v.status !== "sold") {
+      patch.status = "pending";
+      patch.reviewed_at = null;
+      patch.reviewed_by = null;
+      patch.rejection_reason = "";
+    }
+
     try {
+      if (v.status === "sold") {
+        const { data: existing, error: fetchErr } = await req.userDb!
+          .from("game_marketplace_listings")
+          .select("status")
+          .eq("id", idCheck.data)
+          .eq("seller_user_id", req.authUser!.id)
+          .maybeSingle();
+        if (fetchErr) return res.status(400).json({ error: fetchErr.message });
+        if (!existing) return res.status(404).json({ error: "Зар олдсонгүй эсвэл засах эрхгүй байна" });
+        if ((existing as Record<string, unknown>).status !== "active") {
+          return res.status(400).json({ error: "Зөвхөн идэвхтэй зарыг зарагдсан төлөвт шилжүүлнэ" });
+        }
+      }
+
       const { data, error } = await req.userDb!
         .from("game_marketplace_listings")
         .update(patch)

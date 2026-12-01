@@ -115,7 +115,43 @@ CREATE POLICY "game_library_delete_own"
   ON public.game_library FOR DELETE
   USING (auth.uid() = user_id);
 
--- 3. GAME STATS (Strict separation between official verified API stats and manual user stats)
+-- 3. VERIFIED EXTERNAL GAME LINKS (Optional ownership proof, e.g. Steam OpenID linking)
+-- Clients CANNOT insert/update verified links directly; only server-side service_role writes after cryptographic proof.
+CREATE TABLE IF NOT EXISTS public.game_external_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  provider text NOT NULL CHECK (provider IN ('steam')),
+  external_id text NOT NULL CHECK (external_id ~ '^[0-9]{17}$'),
+  display_name text NOT NULL DEFAULT '' CHECK (char_length(display_name) <= 100),
+  verified boolean NOT NULL DEFAULT true,
+  verified_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, provider),
+  UNIQUE (provider, external_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_external_links_user
+  ON public.game_external_links(user_id, provider);
+
+DROP TRIGGER IF EXISTS trg_game_external_links_updated_at ON public.game_external_links;
+CREATE TRIGGER trg_game_external_links_updated_at
+  BEFORE UPDATE ON public.game_external_links
+  FOR EACH ROW EXECUTE FUNCTION public.set_loreverse_game_updated_at();
+
+ALTER TABLE public.game_external_links ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "game_external_links_select_own" ON public.game_external_links;
+CREATE POLICY "game_external_links_select_own"
+  ON public.game_external_links FOR SELECT
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "game_external_links_delete_own" ON public.game_external_links;
+CREATE POLICY "game_external_links_delete_own"
+  ON public.game_external_links FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- 4. GAME STATS (Strict separation between official verified API stats and manual user stats)
 CREATE TABLE IF NOT EXISTS public.game_stats (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -167,7 +203,7 @@ CREATE POLICY "game_stats_delete_own"
   ON public.game_stats FOR DELETE
   USING (auth.uid() = user_id);
 
--- 4. GAME MARKETPLACE LISTINGS (New isolated table; does NOT touch existing marketplace_listings)
+-- 5. GAME MARKETPLACE LISTINGS (New isolated table; does NOT touch existing marketplace_listings)
 CREATE TABLE IF NOT EXISTS public.game_marketplace_listings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   seller_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -192,30 +228,41 @@ CREATE INDEX IF NOT EXISTS idx_game_mkt_public
 CREATE INDEX IF NOT EXISTS idx_game_mkt_seller
   ON public.game_marketplace_listings(seller_user_id, created_at DESC);
 
--- Prevent sellers from self-approving listings when updating via anon/authenticated JWT
+-- Prevent sellers from self-approving listings and reset any content edit back to pending
 CREATE OR REPLACE FUNCTION public.enforce_game_marketplace_seller_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  content_changed boolean;
 BEGIN
   IF coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' THEN
     IF NEW.seller_user_id <> OLD.seller_user_id THEN
       RAISE EXCEPTION 'seller_user_id cannot be changed';
     END IF;
-    -- Sellers may mark an existing listing as removed or sold; any content edit resets active/rejected back to pending.
     IF NEW.status = 'active' AND OLD.status <> 'active' THEN
       RAISE EXCEPTION 'Only administrators can approve listings';
     END IF;
-    IF NEW.status NOT IN ('removed', 'sold') AND (
-      NEW.title <> OLD.title OR
-      NEW.description <> OLD.description OR
-      NEW.price_mnt <> OLD.price_mnt OR
-      NEW.game_id <> OLD.game_id OR
+    IF NEW.status = 'sold' AND OLD.status <> 'active' THEN
+      RAISE EXCEPTION 'Only active listings can be marked sold';
+    END IF;
+
+    content_changed := (
+      NEW.title IS DISTINCT FROM OLD.title OR
+      NEW.description IS DISTINCT FROM OLD.description OR
+      NEW.price_mnt IS DISTINCT FROM OLD.price_mnt OR
+      NEW.game_id IS DISTINCT FROM OLD.game_id OR
+      NEW.account_level IS DISTINCT FROM OLD.account_level OR
+      NEW.server_region IS DISTINCT FROM OLD.server_region OR
+      NEW.contact_note IS DISTINCT FROM OLD.contact_note OR
       NEW.images IS DISTINCT FROM OLD.images
-    ) THEN
+    );
+
+    IF content_changed AND NEW.status NOT IN ('removed', 'sold') THEN
       NEW.status = 'pending';
       NEW.reviewed_at = NULL;
       NEW.reviewed_by = NULL;
+      NEW.rejection_reason = '';
     END IF;
   END IF;
   RETURN NEW;
@@ -255,7 +302,7 @@ CREATE POLICY "game_mkt_delete_own"
   ON public.game_marketplace_listings FOR DELETE
   USING (auth.uid() = seller_user_id);
 
--- 5. GAME MARKETPLACE REPORTS
+-- 6. GAME MARKETPLACE REPORTS
 CREATE TABLE IF NOT EXISTS public.game_marketplace_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   listing_id uuid NOT NULL REFERENCES public.game_marketplace_listings(id) ON DELETE CASCADE,
@@ -279,7 +326,7 @@ CREATE POLICY "game_mkt_reports_select_own"
   ON public.game_marketplace_reports FOR SELECT
   USING (auth.uid() = reporter_user_id);
 
--- 6. SUPABASE STORAGE BUCKET & RLS POLICIES (game-assets)
+-- 7. SUPABASE STORAGE BUCKET & RLS POLICIES (game-assets)
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'game-assets',

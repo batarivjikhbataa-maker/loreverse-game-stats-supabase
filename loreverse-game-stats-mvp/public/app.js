@@ -21,6 +21,7 @@
     profiles: [],
     library: [],
     stats: [],
+    links: [],
     myListings: [],
     publicListings: [],
     community: []
@@ -596,8 +597,50 @@
     renderCommunity();
   }
 
+  function renderSteamLinkUI() {
+    const steamLink = (state.links || []).find(l => l.provider === "steam" && l.verified);
+    const statusEl = $("steam-link-status");
+    const linkBtn = $("steam-link-btn");
+    const unlinkBtn = $("steam-unlink-btn");
+    const syncBtn = $("steam-sync-btn");
+    const apiActive = Boolean(state.config?.steamStatsApiConfigured);
+
+    if (!state.session) {
+      statusEl.textContent = "Steam эзэмшил баталгаажуулахын тулд эхлээд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.";
+      linkBtn.hidden = false;
+      unlinkBtn.hidden = true;
+      syncBtn.disabled = true;
+      return;
+    }
+
+    if (steamLink) {
+      statusEl.innerHTML = `<span class="verified-text">Баталгаажсан Steam ID:</span> <span class="mono">${esc(
+        steamLink.externalId
+      )}</span>${steamLink.displayName ? ` · ${esc(steamLink.displayName)}` : ""}`;
+      linkBtn.hidden = true;
+      unlinkBtn.hidden = false;
+      syncBtn.disabled = !apiActive;
+    } else {
+      statusEl.textContent = "Steam эзэмшил баталгаажаагүй байна (Сонголтоор).";
+      linkBtn.hidden = false;
+      unlinkBtn.hidden = true;
+      syncBtn.disabled = true;
+    }
+  }
+
+  async function loadLinks() {
+    if (!state.session) {
+      state.links = [];
+      renderSteamLinkUI();
+      return;
+    }
+    const data = await api("/api/links");
+    state.links = data.links || [];
+    renderSteamLinkUI();
+  }
+
   async function loadAllData() {
-    await Promise.allSettled([loadLibrary(), loadProfiles(), loadStats(), loadMarketplace(), loadCommunity()]);
+    await Promise.allSettled([loadLibrary(), loadProfiles(), loadStats(), loadLinks(), loadMarketplace(), loadCommunity()]);
     renderDashboard();
   }
 
@@ -827,16 +870,37 @@
       }
     };
 
+    $("steam-link-btn").onclick = async () => {
+      if (!state.session) return openAuthModal("signin");
+      $("steam-sync-msg").textContent = "Steam баталгаажуулалт руу шилжиж байна…";
+      try {
+        const data = await api("/api/links/steam/start", { method: "POST" });
+        location.href = data.redirectUrl;
+      } catch (err) {
+        $("steam-sync-msg").textContent = err.message;
+      }
+    };
+
+    $("steam-unlink-btn").onclick = async () => {
+      if (!state.session) return openAuthModal("signin");
+      try {
+        await api("/api/links/steam", { method: "DELETE" });
+        $("steam-sync-msg").textContent = "Steam холболт салгагдлаа.";
+        await loadLinks();
+      } catch (err) {
+        $("steam-sync-msg").textContent = err.message;
+      }
+    };
+
     $("steam-sync-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) return openAuthModal("signin");
-      $("steam-sync-msg").textContent = "Steam Web API-аас шалгаж байна…";
+      $("steam-sync-msg").textContent = "Баталгаажуулсан Steam бүртгэлээс шалгаж байна…";
       try {
         await api("/api/stats/sync/steam", {
           method: "POST",
           body: JSON.stringify({
-            gameId: $("steam-sync-game").value,
-            steamId: $("steam-sync-id").value.trim()
+            gameId: $("steam-sync-game").value
           })
         });
         $("steam-sync-msg").textContent = "Албан ёсны Steam статистик амжилттай хадгалагдлаа.";
@@ -907,9 +971,18 @@
 
   async function init() {
     bindEvents();
-    const initialSection = location.hash.replace("#", "");
+    const rawHash = location.hash.replace("#", "");
+    const [initialSection, hashQuery] = rawHash.split("?");
     if (["dashboard", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
       switchSection(initialSection);
+    }
+    if (hashQuery) {
+      const params = new URLSearchParams(hashQuery);
+      if (params.get("steam_linked") === "1") {
+        showGlobalNotice("Steam эзэмшил амжилттай баталгаажлаа.", "ok");
+      } else if (params.get("steam_link_error")) {
+        showGlobalNotice("Steam эзэмшил баталгаажуулалт амжилтгүй боллоо: " + params.get("steam_link_error"), "error");
+      }
     }
 
     try {
@@ -920,7 +993,7 @@
 
       if (!cfg.steamStatsApiConfigured) {
         $("steam-api-status-text").textContent =
-          "Серверт STEAM_API_KEY тохируулаагүй байна. Зөвхөн гараар статистик оруулах горим идэвхтэй.";
+          "Серверт Steam API түлхүүр тохируулаагүй байна. Зөвхөн гараар статистик оруулах горим идэвхтэй.";
         $("steam-sync-btn").disabled = true;
       }
 

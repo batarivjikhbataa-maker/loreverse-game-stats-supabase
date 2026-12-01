@@ -12,6 +12,11 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: BASE_URL
+        fromService:
+          name: loreverse-game-stats-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: SUPABASE_URL
         value: https://nfacspfctvunwbxtvvyi.supabase.co
       - key: SUPABASE_ANON_KEY
@@ -20,7 +25,11 @@ services:
         sync: false
       - key: MARKETPLACE_ADMIN_TOKEN
         sync: false
+      - key: STEAM_LINK_STATE_SECRET
+        generateValue: true
       - key: STEAM_API_KEY
         sync: false
       - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
         sync: false

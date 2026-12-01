@@ -99,7 +99,8 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
     }
   });
 
-  // Official Steam Web API sync — ONLY available for Steam games when STEAM_API_KEY and service role are configured.
+  // Official Steam Web API sync — STRICTLY requires verified Steam ownership in game_external_links!
+  // Arbitrary unverified Steam IDs from request body are rejected.
   router.post("/sync/steam", requireAuth, async (req, res, next) => {
     if (!steamClient.isConfigured()) {
       return res.status(503).json({
@@ -115,16 +116,40 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
     const parsed = steamSyncInput.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: "Steam ID64 эсвэл тоглоом буруу байна",
+        error: "Тоглоом эсвэл хүсэлтийн мэдээлэл буруу байна",
         details: parsed.error.flatten()
       });
     }
-    const { gameId, steamId, libraryEntryId } = parsed.data;
+    const { gameId, steamId: requestedSteamId, libraryEntryId } = parsed.data;
+
     try {
+      // Verify that the logged-in Supabase user actually owns a verified Steam link
+      const { data: linkRow, error: linkErr } = await req.userDb!
+        .from("game_external_links")
+        .select("external_id, verified")
+        .eq("user_id", req.authUser!.id)
+        .eq("provider", "steam")
+        .eq("verified", true)
+        .maybeSingle();
+
+      if (linkErr) return res.status(400).json({ error: linkErr.message });
+      if (!linkRow || !linkRow.verified || !linkRow.external_id) {
+        return res.status(403).json({
+          error: "Эхлээд Steam бүртгэлийн эзэмшлээ баталгаажуулж холбоно уу. Баталгаажаагүй Steam ID-аар статистик татах боломжгүй."
+        });
+      }
+
+      const verifiedSteamId = String((linkRow as Record<string, unknown>).external_id);
+      if (requestedSteamId && requestedSteamId !== verifiedSteamId) {
+        return res.status(403).json({
+          error: "Та зөвхөн өөрийн баталгаажуулсан Steam ID-ийн статистикийг татах боломжтой."
+        });
+      }
+
       const [summaryRes, gamesRes] = await Promise.all([
-        steamClient.get<any>("ISteamUser/GetPlayerSummaries", { steamids: steamId }),
+        steamClient.get<any>("ISteamUser/GetPlayerSummaries", { steamids: verifiedSteamId }),
         steamClient.get<any>("IPlayerService/GetOwnedGames", {
-          steamid: steamId,
+          steamid: verifiedSteamId,
           include_appinfo: "1",
           include_played_free_games: "1"
         })
@@ -143,7 +168,7 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
       let gameTitle = "Steam Library";
       let hoursPlayed = Number((ownedGames.reduce((sum, g) => sum + (g.playtime_forever || 0), 0) / 60).toFixed(1));
       const customMetrics: Record<string, string | number> = {
-        steamPersona: String(player.personaname || steamId),
+        steamPersona: String(player.personaname || verifiedSteamId),
         ownedGamesCount: ownedGames.length
       };
 
@@ -152,7 +177,7 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
         const found = ownedGames.find(g => Number(g.appid) === target.appId);
         if (!found) {
           return res.status(404).json({
-            error: `${target.title} нь энэ Steam бүртгэлийн нийтийн тоглоомын жагсаалтад олдсонгүй.`
+            error: `${target.title} нь таны баталгаажуулсан Steam бүртгэлийн нийтийн жагсаалтад олдсонгүй.`
           });
         }
         gameTitle = target.title;
@@ -177,7 +202,7 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
           wins: null,
           rank_label: "",
           custom_metrics: customMetrics,
-          raw_api_snapshot: { steamId, syncedAt, gameCount: ownedGames.length },
+          raw_api_snapshot: { steamId: verifiedSteamId, syncedAt, gameCount: ownedGames.length },
           synced_at: syncedAt
         })
         .select("*")

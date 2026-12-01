@@ -35,9 +35,30 @@ declare global {
   }
 }
 
+export function isSecretSupabaseKey(key: string): boolean {
+  const trimmed = key.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("sb_secret_")) return true;
+  const parts = trimmed.split(".");
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as { role?: string };
+      if (payload?.role === "service_role") return true;
+    } catch {
+      // Non-JSON JWT segment; treat as non-JWT
+    }
+  }
+  return false;
+}
+
 export function createEnvSupabaseProvider(): SupabaseProvider {
   const supabaseUrl = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
-  const supabaseAnonKey = (process.env.SUPABASE_ANON_KEY || "").trim();
+  const rawAnonKey = (process.env.SUPABASE_ANON_KEY || "").trim();
+  const anonKeyIsSecret = isSecretSupabaseKey(rawAnonKey);
+  if (anonKeyIsSecret) {
+    console.error("SECURITY GUARD: SUPABASE_ANON_KEY holds a secret/service_role key and was blocked from public exposure.");
+  }
+  const supabaseAnonKey = anonKeyIsSecret ? "" : rawAnonKey;
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
   const createAnonClient = () => {

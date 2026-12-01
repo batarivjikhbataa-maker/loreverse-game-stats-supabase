@@ -291,23 +291,25 @@
         <article class="panel">
           <h3>Албан ёсны API татах (Steam Web API)</h3>
           <p class="muted small" id="steam-api-status-text">
-            Зөвхөн CS2, Dota 2 болон Steam жагсаалтад зориулсан албан ёсны Steam Web API холболт. Профайл болон Game details public байх шаардлагатай.
+            Зөвхөн CS2, Dota 2 болон Steam жагсаалтад зориулсан албан ёсны Steam Web API холболт. Баталгаажаагүй Steam ID-аар статистик татахгүй — эхлээд эзэмшлээ сонголтоор баталгаажуулна уу.
           </p>
-          <form id="steam-sync-form">
-            <div class="form-grid">
-              <label>Steam API дэмждэг тоглоом
-                <select id="steam-sync-game">
-                  <option value="cs2">Counter-Strike 2</option>
-                  <option value="dota2">Dota 2</option>
-                  <option value="steam">Steam бүх тоглоомын нийлбэр</option>
-                </select>
-              </label>
-              <label>17 оронтой Steam ID64
-                <input id="steam-sync-id" inputmode="numeric" pattern="[0-9]{17}" minlength="17" maxlength="17" required placeholder="76561198000000000">
-              </label>
+          <div class="notice" id="steam-link-box">
+            <div class="small" id="steam-link-status">Steam эзэмшил баталгаажаагүй байна (Сонголтоор).</div>
+            <div class="actions-row" style="margin-top:10px">
+              <button class="btn secondary sm" id="steam-link-btn" type="button">Steam эзэмшил баталгаажуулах</button>
+              <button class="btn danger sm" id="steam-unlink-btn" type="button" hidden>Холболт салгах</button>
             </div>
+          </div>
+          <form id="steam-sync-form">
+            <label>Steam API дэмждэг тоглоом
+              <select id="steam-sync-game">
+                <option value="cs2">Counter-Strike 2</option>
+                <option value="dota2">Dota 2</option>
+                <option value="steam">Steam бүх тоглоомын нийлбэр</option>
+              </select>
+            </label>
             <div id="steam-sync-msg" class="small muted" style="margin:10px 0"></div>
-            <button class="btn secondary sm" id="steam-sync-btn" type="submit">Steam API-аас баталгаажсан цаг татах</button>
+            <button class="btn secondary sm" id="steam-sync-btn" type="submit" disabled>Баталгаажсан Steam API-аас татах</button>
           </form>
         </article>
       </div>
