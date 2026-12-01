@@ -184,9 +184,18 @@ CREATE TABLE IF NOT EXISTS public.game_stats (
   hours_played numeric(10, 1) CHECK (hours_played IS NULL OR hours_played >= 0),
   matches_played integer CHECK (matches_played IS NULL OR matches_played >= 0),
   wins integer CHECK (wins IS NULL OR wins >= 0),
+  CONSTRAINT game_stats_source_verified_check CHECK (
+    (source_type = 'manual' AND verified = false)
+    OR (source_type IN ('steam_api', 'official_api') AND verified = true)
+  ),
+  CONSTRAINT game_stats_wins_not_over_matches_check CHECK (
+    wins IS NULL OR (matches_played IS NOT NULL AND wins <= matches_played)
+  ),
   rank_label text NOT NULL DEFAULT '' CHECK (char_length(rank_label) <= 60),
-  custom_metrics jsonb NOT NULL DEFAULT '{}'::jsonb,
-  raw_api_snapshot jsonb,
+  custom_metrics jsonb NOT NULL DEFAULT '{}'::jsonb
+    CHECK (jsonb_typeof(custom_metrics) = 'object' AND pg_column_size(custom_metrics) <= 65536),
+  raw_api_snapshot jsonb
+    CHECK (raw_api_snapshot IS NULL OR (jsonb_typeof(raw_api_snapshot) = 'object' AND pg_column_size(raw_api_snapshot) <= 262144)),
   synced_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -234,7 +243,8 @@ CREATE TABLE IF NOT EXISTS public.game_marketplace_listings (
   price_mnt integer NOT NULL CHECK (price_mnt BETWEEN 1000 AND 500000000),
   account_level text NOT NULL DEFAULT '' CHECK (char_length(account_level) <= 50),
   server_region text NOT NULL DEFAULT '' CHECK (char_length(server_region) <= 80),
-  images jsonb NOT NULL DEFAULT '[]'::jsonb,
+  images jsonb NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(images) = 'array' AND jsonb_array_length(images) <= 10),
   contact_note text NOT NULL DEFAULT '' CHECK (char_length(contact_note) <= 200),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'removed', 'sold')),
   reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -377,7 +387,8 @@ CREATE TABLE IF NOT EXISTS public.game_marketplace_reports (
   listing_id uuid NOT NULL REFERENCES public.game_marketplace_listings(id) ON DELETE CASCADE,
   reporter_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   reason text NOT NULL CHECK (char_length(trim(reason)) BETWEEN 5 AND 500),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT game_marketplace_reports_one_per_user UNIQUE (listing_id, reporter_user_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_game_mkt_reports_listing
@@ -388,11 +399,13 @@ ALTER TABLE public.game_marketplace_reports ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "game_mkt_reports_insert_authenticated" ON public.game_marketplace_reports;
 CREATE POLICY "game_mkt_reports_insert_authenticated"
   ON public.game_marketplace_reports FOR INSERT
+  TO authenticated
   WITH CHECK (auth.uid() = reporter_user_id);
 
 DROP POLICY IF EXISTS "game_mkt_reports_select_own" ON public.game_marketplace_reports;
 CREATE POLICY "game_mkt_reports_select_own"
   ON public.game_marketplace_reports FOR SELECT
+  TO authenticated
   USING (auth.uid() = reporter_user_id);
 
 -- 7. SUPABASE STORAGE BUCKET & RLS POLICIES (game-assets)
