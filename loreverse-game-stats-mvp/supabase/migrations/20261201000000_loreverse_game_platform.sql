@@ -189,7 +189,7 @@ CREATE TABLE IF NOT EXISTS public.game_stats (
     OR (source_type IN ('steam_api', 'official_api') AND verified = true)
   ),
   CONSTRAINT game_stats_wins_not_over_matches_check CHECK (
-    wins IS NULL OR (matches_played IS NOT NULL AND wins <= matches_played)
+    wins IS NULL OR matches_played IS NULL OR wins <= matches_played
   ),
   rank_label text NOT NULL DEFAULT '' CHECK (char_length(rank_label) <= 60),
   custom_metrics jsonb NOT NULL DEFAULT '{}'::jsonb
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS public.game_marketplace_listings (
   account_level text NOT NULL DEFAULT '' CHECK (char_length(account_level) <= 50),
   server_region text NOT NULL DEFAULT '' CHECK (char_length(server_region) <= 80),
   images jsonb NOT NULL DEFAULT '[]'::jsonb
-    CHECK (jsonb_typeof(images) = 'array' AND jsonb_array_length(images) <= 10),
+    CHECK (CASE WHEN jsonb_typeof(images) = 'array' THEN jsonb_array_length(images) <= 10 ELSE false END),
   contact_note text NOT NULL DEFAULT '' CHECK (char_length(contact_note) <= 200),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'removed', 'sold')),
   reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
