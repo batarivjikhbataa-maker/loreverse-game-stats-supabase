@@ -151,6 +151,22 @@ CREATE POLICY "game_external_links_delete_own"
   ON public.game_external_links FOR DELETE
   USING (auth.uid() = user_id);
 
+-- 3b. PERSISTENT SINGLE-USE STEAM LINK NONCES (Multi-instance / restart-safe replay protection)
+-- Zero client RLS policies: accessible ONLY via server-side service_role.
+CREATE TABLE IF NOT EXISTS public.game_steam_link_nonces (
+  nonce text PRIMARY KEY CHECK (char_length(nonce) BETWEEN 16 AND 128),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  origin text NOT NULL CHECK (char_length(origin) BETWEEN 1 AND 300),
+  expires_at timestamptz NOT NULL,
+  consumed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_steam_link_nonces_expires
+  ON public.game_steam_link_nonces(expires_at);
+
+ALTER TABLE public.game_steam_link_nonces ENABLE ROW LEVEL SECURITY;
+
 -- 4. GAME STATS (Strict separation between official verified API stats and manual user stats)
 CREATE TABLE IF NOT EXISTS public.game_stats (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -228,22 +244,51 @@ CREATE INDEX IF NOT EXISTS idx_game_mkt_public
 CREATE INDEX IF NOT EXISTS idx_game_mkt_seller
   ON public.game_marketplace_listings(seller_user_id, created_at DESC);
 
--- Prevent sellers from self-approving listings and reset any content edit back to pending
+-- Prevent sellers from self-approving/rejecting listings, tampering with moderation fields,
+-- and automatically reset any content edit back to pending
 CREATE OR REPLACE FUNCTION public.enforce_game_marketplace_seller_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 DECLARE
+  is_service_role boolean;
   content_changed boolean;
 BEGIN
-  IF coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' THEN
-    IF NEW.seller_user_id <> OLD.seller_user_id THEN
+  is_service_role := (
+    coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), auth.role(), '') = 'service_role'
+    OR current_user IN ('service_role', 'postgres', 'supabase_admin')
+  );
+
+  IF NOT is_service_role THEN
+    IF TG_OP = 'INSERT' THEN
+      IF NEW.status <> 'pending' THEN
+        RAISE EXCEPTION 'Only administrators can set non-pending listing status';
+      END IF;
+      IF NEW.reviewed_by IS NOT NULL
+         OR NEW.reviewed_at IS NOT NULL
+         OR coalesce(NEW.rejection_reason, '') <> '' THEN
+        RAISE EXCEPTION 'Only administrators can modify moderation fields';
+      END IF;
+      RETURN NEW;
+    END IF;
+
+    IF NEW.seller_user_id IS DISTINCT FROM OLD.seller_user_id THEN
       RAISE EXCEPTION 'seller_user_id cannot be changed';
     END IF;
-    IF NEW.status = 'active' AND OLD.status <> 'active' THEN
+
+    IF (NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by)
+       OR (NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at)
+       OR (NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason) THEN
+      RAISE EXCEPTION 'Only administrators can modify moderation fields';
+    END IF;
+
+    IF NEW.status = 'active' AND OLD.status IS DISTINCT FROM 'active' THEN
       RAISE EXCEPTION 'Only administrators can approve listings';
     END IF;
-    IF NEW.status = 'sold' AND OLD.status <> 'active' THEN
+    IF NEW.status = 'rejected' AND OLD.status IS DISTINCT FROM 'rejected' THEN
+      RAISE EXCEPTION 'Only administrators can reject listings';
+    END IF;
+    IF NEW.status = 'sold' AND OLD.status IS DISTINCT FROM 'active' THEN
       RAISE EXCEPTION 'Only active listings can be marked sold';
     END IF;
 
@@ -271,7 +316,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_game_mkt_seller_guard ON public.game_marketplace_listings;
 CREATE TRIGGER trg_game_mkt_seller_guard
-  BEFORE UPDATE ON public.game_marketplace_listings
+  BEFORE INSERT OR UPDATE ON public.game_marketplace_listings
   FOR EACH ROW EXECUTE FUNCTION public.enforce_game_marketplace_seller_guard();
 
 DROP TRIGGER IF EXISTS trg_game_mkt_updated_at ON public.game_marketplace_listings;
@@ -289,17 +334,26 @@ CREATE POLICY "game_mkt_select_active_or_own"
 DROP POLICY IF EXISTS "game_mkt_insert_pending_own" ON public.game_marketplace_listings;
 CREATE POLICY "game_mkt_insert_pending_own"
   ON public.game_marketplace_listings FOR INSERT
-  WITH CHECK (auth.uid() = seller_user_id AND status = 'pending');
+  TO authenticated
+  WITH CHECK (
+    auth.uid() = seller_user_id
+    AND status = 'pending'
+    AND reviewed_by IS NULL
+    AND reviewed_at IS NULL
+    AND rejection_reason = ''
+  );
 
 DROP POLICY IF EXISTS "game_mkt_update_own" ON public.game_marketplace_listings;
 CREATE POLICY "game_mkt_update_own"
   ON public.game_marketplace_listings FOR UPDATE
+  TO authenticated
   USING (auth.uid() = seller_user_id)
   WITH CHECK (auth.uid() = seller_user_id AND status IN ('pending', 'removed', 'sold'));
 
 DROP POLICY IF EXISTS "game_mkt_delete_own" ON public.game_marketplace_listings;
 CREATE POLICY "game_mkt_delete_own"
   ON public.game_marketplace_listings FOR DELETE
+  TO authenticated
   USING (auth.uid() = seller_user_id);
 
 -- 6. GAME MARKETPLACE REPORTS
@@ -327,6 +381,7 @@ CREATE POLICY "game_mkt_reports_select_own"
   USING (auth.uid() = reporter_user_id);
 
 -- 7. SUPABASE STORAGE BUCKET & RLS POLICIES (game-assets)
+-- Only creates/maintains the dedicated 'game-assets' bucket; never alters existing buckets or tables.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'game-assets',
@@ -335,7 +390,11 @@ VALUES (
   5242880,
   ARRAY['image/jpeg', 'image/png', 'image/webp']
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 DROP POLICY IF EXISTS "game_assets_public_read" ON storage.objects;
 CREATE POLICY "game_assets_public_read"
@@ -345,31 +404,34 @@ CREATE POLICY "game_assets_public_read"
 DROP POLICY IF EXISTS "game_assets_owner_insert" ON storage.objects;
 CREATE POLICY "game_assets_owner_insert"
   ON storage.objects FOR INSERT
+  TO authenticated
   WITH CHECK (
     bucket_id = 'game-assets'
-    AND auth.role() = 'authenticated'
+    AND auth.uid() IS NOT NULL
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
 DROP POLICY IF EXISTS "game_assets_owner_update" ON storage.objects;
 CREATE POLICY "game_assets_owner_update"
   ON storage.objects FOR UPDATE
+  TO authenticated
   USING (
     bucket_id = 'game-assets'
-    AND auth.role() = 'authenticated'
+    AND auth.uid() IS NOT NULL
     AND (storage.foldername(name))[1] = auth.uid()::text
   )
   WITH CHECK (
     bucket_id = 'game-assets'
-    AND auth.role() = 'authenticated'
+    AND auth.uid() IS NOT NULL
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
 DROP POLICY IF EXISTS "game_assets_owner_delete" ON storage.objects;
 CREATE POLICY "game_assets_owner_delete"
   ON storage.objects FOR DELETE
+  TO authenticated
   USING (
     bucket_id = 'game-assets'
-    AND auth.role() = 'authenticated'
+    AND auth.uid() IS NOT NULL
     AND (storage.foldername(name))[1] = auth.uid()::text
   );

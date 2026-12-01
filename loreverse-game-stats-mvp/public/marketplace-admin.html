@@ -36,13 +36,31 @@
     <section id="items" class="grid-2"></section>
   </main>
 
+  <script src="/vendor/supabase.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
+    let sbClientPromise = null;
+
+    async function getAccessToken() {
+      if (!window.supabase?.createClient) return null;
+      if (!sbClientPromise) {
+        sbClientPromise = fetch("/api/config", { cache: "no-store" })
+          .then(r => r.json())
+          .then(cfg => (cfg.supabaseConfigured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null))
+          .catch(() => null);
+      }
+      const sb = await sbClientPromise;
+      if (!sb) return null;
+      const { data } = await sb.auth.getSession();
+      return data?.session?.access_token || null;
+    }
 
     async function api(url, options = {}) {
       const headers = { "x-marketplace-admin-token": $("token").value.trim(), ...(options.headers || {}) };
+      const accessToken = await getAccessToken();
+      if (accessToken) headers.Authorization = "Bearer " + accessToken;
       if (options.body) headers["Content-Type"] = "application/json";
       const r = await fetch(url, { ...options, headers, cache: "no-store" });
       const d = r.status === 204 ? {} : await r.json().catch(() => ({}));

@@ -36,29 +36,75 @@ export function createLinksRouter(provider: SupabaseProvider, steamClient: Steam
     }
   });
 
-  // Start optional Steam ownership verification for an already-authenticated Supabase user
-  router.post("/steam/start", requireAuth, (req, res) => {
-    if (!provider.isAdminConfigured()) {
+  // Start optional Steam ownership verification — requires STEAM_LINK_STATE_SECRET and persistent Supabase nonce storage
+  router.post("/steam/start", requireAuth, async (req, res, next) => {
+    if (!steamClient.isLinkSecretConfigured()) {
+      return res.status(503).json({
+        error: "STEAM_LINK_STATE_SECRET тохируулагдаагүй тул Steam холболтыг эхлүүлэх боломжгүй."
+      });
+    }
+    const adminDb = provider.createAdminClient();
+    if (!adminDb) {
       return res.status(503).json({
         error: "Steam холболт баталгаажуулахад серверийн SUPABASE_SERVICE_ROLE_KEY тохируулагдсан байх шаардлагатай."
       });
     }
+
     const origin = getRequestOrigin(req);
-    const redirectUrl = steamClient.createLinkRedirectUrl(req.authUser!.id, origin);
-    res.json({ redirectUrl });
+    try {
+      const { redirectUrl, nonce, expiresAt } = steamClient.createLinkRedirectUrl(req.authUser!.id, origin);
+      const nowIso = new Date().toISOString();
+
+      // Best-effort cleanup of expired nonces, then persist single-use nonce in Supabase
+      await adminDb.from("game_steam_link_nonces").delete().lt("expires_at", nowIso);
+
+      const { error } = await adminDb.from("game_steam_link_nonces").insert({
+        nonce,
+        user_id: req.authUser!.id,
+        origin,
+        expires_at: expiresAt
+      });
+      if (error) {
+        return res.status(500).json({ error: "Steam баталгаажуулалтын төлөв хадгалахад алдаа гарлаа" });
+      }
+
+      res.json({ redirectUrl });
+    } catch (e) {
+      next(e);
+    }
   });
 
-  // Steam OpenID 2.0 callback — verifies signed HMAC state AND Steam check_authentication before saving link
+  // Steam OpenID 2.0 callback — verifies signed state, atomic single-use Supabase nonce, return_to, claimed_id, and check_authentication
   router.get("/steam/callback", async (req, res) => {
+    if (!steamClient.isLinkSecretConfigured()) {
+      return res.redirect("/#stats?steam_link_error=server_not_configured");
+    }
     const adminDb = provider.createAdminClient();
     if (!adminDb) {
       return res.redirect("/#stats?steam_link_error=server_not_configured");
     }
     const origin = getRequestOrigin(req);
+
     try {
       const { userId, steamId } = await steamClient.verifyLinkCallback(
         req.query as Record<string, unknown>,
-        origin
+        origin,
+        async ({ nonce, userId: expectedUserId, origin: expectedOrigin }) => {
+          const nowIso = new Date().toISOString();
+          const { data: consumedRow, error: consumeErr } = await adminDb
+            .from("game_steam_link_nonces")
+            .update({ consumed_at: nowIso })
+            .eq("nonce", nonce)
+            .eq("user_id", expectedUserId)
+            .eq("origin", expectedOrigin)
+            .is("consumed_at", null)
+            .gt("expires_at", nowIso)
+            .select("nonce")
+            .maybeSingle();
+
+          if (consumeErr || !consumedRow) return false;
+          return true;
+        }
       );
 
       let displayName = "";
@@ -73,7 +119,6 @@ export function createLinksRouter(provider: SupabaseProvider, steamClient: Steam
         }
       }
 
-      // Check if this Steam ID is already verified by another LOREVERSE user
       const { data: existingOwner } = await adminDb
         .from("game_external_links")
         .select("user_id")

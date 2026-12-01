@@ -206,3 +206,28 @@ export const listingUpdateInput = z
 export const reportInput = z.object({
   reason: z.string().trim().min(5, "Шалтгаан дор хаяж 5 тэмдэгт байна").max(500)
 });
+
+export const GAME_ASSETS_BUCKET = "game-assets";
+
+// Ensures any URL pointing into our project's game-assets bucket stays scoped under the authenticated user's own folder
+export function isOwnedGameAssetUrl(rawUrl: string, userId: string, supabaseOrigin: string): boolean {
+  if (!rawUrl) return true;
+  try {
+    const parsed = new URL(rawUrl);
+    const expectedOrigin = new URL(supabaseOrigin).origin;
+    if (parsed.origin !== expectedOrigin) return true;
+    const marker = `/storage/v1/object/public/${GAME_ASSETS_BUCKET}/`;
+    const authMarker = `/storage/v1/object/authenticated/${GAME_ASSETS_BUCKET}/`;
+    const prefix = parsed.pathname.startsWith(marker)
+      ? marker
+      : parsed.pathname.startsWith(authMarker)
+        ? authMarker
+        : null;
+    if (!prefix) return true;
+    const rest = parsed.pathname.slice(prefix.length);
+    const firstSegment = rest.split("/")[0];
+    return firstSegment === userId;
+  } catch {
+    return false;
+  }
+}

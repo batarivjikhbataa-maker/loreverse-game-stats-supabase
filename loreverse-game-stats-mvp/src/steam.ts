@@ -6,13 +6,6 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 
-const linkStateSecret =
-  process.env.STEAM_LINK_STATE_SECRET && process.env.STEAM_LINK_STATE_SECRET.length >= 32
-    ? process.env.STEAM_LINK_STATE_SECRET
-    : randomBytes(32).toString("hex");
-
-const consumedNonces = new Map<string, number>();
-
 export interface SteamLinkState {
   userId: string;
   origin: string;
@@ -20,56 +13,79 @@ export interface SteamLinkState {
   exp: number;
 }
 
+export type ConsumeNonceFn = (params: {
+  nonce: string;
+  userId: string;
+  origin: string;
+}) => Promise<boolean>;
+
 export interface SteamClient {
   isConfigured(): boolean;
+  isLinkSecretConfigured(): boolean;
   get<T = unknown>(method: string, params?: Record<string, string>): Promise<T>;
-  createLinkRedirectUrl(userId: string, origin: string): string;
+  createLinkRedirectUrl(userId: string, origin: string): { redirectUrl: string; nonce: string; expiresAt: string };
   verifyLinkCallback(
     query: Record<string, unknown>,
-    expectedOrigin: string
+    expectedOrigin: string,
+    consumeNonce: ConsumeNonceFn
   ): Promise<{ userId: string; steamId: string }>;
 }
 
-function signPayload(encoded: string): string {
-  return createHmac("sha256", linkStateSecret).update(encoded).digest("base64url");
+export function getSteamLinkStateSecret(): string {
+  const secret = (process.env.STEAM_LINK_STATE_SECRET || "").trim();
+  if (secret.length < 32) {
+    throw new Error("STEAM_LINK_STATE_SECRET (дор хаяж 32 тэмдэгт) тохируулагдаагүй тул Steam холболт боломжгүй.");
+  }
+  return secret;
 }
 
-export function createSteamLinkState(userId: string, origin: string): string {
-  const payload: SteamLinkState = {
-    userId,
-    origin,
-    nonce: randomBytes(16).toString("hex"),
-    exp: Date.now() + 10 * 60 * 1000
-  };
+export function isSteamLinkStateSecretConfigured(): boolean {
+  return (process.env.STEAM_LINK_STATE_SECRET || "").trim().length >= 32;
+}
+
+function signPayload(encoded: string, secret: string): string {
+  return createHmac("sha256", secret).update(encoded).digest("base64url");
+}
+
+export function createSteamLinkState(
+  userId: string,
+  origin: string
+): { stateToken: string; nonce: string; expiresAt: string } {
+  const secret = getSteamLinkStateSecret();
+  const nonce = randomBytes(24).toString("hex");
+  const exp = Date.now() + 10 * 60 * 1000;
+  const payload: SteamLinkState = { userId, origin, nonce, exp };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  return `${encoded}.${signPayload(encoded)}`;
+  return {
+    stateToken: `${encoded}.${signPayload(encoded, secret)}`,
+    nonce,
+    expiresAt: new Date(exp).toISOString()
+  };
 }
 
-export function verifyAndConsumeSteamLinkState(token: string): SteamLinkState {
+export function verifySteamLinkStateSignature(token: string): SteamLinkState {
+  const secret = getSteamLinkStateSecret();
   const parts = token.split(".");
   if (parts.length !== 2) throw new Error("Steam холболтын state буруу байна");
   const [encoded, sig] = parts;
-  const expectedSig = signPayload(encoded);
+  const expectedSig = signPayload(encoded, secret);
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
     throw new Error("Steam холболтын гарын үсэг хүчингүй байна");
   }
-  const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as SteamLinkState;
+  let parsed: SteamLinkState;
+  try {
+    parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as SteamLinkState;
+  } catch {
+    throw new Error("Steam холболтын state задлахад алдаа гарлаа");
+  }
   if (!parsed.userId || !parsed.origin || !parsed.nonce || !parsed.exp) {
     throw new Error("Steam холболтын мэдээлэл дутуу байна");
   }
-  const now = Date.now();
-  if (parsed.exp <= now) {
+  if (parsed.exp <= Date.now()) {
     throw new Error("Steam баталгаажуулалтын хугацаа дууссан байна");
   }
-  for (const [n, exp] of consumedNonces) {
-    if (exp <= now) consumedNonces.delete(n);
-  }
-  if (consumedNonces.has(parsed.nonce)) {
-    throw new Error("Steam баталгаажуулалтын state дахин ашиглагдсан байна");
-  }
-  consumedNonces.set(parsed.nonce, parsed.exp);
   return parsed;
 }
 
@@ -86,13 +102,14 @@ export function buildSteamOpenIdLinkUrl(origin: string, stateToken: string): str
   return url.toString();
 }
 
-export async function verifySteamOpenIdAssertion(
+export function validateOpenIdCallbackParams(
   query: Record<string, unknown>,
   expectedOrigin: string
-): Promise<{ userId: string; steamId: string }> {
+): { stateToken: string; state: SteamLinkState; steamId: string } {
   const stateToken = typeof query.state === "string" ? query.state : "";
   if (!stateToken) throw new Error("State параметр дутуу байна");
-  const state = verifyAndConsumeSteamLinkState(stateToken);
+
+  const state = verifySteamLinkStateSignature(stateToken);
   if (state.origin !== expectedOrigin) {
     throw new Error("Origin тохирохгүй байна");
   }
@@ -132,6 +149,26 @@ export async function verifySteamOpenIdAssertion(
     throw new Error("openid.return_to баталгаажуулалт амжилтгүй");
   }
 
+  return { stateToken, state, steamId: match[1] };
+}
+
+export async function verifySteamOpenIdAssertion(
+  query: Record<string, unknown>,
+  expectedOrigin: string,
+  consumeNonce: ConsumeNonceFn
+): Promise<{ userId: string; steamId: string }> {
+  const { state, steamId } = validateOpenIdCallbackParams(query, expectedOrigin);
+
+  // Atomically consume the single-use nonce in persistent storage (multi-instance & restart safe)
+  const consumed = await consumeNonce({
+    nonce: state.nonce,
+    userId: state.userId,
+    origin: expectedOrigin
+  });
+  if (!consumed) {
+    throw new Error("Steam баталгаажуулалтын nonce хүчингүй, хугацаа дууссан эсвэл дахин ашиглагдсан байна");
+  }
+
   // Server-to-server OpenID 2.0 check_authentication verification against Steam
   const form = new URLSearchParams();
   for (const [key, val] of Object.entries(query)) {
@@ -155,12 +192,13 @@ export async function verifySteamOpenIdAssertion(
     throw new Error("Steam OpenID гарын үсэг баталгаажсангүй");
   }
 
-  return { userId: state.userId, steamId: match[1] };
+  return { userId: state.userId, steamId };
 }
 
 export function createEnvSteamClient(): SteamClient {
   return {
     isConfigured: () => Boolean(process.env.STEAM_API_KEY),
+    isLinkSecretConfigured: () => isSteamLinkStateSecretConfigured(),
     async get<T = unknown>(method: string, params: Record<string, string> = {}): Promise<T> {
       const key = process.env.STEAM_API_KEY;
       if (!key) throw new Error("STEAM_API_KEY тохируулагдаагүй байна");
@@ -172,9 +210,15 @@ export function createEnvSteamClient(): SteamClient {
       if (!response.ok) throw new Error(`Steam API HTTP ${response.status} алдаа буцаалаа`);
       return response.json() as Promise<T>;
     },
-    createLinkRedirectUrl: (userId: string, origin: string) =>
-      buildSteamOpenIdLinkUrl(origin, createSteamLinkState(userId, origin)),
-    verifyLinkCallback: (query: Record<string, unknown>, expectedOrigin: string) =>
-      verifySteamOpenIdAssertion(query, expectedOrigin)
+    createLinkRedirectUrl: (userId: string, origin: string) => {
+      const { stateToken, nonce, expiresAt } = createSteamLinkState(userId, origin);
+      return {
+        redirectUrl: buildSteamOpenIdLinkUrl(origin, stateToken),
+        nonce,
+        expiresAt
+      };
+    },
+    verifyLinkCallback: (query: Record<string, unknown>, expectedOrigin: string, consumeNonce: ConsumeNonceFn) =>
+      verifySteamOpenIdAssertion(query, expectedOrigin, consumeNonce)
   };
 }

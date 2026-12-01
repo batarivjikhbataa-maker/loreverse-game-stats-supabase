@@ -80,6 +80,7 @@
           </label>
           <label>Эсвэл зураг оруулах (Supabase Storage)
             <input id="f-file" type="file" accept="image/png,image/jpeg,image/webp">
+            <button class="btn secondary sm" type="button" id="f-file-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
           </label>
         </div>
         <div id="form-status" class="small muted" style="margin:10px 0"></div>
@@ -145,6 +146,7 @@
   </div>
 
   <script src="/vendor/supabase.js"></script>
+  <script src="/storage-helper.js"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -271,18 +273,20 @@
         await loadListings();
       };
 
+      $("f-file").onchange = () => { $("f-file-clear").hidden = !$("f-file").files?.length; };
+      $("f-file-clear").onclick = () => { $("f-file").value = ""; $("f-file-clear").hidden = true; $("form-status").textContent = ""; };
+
       $("listing-form").onsubmit = async e => {
         e.preventDefault();
         $("form-status").textContent = "Илгээж байна…";
         try {
           const images = $("f-images").value.split(/\n+/).map(x => x.trim()).filter(Boolean);
           const file = $("f-file").files?.[0];
-          if (file && supabase && session?.user) {
-            const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
-            const path = `${session.user.id}/listings/${Date.now()}.${ext}`;
-            const { error } = await supabase.storage.from("game-assets").upload(path, file);
-            if (error) throw error;
-            images.unshift(supabase.storage.from("game-assets").getPublicUrl(path).data.publicUrl);
+          if (file) {
+            if (!supabase || !session?.user) {
+              throw new Error("Зураг хуулахын тулд Supabase-д нэвтэрсэн байх шаардлагатай");
+            }
+            images.unshift(await window.LoreverseStorage.uploadAssetToStorage(supabase, session.user.id, "listings", file));
           }
           const res = await api("/api/marketplace/listings", {
             method: "POST",
@@ -304,13 +308,21 @@
       };
 
       (async () => {
-        const cfg = await api("/api/config");
-        if (cfg.supabaseConfigured && window.supabase?.createClient) {
+        const cfg = await api("/api/config", { cache: "no-store" });
+        if (!cfg.supabaseConfigured) {
+          notice(
+            cfg.configIssue ||
+              `Supabase тохиргоо дутуу байна (${
+                (cfg.missingEnvVars || []).concat(cfg.invalidEnvVars || []).join(", ") || "SUPABASE_ANON_KEY"
+              }).`,
+            "warn"
+          );
+        } else if (!window.supabase?.createClient) {
+          notice("Supabase клиент сан (/vendor/supabase.js) ачаалагдсангүй.", "error");
+        } else {
           supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
           const { data } = await supabase.auth.getSession();
           session = data?.session || null;
-        } else {
-          notice(`Supabase тохиргоо хүлээгдэж байна (SUPABASE_ANON_KEY).`, "warn");
         }
         renderUser();
         await loadListings();

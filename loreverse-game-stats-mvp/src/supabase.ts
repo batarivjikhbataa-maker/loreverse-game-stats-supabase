@@ -10,14 +10,31 @@ export interface AuthenticatedUser {
   user_metadata?: Record<string, unknown>;
 }
 
+export interface SupabaseEnvDiagnostics {
+  projectRef: string;
+  supabaseUrl: string;
+  urlValid: boolean;
+  configured: boolean;
+  publicKeySource: "SUPABASE_ANON_KEY" | "SUPABASE_PUBLISHABLE_KEY" | null;
+  adminConfigured: boolean;
+  missingEnvVars: string[];
+  invalidEnvVars: string[];
+  configIssue: string | null;
+}
+
 export interface SupabaseProvider {
   isConfigured(): boolean;
   isAdminConfigured(): boolean;
+  getDiagnostics?(): SupabaseEnvDiagnostics;
   getPublicConfig(): {
     projectRef: string;
     supabaseUrl: string;
     supabaseAnonKey: string;
     supabaseConfigured: boolean;
+    publicKeySource?: "SUPABASE_ANON_KEY" | "SUPABASE_PUBLISHABLE_KEY" | null;
+    missingEnvVars?: string[];
+    invalidEnvVars?: string[];
+    configIssue?: string | null;
   };
   verifyAccessToken(token: string): Promise<AuthenticatedUser | null>;
   createAnonClient(): SupabaseClient;
@@ -51,19 +68,150 @@ export function isSecretSupabaseKey(key: string): boolean {
   return false;
 }
 
-export function createEnvSupabaseProvider(): SupabaseProvider {
-  const supabaseUrl = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
-  const rawAnonKey = (process.env.SUPABASE_ANON_KEY || "").trim();
-  const anonKeyIsSecret = isSecretSupabaseKey(rawAnonKey);
-  if (anonKeyIsSecret) {
-    console.error("SECURITY GUARD: SUPABASE_ANON_KEY holds a secret/service_role key and was blocked from public exposure.");
+function isValidSupabaseUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "https:") return Boolean(parsed.hostname);
+    if (parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
-  const supabaseAnonKey = anonKeyIsSecret ? "" : rawAnonKey;
-  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+}
+
+interface ResolvedSupabaseEnv {
+  diagnostics: SupabaseEnvDiagnostics;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  serviceRoleKey: string;
+}
+
+export function resolveSupabaseEnv(env: NodeJS.ProcessEnv = process.env): ResolvedSupabaseEnv {
+  const explicitUrl = (env.SUPABASE_URL || "").trim();
+  const supabaseUrl = explicitUrl || DEFAULT_SUPABASE_URL;
+  const urlValid = isValidSupabaseUrl(supabaseUrl);
+
+  const anonCandidate = (env.SUPABASE_ANON_KEY || "").trim();
+  const publishableCandidate = (env.SUPABASE_PUBLISHABLE_KEY || "").trim();
+
+  const missingEnvVars: string[] = [];
+  const invalidEnvVars: string[] = [];
+
+  if (!urlValid) {
+    invalidEnvVars.push("SUPABASE_URL");
+  }
+
+  let publicKeySource: "SUPABASE_ANON_KEY" | "SUPABASE_PUBLISHABLE_KEY" | null = null;
+  let supabaseAnonKey = "";
+  let secretKeyBlocked = false;
+
+  if (anonCandidate) {
+    if (isSecretSupabaseKey(anonCandidate)) {
+      invalidEnvVars.push("SUPABASE_ANON_KEY");
+      secretKeyBlocked = true;
+    } else {
+      publicKeySource = "SUPABASE_ANON_KEY";
+      supabaseAnonKey = anonCandidate;
+    }
+  } else if (publishableCandidate) {
+    if (isSecretSupabaseKey(publishableCandidate)) {
+      invalidEnvVars.push("SUPABASE_PUBLISHABLE_KEY");
+      secretKeyBlocked = true;
+    } else {
+      publicKeySource = "SUPABASE_PUBLISHABLE_KEY";
+      supabaseAnonKey = publishableCandidate;
+    }
+  } else {
+    missingEnvVars.push("SUPABASE_ANON_KEY");
+  }
+
+  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const adminConfigured = Boolean(urlValid && serviceRoleKey);
+  const configured = Boolean(urlValid && supabaseAnonKey);
+
+  let configIssue: string | null = null;
+  if (!urlValid) {
+    configIssue = "Серверийн SUPABASE_URL хувьсагч хүчингүй HTTPS URL байна.";
+  } else if (secretKeyBlocked) {
+    const varName = invalidEnvVars.includes("SUPABASE_ANON_KEY") ? "SUPABASE_ANON_KEY" : "SUPABASE_PUBLISHABLE_KEY";
+    configIssue = `Серверийн ${varName} хувьсагчид нууц (secret / service_role) түлхүүр орсон тул хаагдлаа. Public/Anon (sb_publishable_...) түлхүүр оруулна уу.`;
+  } else if (!supabaseAnonKey) {
+    configIssue = `Supabase Auth (${SUPABASE_PROJECT_REF}) холбохын тулд серверийн SUPABASE_ANON_KEY (эсвэл SUPABASE_PUBLISHABLE_KEY) тохируулна уу.`;
+  }
+
+  return {
+    diagnostics: {
+      projectRef: SUPABASE_PROJECT_REF,
+      supabaseUrl: urlValid ? supabaseUrl : DEFAULT_SUPABASE_URL,
+      urlValid,
+      configured,
+      publicKeySource,
+      adminConfigured,
+      missingEnvVars,
+      invalidEnvVars,
+      configIssue
+    },
+    supabaseUrl: urlValid ? supabaseUrl : "",
+    supabaseAnonKey,
+    serviceRoleKey
+  };
+}
+
+export function diagnoseSupabaseEnv(env: NodeJS.ProcessEnv = process.env): SupabaseEnvDiagnostics {
+  return resolveSupabaseEnv(env).diagnostics;
+}
+
+export function logSupabaseStartupDiagnostics(env: NodeJS.ProcessEnv = process.env): SupabaseEnvDiagnostics {
+  const diag = diagnoseSupabaseEnv(env);
+  const serverMissing: string[] = [];
+  if (!(env.SUPABASE_SERVICE_ROLE_KEY || "").trim()) serverMissing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!(env.MARKETPLACE_ADMIN_TOKEN || "").trim()) serverMissing.push("MARKETPLACE_ADMIN_TOKEN");
+  if ((env.STEAM_LINK_STATE_SECRET || "").trim().length < 32) serverMissing.push("STEAM_LINK_STATE_SECRET");
+
+  if (diag.invalidEnvVars.includes("SUPABASE_ANON_KEY") || diag.invalidEnvVars.includes("SUPABASE_PUBLISHABLE_KEY")) {
+    console.error(
+      `SECURITY GUARD: ${diag.invalidEnvVars.join(", ")} holds a secret/service_role key and was blocked from public exposure.`
+    );
+  }
+
+  console.info(
+    `[startup] Supabase project=${diag.projectRef} urlValid=${diag.urlValid} authConfigured=${diag.configured} keySource=${
+      diag.publicKeySource ?? "none"
+    } adminConfigured=${diag.adminConfigured} missingClientVars=${
+      diag.missingEnvVars.length ? diag.missingEnvVars.join(",") : "none"
+    } invalidVars=${diag.invalidEnvVars.length ? diag.invalidEnvVars.join(",") : "none"} serverOptionalMissing=${
+      serverMissing.length ? serverMissing.join(",") : "none"
+    }`
+  );
+  return diag;
+}
+
+export function createEnvSupabaseProvider(): SupabaseProvider {
+  let warnedSecretBlock = false;
+  const getEnv = () => {
+    const resolved = resolveSupabaseEnv(process.env);
+    if (
+      !warnedSecretBlock &&
+      (resolved.diagnostics.invalidEnvVars.includes("SUPABASE_ANON_KEY") ||
+        resolved.diagnostics.invalidEnvVars.includes("SUPABASE_PUBLISHABLE_KEY"))
+    ) {
+      warnedSecretBlock = true;
+      console.error(
+        `SECURITY GUARD: ${resolved.diagnostics.invalidEnvVars.join(
+          ", "
+        )} holds a secret/service_role key and was blocked from public exposure.`
+      );
+    }
+    return resolved;
+  };
 
   const createAnonClient = () => {
+    const { supabaseUrl, supabaseAnonKey, diagnostics } = getEnv();
     if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error("Supabase тохиргоо дутуу байна (SUPABASE_ANON_KEY)");
+      throw new Error(diagnostics.configIssue || "Supabase тохиргоо дутуу байна (SUPABASE_ANON_KEY)");
     }
     return createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false }
@@ -71,8 +219,9 @@ export function createEnvSupabaseProvider(): SupabaseProvider {
   };
 
   const createUserClient = (accessToken: string) => {
+    const { supabaseUrl, supabaseAnonKey, diagnostics } = getEnv();
     if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error("Supabase тохиргоо дутуу байна (SUPABASE_ANON_KEY)");
+      throw new Error(diagnostics.configIssue || "Supabase тохиргоо дутуу байна (SUPABASE_ANON_KEY)");
     }
     return createClient(supabaseUrl, supabaseAnonKey, {
       global: {
@@ -85,6 +234,7 @@ export function createEnvSupabaseProvider(): SupabaseProvider {
   };
 
   const createAdminClient = () => {
+    const { supabaseUrl, serviceRoleKey } = getEnv();
     if (!supabaseUrl || !serviceRoleKey) return null;
     return createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false }
@@ -92,6 +242,7 @@ export function createEnvSupabaseProvider(): SupabaseProvider {
   };
 
   const verifyAccessToken = async (token: string): Promise<AuthenticatedUser | null> => {
+    const { supabaseAnonKey } = getEnv();
     if (!token || !supabaseAnonKey) return null;
     const client = createAnonClient();
     const { data, error } = await client.auth.getUser(token);
@@ -105,14 +256,22 @@ export function createEnvSupabaseProvider(): SupabaseProvider {
   };
 
   return {
-    isConfigured: () => Boolean(supabaseUrl && supabaseAnonKey),
-    isAdminConfigured: () => Boolean(supabaseUrl && serviceRoleKey),
-    getPublicConfig: () => ({
-      projectRef: SUPABASE_PROJECT_REF,
-      supabaseUrl,
-      supabaseAnonKey,
-      supabaseConfigured: Boolean(supabaseUrl && supabaseAnonKey)
-    }),
+    isConfigured: () => getEnv().diagnostics.configured,
+    isAdminConfigured: () => getEnv().diagnostics.adminConfigured,
+    getDiagnostics: () => getEnv().diagnostics,
+    getPublicConfig: () => {
+      const { diagnostics, supabaseAnonKey } = getEnv();
+      return {
+        projectRef: diagnostics.projectRef,
+        supabaseUrl: diagnostics.supabaseUrl,
+        supabaseAnonKey,
+        supabaseConfigured: diagnostics.configured,
+        publicKeySource: diagnostics.publicKeySource,
+        missingEnvVars: diagnostics.missingEnvVars,
+        invalidEnvVars: diagnostics.invalidEnvVars,
+        configIssue: diagnostics.configIssue
+      };
+    },
     verifyAccessToken,
     createAnonClient,
     createUserClient,
@@ -130,8 +289,11 @@ export function extractBearerToken(req: express.Request): string | null {
 export function makeRequireSupabaseAuth(provider: SupabaseProvider): express.RequestHandler {
   return async (req, res, next) => {
     if (!provider.isConfigured()) {
+      const diag = provider.getDiagnostics?.();
       return res.status(503).json({
-        error: "Supabase Auth тохируулагдаагүй байна. Серверийн SUPABASE_ANON_KEY тохируулна уу."
+        error: diag?.configIssue || "Supabase Auth тохируулагдаагүй байна. Серверийн SUPABASE_ANON_KEY тохируулна уу.",
+        missingEnvVars: diag?.missingEnvVars ?? ["SUPABASE_ANON_KEY"],
+        invalidEnvVars: diag?.invalidEnvVars ?? []
       });
     }
     const token = extractBearerToken(req);

@@ -2,8 +2,15 @@ import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { SupabaseProvider } from "../supabase.js";
-import { makeRequireSupabaseAuth } from "../supabase.js";
-import { gameIds, listingInput, listingUpdateInput, reportInput, uuidSchema } from "../validation.js";
+import { extractBearerToken, makeRequireSupabaseAuth } from "../supabase.js";
+import {
+  gameIds,
+  isOwnedGameAssetUrl,
+  listingInput,
+  listingUpdateInput,
+  reportInput,
+  uuidSchema
+} from "../validation.js";
 
 function mapListing(row: Record<string, unknown>) {
   return {
@@ -19,6 +26,7 @@ function mapListing(row: Record<string, unknown>) {
     contactNote: row.contact_note ?? "",
     status: row.status,
     rejectionReason: row.rejection_reason ?? "",
+    reviewedBy: row.reviewed_by ?? null,
     reviewedAt: row.reviewed_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -30,6 +38,28 @@ function isAdminAuthorized(req: express.Request): boolean {
   const supplied = req.get("x-marketplace-admin-token") || "";
   if (configured.length < 32 || supplied.length !== configured.length) return false;
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(configured));
+}
+
+const FORBIDDEN_SELLER_MODERATION_KEYS = [
+  "reviewed_by",
+  "reviewedBy",
+  "reviewed_at",
+  "reviewedAt",
+  "rejection_reason",
+  "rejectionReason"
+];
+
+function hasForbiddenSellerModerationInput(body: unknown, allowPendingOrUserStatus = false): boolean {
+  if (!body || typeof body !== "object") return false;
+  const record = body as Record<string, unknown>;
+  for (const key of FORBIDDEN_SELLER_MODERATION_KEYS) {
+    if (key in record && record[key] !== undefined) return true;
+  }
+  if ("status" in record && record.status !== undefined) {
+    if (!allowPendingOrUserStatus) return true;
+    if (record.status !== "removed" && record.status !== "sold") return true;
+  }
+  return false;
 }
 
 export function createMarketplaceRouter(provider: SupabaseProvider) {
@@ -107,11 +137,18 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
 
   // Create listing bound to Supabase auth.uid()
   router.post("/listings", requireAuth, async (req, res, next) => {
+    if (hasForbiddenSellerModerationInput(req.body, false)) {
+      return res.status(403).json({ error: "Зөвхөн админ шалгалтын төлөв болон талбаруудыг өөрчлөх эрхтэй" });
+    }
     const parsed = listingInput.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: "Зарын мэдээлэл буруу байна", details: parsed.error.flatten() });
     }
     const v = parsed.data;
+    const supabaseUrl = provider.getPublicConfig().supabaseUrl;
+    if (v.images.some(url => !isOwnedGameAssetUrl(url, req.authUser!.id, supabaseUrl))) {
+      return res.status(403).json({ error: "Зөвхөн өөрийн байршуулсан зургийн файлыг ашиглах боломжтой." });
+    }
     try {
       const { data, error } = await req.userDb!
         .from("game_marketplace_listings")
@@ -143,11 +180,18 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
   router.patch("/listings/:id", requireAuth, async (req, res, next) => {
     const idCheck = uuidSchema.safeParse(req.params.id);
     if (!idCheck.success) return res.status(400).json({ error: "Зарын ID буруу байна" });
+    if (hasForbiddenSellerModerationInput(req.body, true)) {
+      return res.status(403).json({ error: "Зөвхөн админ шалгалтын төлөв болон талбаруудыг өөрчлөх эрхтэй" });
+    }
     const parsed = listingUpdateInput.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: "Зарын шинэчлэх мэдээлэл буруу байна", details: parsed.error.flatten() });
     }
     const v = parsed.data;
+    const supabaseUrl = provider.getPublicConfig().supabaseUrl;
+    if (v.images && v.images.some(url => !isOwnedGameAssetUrl(url, req.authUser!.id, supabaseUrl))) {
+      return res.status(403).json({ error: "Зөвхөн өөрийн байршуулсан зургийн файлыг ашиглах боломжтой." });
+    }
     const patch: Record<string, unknown> = {};
     let hasContentEdit = false;
     if (v.gameId !== undefined) { patch.game_id = v.gameId; hasContentEdit = true; }
@@ -160,11 +204,9 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     if (v.contactNote !== undefined) { patch.contact_note = v.contactNote; hasContentEdit = true; }
     if (v.status !== undefined) patch.status = v.status;
 
+    // Reset status to pending on content edit; DB trigger clears reviewed_by/reviewed_at/rejection_reason
     if (hasContentEdit && v.status !== "removed" && v.status !== "sold") {
       patch.status = "pending";
-      patch.reviewed_at = null;
-      patch.reviewed_by = null;
-      patch.rejection_reason = "";
     }
 
     try {
@@ -315,11 +357,27 @@ export function createMarketplaceRouter(provider: SupabaseProvider) {
     if (!parsed.success) return res.status(400).json({ error: "Төлөв буруу байна" });
 
     try {
+      let reviewedBy: string | null = null;
+      const bearer = extractBearerToken(req);
+      if (bearer) {
+        const verified = await provider.verifyAccessToken(bearer);
+        if (!verified) {
+          return res.status(401).json({ error: "Админы нэвтрэлтийн токен хүчингүй байна" });
+        }
+        reviewedBy = verified.id;
+      } else {
+        const envAdminId = uuidSchema.safeParse((process.env.MARKETPLACE_ADMIN_USER_ID || "").trim());
+        if (envAdminId.success) {
+          reviewedBy = envAdminId.data;
+        }
+      }
+
       const { data, error } = await adminDb
         .from("game_marketplace_listings")
         .update({
           status: parsed.data.status,
           rejection_reason: parsed.data.status === "rejected" ? parsed.data.rejectionReason : "",
+          reviewed_by: reviewedBy,
           reviewed_at: new Date().toISOString()
         })
         .eq("id", idCheck.data)

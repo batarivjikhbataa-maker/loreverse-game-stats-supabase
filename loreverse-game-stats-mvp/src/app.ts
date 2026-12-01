@@ -55,25 +55,48 @@ export function createApp(deps: AppDeps = {}) {
     next();
   };
 
-  // Public Supabase client configuration (URL + Anon key only; never Service Role key)
+  // Public Supabase client configuration (URL + Publishable/Anon key only; never Service Role or state secrets)
   app.get("/api/config", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const cfg = provider.getPublicConfig();
+    const diag = provider.getDiagnostics?.();
     res.json({
-      ...cfg,
+      projectRef: cfg.projectRef,
+      supabaseUrl: cfg.supabaseUrl,
+      supabaseAnonKey: cfg.supabaseAnonKey,
+      supabaseConfigured: cfg.supabaseConfigured,
+      publicKeySource: cfg.publicKeySource ?? diag?.publicKeySource ?? null,
+      missingEnvVars: cfg.missingEnvVars ?? diag?.missingEnvVars ?? [],
+      invalidEnvVars: cfg.invalidEnvVars ?? diag?.invalidEnvVars ?? [],
+      configIssue: cfg.configIssue ?? diag?.configIssue ?? null,
       steamStatsApiConfigured: steamClient.isConfigured(),
+      steamLinkConfigured: steamClient.isLinkSecretConfigured() && provider.isAdminConfigured(),
       aiConfigured: Boolean(process.env.OPENAI_API_KEY)
     });
   });
 
   app.get("/api/health", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    const diag = provider.getDiagnostics?.();
+    const serverMissingVars: string[] = [];
+    if (!provider.isAdminConfigured()) serverMissingVars.push("SUPABASE_SERVICE_ROLE_KEY");
+    if (!(process.env.MARKETPLACE_ADMIN_TOKEN || "").trim()) serverMissingVars.push("MARKETPLACE_ADMIN_TOKEN");
+    if (!steamClient.isLinkSecretConfigured()) serverMissingVars.push("STEAM_LINK_STATE_SECRET");
+
     res.json({
       ok: true,
       service: "LOREVERSE GAME",
       authProvider: "supabase",
       supabaseProject: SUPABASE_PROJECT_REF,
       supabaseConfigured: provider.isConfigured(),
+      publicKeySource: diag?.publicKeySource ?? null,
+      missingEnvVars: diag?.missingEnvVars ?? [],
+      invalidEnvVars: diag?.invalidEnvVars ?? [],
+      configIssue: diag?.configIssue ?? null,
       adminClientConfigured: provider.isAdminConfigured(),
+      serverMissingVars,
       steamStatsApiConfigured: steamClient.isConfigured(),
+      steamLinkConfigured: steamClient.isLinkSecretConfigured() && provider.isAdminConfigured(),
       aiConfigured: Boolean(process.env.OPENAI_API_KEY),
       environment: production ? "production" : "development"
     });

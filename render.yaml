@@ -1,6 +1,9 @@
+# Render configuration aligned with existing service: loreverse-game-stats-api-mf0x
+# Do NOT create a duplicate Render service; connect batarivjikhbataa-maker/loreverse-game-stats-supabase
+# directly to the existing "loreverse-game-stats-api-mf0x" service in Render Dashboard.
 services:
   - type: web
-    name: loreverse-game-stats-api
+    name: loreverse-game-stats-api-mf0x
     runtime: node
     plan: free
     region: singapore
@@ -14,7 +17,7 @@ services:
         value: production
       - key: BASE_URL
         fromService:
-          name: loreverse-game-stats-api
+          name: loreverse-game-stats-api-mf0x
           type: web
           envVarKey: RENDER_EXTERNAL_URL
       - key: SUPABASE_URL
@@ -26,7 +29,7 @@ services:
       - key: MARKETPLACE_ADMIN_TOKEN
         sync: false
       - key: STEAM_LINK_STATE_SECRET
-        generateValue: true
+        sync: false
       - key: STEAM_API_KEY
         sync: false
       - key: OPENAI_API_KEY

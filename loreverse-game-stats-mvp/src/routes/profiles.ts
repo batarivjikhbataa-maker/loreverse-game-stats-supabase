@@ -1,7 +1,7 @@
 import express from "express";
 import type { SupabaseProvider } from "../supabase.js";
 import { makeRequireSupabaseAuth } from "../supabase.js";
-import { gameProfileInput, gameProfileUpdateInput, uuidSchema } from "../validation.js";
+import { gameProfileInput, gameProfileUpdateInput, isOwnedGameAssetUrl, uuidSchema } from "../validation.js";
 
 function mapProfile(row: Record<string, unknown>) {
   return {
@@ -48,6 +48,10 @@ export function createProfilesRouter(provider: SupabaseProvider) {
       });
     }
     const v = parsed.data;
+    const supabaseUrl = provider.getPublicConfig().supabaseUrl;
+    if (v.avatarUrl && !isOwnedGameAssetUrl(v.avatarUrl, req.authUser!.id, supabaseUrl)) {
+      return res.status(403).json({ error: "Зөвхөн өөрийн байршуулсан зургийн файлыг ашиглах боломжтой." });
+    }
     try {
       const { data, error } = await req.userDb!
         .from("game_profiles")
@@ -82,6 +86,10 @@ export function createProfilesRouter(provider: SupabaseProvider) {
       });
     }
     const v = parsed.data;
+    const supabaseUrl = provider.getPublicConfig().supabaseUrl;
+    if (v.avatarUrl && !isOwnedGameAssetUrl(v.avatarUrl, req.authUser!.id, supabaseUrl)) {
+      return res.status(403).json({ error: "Зөвхөн өөрийн байршуулсан зургийн файлыг ашиглах боломжтой." });
+    }
     const patch: Record<string, unknown> = {};
     if (v.displayName !== undefined) patch.display_name = v.displayName;
     if (v.avatarUrl !== undefined) patch.avatar_url = v.avatarUrl;

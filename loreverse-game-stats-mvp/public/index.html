@@ -221,6 +221,7 @@
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
               <input id="prof-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="btn secondary sm" type="button" id="prof-avatar-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
             </label>
             <label>Харагдах тохиргоо
               <select id="prof-is-public">
@@ -390,6 +391,7 @@
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
               <input id="mkt-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="btn secondary sm" type="button" id="mkt-image-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
             </label>
           </div>
           <div id="mkt-form-msg" class="small muted" style="margin:10px 0"></div>
@@ -501,6 +503,7 @@
   </section>
 
   <script src="/vendor/supabase.js"></script>
+  <script src="/storage-helper.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/ai.js" defer></script>
 </body>

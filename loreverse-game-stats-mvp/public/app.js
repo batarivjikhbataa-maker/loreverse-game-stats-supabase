@@ -604,10 +604,12 @@
     const unlinkBtn = $("steam-unlink-btn");
     const syncBtn = $("steam-sync-btn");
     const apiActive = Boolean(state.config?.steamStatsApiConfigured);
+    const linkActive = Boolean(state.config?.steamLinkConfigured);
 
     if (!state.session) {
       statusEl.textContent = "Steam эзэмшил баталгаажуулахын тулд эхлээд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.";
       linkBtn.hidden = false;
+      linkBtn.disabled = false;
       unlinkBtn.hidden = true;
       syncBtn.disabled = true;
       return;
@@ -621,8 +623,11 @@
       unlinkBtn.hidden = false;
       syncBtn.disabled = !apiActive;
     } else {
-      statusEl.textContent = "Steam эзэмшил баталгаажаагүй байна (Сонголтоор).";
+      statusEl.textContent = linkActive
+        ? "Steam эзэмшил баталгаажаагүй байна (Сонголтоор)."
+        : "Серверт Steam холболтын нууц тохиргоо идэвхгүй тул одоогоор зөвхөн гараар статистик оруулна.";
       linkBtn.hidden = false;
+      linkBtn.disabled = !linkActive;
       unlinkBtn.hidden = true;
       syncBtn.disabled = true;
     }
@@ -648,15 +653,7 @@
     if (!state.supabase || !state.session?.user) {
       throw new Error("Зураг хуулахын тулд Supabase-д нэвтэрсэн байх шаардлагатай");
     }
-    const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const objectPath = `${state.session.user.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await state.supabase.storage.from("game-assets").upload(objectPath, file, {
-      cacheControl: "3600",
-      upsert: false
-    });
-    if (error) throw new Error("Storage upload алдаа: " + error.message);
-    const { data } = state.supabase.storage.from("game-assets").getPublicUrl(objectPath);
-    return data.publicUrl;
+    return window.LoreverseStorage.uploadAssetToStorage(state.supabase, state.session.user.id, folder, file);
   }
 
   function openAuthModal(mode = "signin") {
@@ -697,7 +694,8 @@
     $("auth-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.supabase) {
-        $("auth-status-msg").textContent = "Supabase тохируулагдаагүй байна (SUPABASE_ANON_KEY).";
+        $("auth-status-msg").textContent =
+          state.config?.configIssue || "Supabase Auth идэвхжээгүй байна (/api/config шалгана уу).";
         return;
       }
       const email = $("auth-email").value.trim();
@@ -793,11 +791,21 @@
       if (!state.session) return openAuthModal("signin");
       $("profile-form").reset();
       $("prof-id").value = "";
+      $("prof-avatar-clear").hidden = true;
+      $("profile-form-msg").textContent = "";
       $("profile-form-title").textContent = "Шинэ тоглоомын профайл";
       $("profile-form-panel").hidden = !$("profile-form-panel").hidden;
     };
     $("cancel-profile-form").onclick = () => {
       $("profile-form-panel").hidden = true;
+    };
+    $("prof-avatar-file").onchange = () => {
+      $("prof-avatar-clear").hidden = !$("prof-avatar-file").files?.length;
+    };
+    $("prof-avatar-clear").onclick = () => {
+      $("prof-avatar-file").value = "";
+      $("prof-avatar-clear").hidden = true;
+      $("profile-form-msg").textContent = "";
     };
     $("prof-game-select").onchange = () => {
       const g = state.catalog.find(x => x.id === $("prof-game-select").value);
@@ -916,11 +924,21 @@
       if (!state.session) return openAuthModal("signin");
       $("mkt-form").reset();
       $("mkt-id").value = "";
+      $("mkt-image-clear").hidden = true;
+      $("mkt-form-msg").textContent = "";
       $("mkt-form-title").textContent = "Шинэ зар оруулах";
       $("mkt-form-panel").hidden = !$("mkt-form-panel").hidden;
     };
     $("cancel-mkt-form").onclick = () => {
       $("mkt-form-panel").hidden = true;
+    };
+    $("mkt-image-file").onchange = () => {
+      $("mkt-image-clear").hidden = !$("mkt-image-file").files?.length;
+    };
+    $("mkt-image-clear").onclick = () => {
+      $("mkt-image-file").value = "";
+      $("mkt-image-clear").hidden = true;
+      $("mkt-form-msg").textContent = "";
     };
     $("mkt-form").onsubmit = async e => {
       e.preventDefault();
@@ -986,7 +1004,10 @@
     }
 
     try {
-      const [cfg, catalogRes] = await Promise.all([api("/api/config"), api("/api/stats/catalog")]);
+      const [cfg, catalogRes] = await Promise.all([
+        api("/api/config", { cache: "no-store" }),
+        api("/api/stats/catalog")
+      ]);
       state.config = cfg;
       state.catalog = catalogRes.games || [];
       populateGameSelects();
@@ -997,7 +1018,20 @@
         $("steam-sync-btn").disabled = true;
       }
 
-      if (cfg.supabaseConfigured && window.supabase?.createClient) {
+      if (!cfg.supabaseConfigured) {
+        showGlobalNotice(
+          cfg.configIssue ||
+            `Supabase Auth (${cfg.projectRef}) тохиргоо дутуу байна (${
+              (cfg.missingEnvVars || []).concat(cfg.invalidEnvVars || []).join(", ") || "SUPABASE_ANON_KEY"
+            }).`,
+          "warn"
+        );
+      } else if (!window.supabase?.createClient) {
+        showGlobalNotice(
+          "Supabase Auth клиент сан (/vendor/supabase.js) ачаалагдсангүй. Хуудсыг дахин ачаална уу.",
+          "error"
+        );
+      } else {
         state.supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         const { data } = await state.supabase.auth.getSession();
         state.session = data?.session || null;
@@ -1006,11 +1040,6 @@
           renderAuthUI();
           loadAllData();
         });
-      } else {
-        showGlobalNotice(
-          `Supabase Auth (${cfg.projectRef}) холбохын тулд серверийн SUPABASE_ANON_KEY тохируулна уу.`,
-          "warn"
-        );
       }
 
       renderAuthUI();

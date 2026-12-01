@@ -4,15 +4,18 @@ Node.js + TypeScript + Express + Supabase (`nfacspfctvunwbxtvvyi`) дээр су
 
 ## Шаардлага
 - Node.js 22+
-- Supabase төсөл: `nfacspfctvunwbxtvvyi` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+- Supabase төсөл: `nfacspfctvunwbxtvvyi` (`SUPABASE_URL`, `SUPABASE_ANON_KEY` эсвэл `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
 - Сонголтоор: `STEAM_API_KEY` (зөвхөн Steam тоглоомын албан ёсны статистик татахад), `OPENAI_API_KEY` (LOREVERSE AI)
 
 ## Ажиллуулах
 1. Supabase SQL Editor дээр `supabase/migrations/20261201000000_loreverse_game_platform.sql` файлыг ажиллуулна.
 2. `npm install`
-3. `.env.example`-ийг `.env` болгон хуулж `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_ADMIN_TOKEN` утгуудыг тохируулна.
+3. `.env.example`-ийг `.env` болгон хуулж `SUPABASE_ANON_KEY` (эсвэл `SUPABASE_PUBLISHABLE_KEY`), `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_ADMIN_TOKEN`, `STEAM_LINK_STATE_SECRET` (32+ тэмдэгт) утгуудыг тохируулна.
 4. `npm run dev`
 5. `http://localhost:3000` нээнэ.
+
+## Render Deployment
+- Одоо байгаа `loreverse-game-stats-api-mf0x` service дээр `batarivjikhbataa-maker/loreverse-game-stats-supabase` (`main`, `rootDir: loreverse-game-stats-mvp`) репозиторио холбоно; давхар шинэ service үүсгэхгүй.
 
 ## Хэрэгжсэн боломжууд
 - **Supabase Auth**: LOREVERSE бүртгэлээр нэвтрэх (`Authorization: Bearer` JWT баталгаажуулалт, `auth.uid()` UUID холбоос).
