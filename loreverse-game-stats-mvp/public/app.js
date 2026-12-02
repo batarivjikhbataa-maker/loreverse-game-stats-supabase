@@ -1058,7 +1058,7 @@
       return imageTypes.characters;
     };
     grid.innerHTML = filtered.map(slug => {
-      const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const title = translateGenshinText(slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
       const imageSlug = genshinState.type === "characters" ? (characterImageAliases[slug] || slug) : slug;
       const candidates = (genshinState.type === "characters" ? characterImageTypes(slug) : (imageTypes[genshinState.type] || ["icon"])).map(imageType =>
         "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" +
@@ -1225,7 +1225,86 @@
     ["Base ATK", "Суурь довтолгоо"], ["ATK", "Довтолгоо"], ["HP", "Эрүүл мэнд"], ["DEF", "Хамгаалалт"],
     ["Elemental DMG Bonus", "Элементийн гэмтлийн нэмэгдэл"], ["CRIT Rate", "Шүүмжит цохилтын магадлал"], ["CRIT DMG", "Шүүмжит цохилтын гэмтэл"],
     ["Normal Attack", "Энгийн довтолгоо"], ["Charged Attack", "Цэнэглэсэн довтолгоо"], ["Plunging Attack", "Уналтын довтолгоо"],
-    ["Mondstadt", "Мондштадт"], ["Liyue", "Ли Юэ"], ["Inazuma", "Иназүма"], ["Sumeru", "Сумеру"], ["Fontaine", "Фонтейн"], ["Natlan", "Натлан"]
+    ["Mondstadt", "Мондштадт"], ["Liyue", "Ли Юэ"], ["Inazuma", "Иназүма"], ["Sumeru", "Сумеру"], ["Fontaine", "Фонтейн"], ["Natlan", "Натлан"],
+    ["Character Ascension Materials", "Дүрийн өсөлтийн материал"],
+    ["Weapon Ascension Materials", "Зэвсгийн өсөлтийн материал"],
+    ["Talent Level-Up Materials", "Авьяасын түвшин ахиулах материал"],
+    ["Common Ascension Materials", "Энгийн өсөлтийн материал"],
+    ["Local Specialty", "Тухайн бүсийн онцгой ургамал"],
+    ["Boss Material", "Боссоос авах материал"],
+    ["Weekly Boss Material", "Долоо хоногийн боссын материал"],
+    ["Slime Condensate", "Слаймын өтгөрүүлсэн шүүс"],
+    ["Slime Secretions", "Слаймын шүүрэл"],
+    ["Slime Concentrate", "Слаймын өтгөрүүлсэн бодис"],
+    ["Damaged Mask", "Гэмтсэн баг"],
+    ["Stained Mask", "Толботой баг"],
+    ["Ominous Mask", "Аймшигт баг"],
+    ["Divining Scroll", "Зөнгийн бичээс"],
+    ["Sealed Scroll", "Битүүмжилсэн бичээс"],
+    ["Forbidden Curse Scroll", "Хориотой хараалын бичээс"],
+    ["Firm Arrowhead", "Энгийн сумны зэв"],
+    ["Sharp Arrowhead", "Хурц сумны зэв"],
+    ["Weathered Arrowhead", "Элэгдсэн сумны зэв"],
+    ["Recruit's Insignia", "Цэргийн шинэ элсэгчийн тэмдэг"],
+    ["Sergeant's Insignia", "Ахлагчийн тэмдэг"],
+    ["Lieutenant's Insignia", "Дэслэгчийн тэмдэг"],
+    ["Whopperflower Nectar", "Whopperflower-ийн бал"],
+    ["Shimmering Nectar", "Гялтганасан бал"],
+    ["Energy Nectar", "Энергийн бал"],
+    ["Treasure Hoarder Insignia", "Эрдэнэсийн дээрмийн бүлгийн тэмдэг"],
+    ["Silver Raven Insignia", "Мөнгөн хэрээний тэмдэг"],
+    ["Golden Raven Insignia", "Алтан хэрээний тэмдэг"],
+    ["Mora", "Мора"],
+    ["Hero's Wit", "Баатрын ухаан"],
+    ["Wanderer's Advice", "Аялагчийн зөвлөгөө"],
+    ["Adventurer's Experience", "Адал явдалтны туршлага"],
+    ["Enhancement Ore", "Сайжруулалтын хүдэр"],
+    ["Mystic Enhancement Ore", "Нууцлаг сайжруулалтын хүдэр"],
+    ["Teachings of Freedom", "Эрх чөлөөний сургаал"],
+    ["Guide to Freedom", "Эрх чөлөөний гарын авлага"],
+    ["Philosophies of Freedom", "Эрх чөлөөний гүн ухаан"],
+    ["Teachings of Resistance", "Эсэргүүцлийн сургаал"],
+    ["Guide to Resistance", "Эсэргүүцлийн гарын авлага"],
+    ["Philosophies of Resistance", "Эсэргүүцлийн гүн ухаан"],
+    ["Teachings of Ballad", "Балладын сургаал"],
+    ["Guide to Ballad", "Балладын гарын авлага"],
+    ["Philosophies of Ballad", "Балладын гүн ухаан"],
+    ["Teachings of Prosperity", "Хөгжил цэцэглэлтийн сургаал"],
+    ["Guide to Prosperity", "Хөгжил цэцэглэлтийн гарын авлага"],
+    ["Philosophies of Prosperity", "Хөгжил цэцэглэлтийн гүн ухаан"],
+    ["Teachings of Diligence", "Хичээл зүтгэлийн сургаал"],
+    ["Guide to Diligence", "Хичээл зүтгэлийн гарын авлага"],
+    ["Philosophies of Diligence", "Хичээл зүтгэлийн гүн ухаан"],
+    ["Teachings of Gold", "Алтны сургаал"],
+    ["Guide to Gold", "Алтны гарын авлага"],
+    ["Philosophies of Gold", "Алтны гүн ухаан"],
+    ["Teachings of Transience", "Мөнх бусын сургаал"],
+    ["Guide to Transience", "Мөнх бусын гарын авлага"],
+    ["Philosophies of Transience", "Мөнх бусын гүн ухаан"],
+    ["Teachings of Elegance", "Гоёмсог байдлын сургаал"],
+    ["Guide to Elegance", "Гоёмсог байдлын гарын авлага"],
+    ["Philosophies of Elegance", "Гоёмсог байдлын гүн ухаан"],
+    ["Teachings of Light", "Гэрлийн сургаал"],
+    ["Guide to Light", "Гэрлийн гарын авлага"],
+    ["Philosophies of Light", "Гэрлийн гүн ухаан"],
+    ["Teachings of Admonition", "Сануулгын сургаал"],
+    ["Guide to Admonition", "Сануулгын гарын авлага"],
+    ["Philosophies of Admonition", "Сануулгын гүн ухаан"],
+    ["Teachings of Ingenuity", "Ур ухааны сургаал"],
+    ["Guide to Ingenuity", "Ур ухааны гарын авлага"],
+    ["Philosophies of Ingenuity", "Ур ухааны гүн ухаан"],
+    ["Teachings of Praxis", "Практикийн сургаал"],
+    ["Guide to Praxis", "Практикийн гарын авлага"],
+    ["Philosophies of Praxis", "Практикийн гүн ухаан"],
+    ["Teachings of Equity", "Шударга ёсны сургаал"],
+    ["Guide to Equity", "Шударга ёсны гарын авлага"],
+    ["Philosophies of Equity", "Шударга ёсны гүн ухаан"],
+    ["Teachings of Justice", "Шударга ёсны сургаал"],
+    ["Guide to Justice", "Шударга ёсны гарын авлага"],
+    ["Philosophies of Justice", "Шударга ёсны гүн ухаан"],
+    ["Teachings of Order", "Дэг журмын сургаал"],
+    ["Guide to Order", "Дэг журмын гарын авлага"],
+    ["Philosophies of Order", "Дэг журмын гүн ухаан"]
   ];
   function translateGenshinText(value) {
     if (typeof value !== "string") return value;
@@ -1257,7 +1336,7 @@
       return genshinPretty(raw);
     };
     const titleText = data.name || data.title || slug.replace(/-/g, " ");
-    const title = esc(titleText);
+    const title = esc(translateGenshinText(titleText));
     const descriptionText = read("description", "desc", "passiveDesc", "effect");
     const description = descriptionText && typeof descriptionText === "string"
       ? '<p class="genshin-detail-description">' + esc(translateGenshinText(descriptionText)) + '</p>' : "";
