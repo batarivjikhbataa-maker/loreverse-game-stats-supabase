@@ -1142,6 +1142,13 @@
     try {
       const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
       const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+      if (avatars.length) {
+        try {
+          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+          const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
+          data.characterAssets = assetData.assets || {};
+        } catch { data.characterAssets = {}; }
+      }
       if (!avatars.length) {
         status.textContent = "Showcase хоосон байна. Тоглоомын Settings → Edit Profile хэсэгт Character Showcase болон Show Character Details тохиргоог идэвхжүүлнэ үү.";
         return;
@@ -1227,11 +1234,19 @@
       '</span><b>' + esc(item.flat?.reliquaryMainstat?.statValue ?? "—") + '</b></div>' +
       '<div class="enka-substats">' + substatRows(item) + '</div></article>').join("");
     const tabs = avatars.map((item,index) => {
-      const id = item.avatarId;
+      const asset = data.characterAssets?.[String(item.avatarId)] || {};
+      const iconPath = asset.sideIconName || asset.iconName || "";
       return '<button type="button" class="enka-avatar-tab ' + (index===selected?"active":"") +
         '" data-enka-avatar-index="' + index + '" aria-label="Дүр ' + (index+1) + '">' +
-        image("UI_AvatarIcon_"+id,"enka-avatar-icon","") + '</button>';
+        image(iconPath,"enka-avatar-icon","") + '</button>';
     }).join("");
+    const avatarAsset = data.characterAssets?.[String(avatar.avatarId)] || {};
+    const avatarIcon = avatarAsset.iconName || "";
+    const avatarName = String(avatar.avatarId) === "10000005" || String(avatar.avatarId) === "10000007" ? "Traveler" : "Genshin Character";
+    const gachaSuffix = avatarIcon.replace(/^UI_AvatarIcon_/, "");
+    const heroImage = gachaSuffix
+      ? '<img class="enka-character-image" src="' + esc(iconUrl("UI_Gacha_AvatarImg_" + gachaSuffix)) + '" alt="' + esc(avatarName) + '" loading="lazy" onerror="this.onerror=null;this.src=' + "'" + esc(iconUrl(avatarIcon)) + "'" + '">'
+      : image(avatarIcon,"enka-character-image",avatarName);
     const element = avatar.skillDepotId ? "Skill Depot " + avatar.skillDepotId : "Character";
     const skills = Object.values(avatar.skillLevelMap || {}).map(Number).filter(Number.isFinite);
     const talents = (avatar.talentIdList || []).length;
@@ -1241,9 +1256,9 @@
       '</span></div><span>' + esc(player.finishAchievementNum ?? "—") + ' achievements</span></div>' +
       '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
       '<section class="enka-character-hero"><div class="enka-character-art">' +
-      image("UI_Gacha_AvatarImg_"+avatar.avatarId,"enka-character-image","Character artwork") +
-      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>Character #' +
-      esc(avatar.avatarId) + '</h2><b>Lv. ' + esc(level) + ' · ★★★★★</b><small>Авьяас: ' +
+      heroImage +
+      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
+      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + ' · ★★★★★</b><small>Авьяас: ' +
       esc(skills.join(" / ") || "—") + ' · Constellation: ' + talents + '</small></div></section>' +
       '<section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + statsHtml +
       '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml +
