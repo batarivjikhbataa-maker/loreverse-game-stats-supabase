@@ -1167,7 +1167,17 @@
     const image = (path, cls, alt) => path
       ? '<img class="' + cls + '" src="' + esc(iconUrl(path)) + '" alt="' + esc(alt || "") + '" loading="lazy" onerror="this.hidden=true">'
       : "";
-    const level = avatar.propMap?.find(x => String(x.type) === "4001")?.val ?? "—";
+    // Enka payloads may expose propMap as an array or an object keyed by property ID.
+    const rawPropMap = avatar.propMap;
+    const propEntries = Array.isArray(rawPropMap)
+      ? rawPropMap
+      : rawPropMap && typeof rawPropMap === "object"
+        ? Object.entries(rawPropMap).map(([key, value]) => ({
+            ...(value && typeof value === "object" ? value : { val: value }),
+            type: value?.type ?? key
+          }))
+        : [];
+    const level = propEntries.find(item => String(item?.type) === "4001")?.val ?? "—";
     const stats = avatar.fightPropMap || {};
     const statRows = [
       ["1","Max HP","hp"],["4","ATK","atk"],["7","DEF","def"],["28","Elemental Mastery","em"],
