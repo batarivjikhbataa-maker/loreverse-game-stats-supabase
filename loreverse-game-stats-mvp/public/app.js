@@ -1196,6 +1196,7 @@
   }
 
   const genshinTextTranslations = [
+    ["An object of fantasy with countless definitions amidst an endless sea of stories. On the grand scale of the universe or the realm of dreams, there is no real difference between the holy sword of the brave warrior and the princess's teaspoon, or between the ice-cold lockpicking and the key that will unlock the gates of transcendence...", "Эцэс төгсгөлгүй түүхийн далайд тоо томшгүй утга агуулсан уран сэтгэмжийн бүтээл. Орчлон ертөнцийн уудамд ч, зүүд мөрөөдлийн ертөнцөд ч зоригт дайчны ариун сэлэм, гүнжийн цайны халбага хоёрын хооронд; мөн мөсөн мэт хүйтэн цоож тайлах хэрэгсэл, дээдийн дээдэд хүрэх хаалгыг нээх түлхүүр хоёрын хооронд үнэндээ ялгаа үгүй..."],
     ["An object of fantasy with countless definitions amidst an endless sea of stories.", "Төгсгөлгүй олон түүхийн дунд тоо томшгүй утга агуулсан уран сэтгэмжийн нэгэн бүтээл."],
     ["On the grand scale of the universe or the realm of dreams,", "Орчлон ертөнцийн уудамд ч, зүүд мөрөөдлийн ертөнцөд ч,"],
     ["there is no real difference between the holy sword of the brave warrior and the princess's teaspoon,", "зоригт дайчны ариун сэлэм ба гүнжийн цайны халбаганы хооронд үнэндээ ялгаа үгүй,"],
