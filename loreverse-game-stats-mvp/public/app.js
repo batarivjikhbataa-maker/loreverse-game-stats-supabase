@@ -1037,6 +1037,66 @@
   }
 
 
+  const genshinTierData = [
+    {name:"Mavuika",tier:"T0",role:"dps",rarity:5,cons:"C0",note:"Expert"},
+    {name:"Mitya",tier:"T0",role:"dps",rarity:5,cons:"C0"},
+    {name:"Sandrone",tier:"T0",role:"dps",rarity:5,cons:"C0"},
+    {name:"Vesna",tier:"T0",role:"dps",rarity:5,cons:"C0"},
+    {name:"Wriothesley",tier:"T0",role:"dps",rarity:5,cons:"C1"},
+    {name:"Yumemizuki Mizuki",tier:"T0",role:"dps",rarity:5,cons:"C2"},
+    {name:"Zibai",tier:"T0",role:"dps",rarity:5,cons:"C0"},
+    {name:"Columbina",tier:"T0",role:"sub",rarity:5,cons:"C0"},
+    {name:"Linnea",tier:"T0",role:"sub",rarity:5,cons:"C0"},
+    {name:"Odette",tier:"T0",role:"sub",rarity:5,cons:"C0"},
+    {name:"Yae Miko",tier:"T0",role:"sub",rarity:5,cons:"C1"},
+    {name:"Sucrose",tier:"T0",role:"support",rarity:4,cons:"C6"},
+    {name:"Vodyanitsa",tier:"T0",role:"support",rarity:5,cons:"C0"},
+    {name:"Cyno",tier:"T0.5",role:"dps",rarity:5,cons:"C1"},
+    {name:"Flins",tier:"T0.5",role:"dps",rarity:5,cons:"C0"},
+    {name:"Nefer",tier:"T0.5",role:"dps",rarity:5,cons:"C0"},
+    {name:"Skirk",tier:"T0.5",role:"dps",rarity:5,cons:"C0"},
+    {name:"Traveler Cryo",tier:"T0.5",role:"dps",rarity:5,cons:"C6"},
+    {name:"Varka",tier:"T0.5",role:"dps",rarity:5,cons:"C0"},
+    {name:"Durin",tier:"T0.5",role:"sub",rarity:5,cons:"C0"},
+    {name:"Escoffier",tier:"T0.5",role:"sub",rarity:5,cons:"C0"},
+    {name:"Fischl",tier:"T0.5",role:"sub",rarity:4,cons:"C6"},
+    {name:"Ineffa",tier:"T0.5",role:"sub",rarity:5,cons:"C0"},
+    {name:"Alyosha",tier:"T0.5",role:"support",rarity:4,cons:"C6"},
+    {name:"Chevreuse",tier:"T0.5",role:"support",rarity:4,cons:"C6"},
+    {name:"Faruzan",tier:"T0.5",role:"support",rarity:4,cons:"C6"},
+    {name:"Iansan",tier:"T0.5",role:"support",rarity:4,cons:"C6"},
+    {name:"Lauma",tier:"T0.5",role:"support",rarity:5,cons:"C0"},
+    {name:"Mona",tier:"T0.5",role:"support",rarity:5,cons:"C2"},
+    {name:"Nicole",tier:"T0.5",role:"support",rarity:5,cons:"C0"},
+    {name:"Prune",tier:"T0.5",role:"support",rarity:4,cons:"C6"},
+    {name:"Valeriy",tier:"T0.5",role:"support",rarity:4,cons:"C6"}
+  ];
+  const tierRoleMn = {dps:"Талбарын гол DPS",sub:"Дэмжих довтлогч",support:"Дэмжлэг / хамгаалалт"};
+  function renderGenshinTierList() {
+    const grid=$("genshin-tier-results"), meta=$("genshin-tier-source");
+    if(!grid||!meta)return;
+    const q=($("genshin-tier-search")?.value||"").trim().toLocaleLowerCase();
+    const rarity=$("genshin-tier-rarity")?.value||"";
+    const role=$("genshin-tier-role")?.value||"";
+    const rank=$("genshin-tier-rank")?.value||"";
+    const rows=genshinTierData.filter(x=>
+      (!q||x.name.toLocaleLowerCase().includes(q))&&(!rarity||String(x.rarity)===rarity)&&
+      (!role||x.role===role)&&(!rank||x.tier===rank)
+    );
+    const tiers=["T0","T0.5","T1","T1.5"];
+    meta.textContent="Prydwen · Genshin Impact 7.2 · 2026-11-24 · одоогоор "+genshinTierData.length+" дүрийн бичлэг (T0 ба T0.5); T1–T5 жагсаалтыг энэ snapshot-д оруулаагүй.";
+    grid.innerHTML=tiers.map(t=>{
+      const list=rows.filter(x=>x.tier===t);
+      if(!list.length)return "";
+      return '<section class="genshin-tier-group"><h4><span class="genshin-tier-badge">'+t+'</span> '+({T0:"Дээд түвшин", "T0.5":"Маш өндөр түвшин",T1:"Өндөр түвшин", "T1.5":"Дунджаас дээш"}[t])+'</h4><div class="genshin-tier-cards">'+list.map(x=>{
+        const slug=x.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+        const imageSlug=({ "yae-miko":"yae","yumemizuki-mizuki":"mizuki","traveler-cryo":"traveler-cryo" })[slug]||slug;
+        const image="/api/games/genshin/image/characters/"+encodeURIComponent(imageSlug)+"/icon";
+        return '<article class="genshin-tier-card"><img src="'+esc(image)+'" alt="" loading="lazy" onerror="this.hidden=true"><div><strong>'+esc(x.name)+'</strong><span>'+x.rarity+'★ · '+esc(x.cons)+' · '+esc(tierRoleMn[x.role])+'</span></div></article>';
+      }).join("")+'</div></section>';
+    }).join("")||'<p class="small muted">Шүүлтүүрт тохирох дүр олдсонгүй.</p>';
+  }
+
   async function loadGenshinCatalog() {
     const status = $("genshin-status");
     const grid = $("genshin-catalog");
@@ -2091,15 +2151,21 @@
         document.querySelectorAll("[data-genshin-type]").forEach(tab => tab.classList.toggle("secondary", tab !== btn));
         $("genshin-detail-panel").hidden = true;
         const isBanners = genshinState.type === "banners";
+        const isTierList = genshinState.type === "tier-list";
+        $("genshin-tier-panel").hidden = !isTierList;
         $("genshin-banners-panel").hidden = !isBanners;
-        $("genshin-catalog").hidden = isBanners;
-        $("genshin-search").parentElement.hidden = isBanners;
-        if (isBanners) renderGenshinBanners(); else loadGenshinCatalog();
+        $("genshin-catalog").hidden = isBanners || isTierList;
+        $("genshin-search").parentElement.hidden = isBanners || isTierList;
+        if (isTierList) renderGenshinTierList();
+        else if (isBanners) renderGenshinBanners(); else loadGenshinCatalog();
       };
     });
     $("genshin-refresh").onclick = () => loadGenshinCatalog();
     $("genshin-banner-region")?.addEventListener("change", event => { genshinBannerState.region = event.target.value; renderGenshinBanners(); });
     $("genshin-banner-search")?.addEventListener("input", renderGenshinBanners);
+    ["genshin-tier-search","genshin-tier-rarity","genshin-tier-role","genshin-tier-rank"].forEach(id => {
+      const el=$(id); if(el) el.addEventListener(id==="genshin-tier-search"?"input":"change",renderGenshinTierList);
+    });
     $("genshin-search").oninput = renderGenshinCatalog;
     $("genshin-catalog").addEventListener("click", event => {
       const button = event.target.closest("[data-genshin-slug]");
