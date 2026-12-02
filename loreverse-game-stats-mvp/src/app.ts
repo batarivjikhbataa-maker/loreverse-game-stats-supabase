@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import helmet from "helmet";
 import { createAiRouter } from "./ai.js";
 import { createCommunityRouter } from "./routes/community.js";
+import { createGenshinRouter } from "./routes/genshin.js";
 import { createLibraryRouter } from "./routes/library.js";
 import { createLinksRouter } from "./routes/links.js";
 import { createMarketplaceRouter, isMarketplaceAdminConfigured } from "./routes/marketplace.js";
@@ -201,6 +202,7 @@ export function createApp(deps: AppDeps = {}) {
   app.use("/api/stats", rateLimit(90, 60_000), createStatsRouter(provider, steamClient));
   app.use("/api/marketplace", rateLimit(90, 60_000), createMarketplaceRouter(provider));
   app.use("/api/community", rateLimit(120, 60_000), createCommunityRouter(provider));
+  app.use("/api/games/genshin", rateLimit(60, 60_000), createGenshinRouter());
   app.use("/api/ai", createAiRouter(provider));
 
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
