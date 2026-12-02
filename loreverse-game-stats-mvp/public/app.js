@@ -1196,11 +1196,14 @@
   }
 
   const genshinTextTranslations = [
+    ["An object of fantasy with countless definitions amidst an endless sea of stories. On the grand scale of the universe or the realm of dreams, there is no real difference between the holy sword of the brave warrior and the princess's teaspoon, or between the ice-cold lockpicking and the key that will unlock the gates of transcendence...", "Төгсгөлгүй олон түүхийн дунд тоо томшгүй утга агуулсан уран сэтгэмжийн нэгэн бүтээл. Орчлон ертөнцийн уудамд ч, зүүд мөрөөдлийн ертөнцөд ч зоригт дайчны ариун сэлэм ба гүнжийн цайны халбаганы хооронд, мөн мөсөн хүйтэн цоож тайлах хэрэгсэл ба мөнхийн хаалгыг нээх түлхүүрийн хооронд үнэндээ ялгаа үгүй..."],
     ["The following effect will trigger every 10s:", "Дараах идэвх 10 секунд тутамд нэг удаа идэвхжинэ:"],
     ["The equipping character will gain 0.036% Energy Recharge for each point of Elemental Mastery they possess for 12s, with nearby party members gaining 30% of this buff for the same duration.", "Зэвсэг эзэмшсэн дүр Элементийн мэдлэгийн оноо бүрд 0.036% Эрчим хүч нөхөн сэргээх үзүүлэлт авч, энэ нөлөө 12 секунд үргэлжилнэ. Ойролцоох багийн бусад дүр уг нэмэгдлийн 30%-тай тэнцэх ашиг хүртэнэ."],
     ["Multiple instances of this weapon can allow this buff to stack.", "Энэ зэвсгийг хэд хэдээр нь ашигласан тохиолдолд уг нэмэгдэл давхарлаж болно."],
     ["This effect will still trigger even if the character is not on the field.", "Зэвсэг эзэмшсэн дүр талбай дээр байхгүй байсан ч энэ идэвх ажиллана."],
     ["Energy Recharge", "Эрчим хүч нөхөн сэргээх"], ["Elemental Mastery", "Элементийн мэдлэг"],
+    ["Sword", "Сэлэм"], ["Claymore", "Хүнд сэлэм"], ["Bow", "Нум"], ["Polearm", "Жад"], ["Catalyst", "Катализатор"],
+    ["White Fairy's Queening", "Цагаан дагинын хатан (White Fairy's Queening)"],
     ["Base ATK", "Суурь довтолгоо"], ["ATK", "Довтолгоо"], ["HP", "Эрүүл мэнд"], ["DEF", "Хамгаалалт"],
     ["Elemental DMG Bonus", "Элементийн гэмтлийн нэмэгдэл"], ["CRIT Rate", "Шүүмжит цохилтын магадлал"], ["CRIT DMG", "Шүүмжит цохилтын гэмтэл"],
     ["Normal Attack", "Энгийн довтолгоо"], ["Charged Attack", "Цэнэглэсэн довтолгоо"], ["Plunging Attack", "Уналтын довтолгоо"],
