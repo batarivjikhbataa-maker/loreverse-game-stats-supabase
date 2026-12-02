@@ -566,6 +566,23 @@
     </form>
   </section>
 
+  <script>
+    // Independent fallback: the sign-in dialog must open even if app.js or a CDN fails.
+    document.addEventListener("click", function (event) {
+      const trigger = event.target && event.target.closest
+        ? event.target.closest("#auth-open-btn, #hero-login-btn")
+        : null;
+      if (trigger) {
+        event.preventDefault();
+        const modal = document.getElementById("auth-modal");
+        if (modal) modal.hidden = false;
+      }
+      if (event.target && event.target.closest && event.target.closest("#auth-close-btn")) {
+        const modal = document.getElementById("auth-modal");
+        if (modal) modal.hidden = true;
+      }
+    }, true);
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
   <script src="/storage-helper.js" defer></script>
   <script src="/app.js" defer></script>
