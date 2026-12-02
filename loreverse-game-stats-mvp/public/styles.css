@@ -1083,9 +1083,10 @@ th.num {
 #genshin-catalog.grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 .genshin-card { min-width:0; overflow:hidden; border:1px solid var(--line-soft); border-radius:16px; background:var(--panel,rgba(255,255,255,.025)); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
 .genshin-card:hover { transform:translateY(-3px); border-color:rgba(124,164,255,.5); box-shadow:0 12px 28px rgba(0,0,0,.16); }
-.genshin-card-art { height:180px; aspect-ratio:1 / 1; position:relative; display:grid; place-items:center; overflow:hidden; background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.18),transparent 45%),linear-gradient(135deg,#253d59,#172033 70%,#806a48); }
+.genshin-card-art { width:100%; height:auto; aspect-ratio:1 / 1; position:relative; display:grid; place-items:center; overflow:hidden; background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.18),transparent 45%),linear-gradient(135deg,#253d59,#172033 70%,#806a48); }
 .genshin-card-art span { display:grid; place-items:center; width:58px; height:58px; border:1px solid rgba(255,255,255,.35); border-radius:50%; color:#f4dfaa; font-size:27px; background:rgba(7,14,25,.35); }
-.genshin-card-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center top; padding:0; }
+.genshin-card-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center; padding:8px; }
+.genshin-card-image[hidden] { display:none; }
 .genshin-card-fallback { position:absolute; z-index:0; }
 .genshin-detail-art { position:relative; flex:0 0 112px; width:112px; min-height:132px; display:grid; place-items:center; overflow:hidden; border-radius:13px; background:rgba(190,160,105,.12); }
 .genshin-detail-emblem { position:absolute; z-index:0; }
