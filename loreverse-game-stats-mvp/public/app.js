@@ -1620,7 +1620,7 @@
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const ascensionEntries = Object.entries(costs)
         .filter(([key, items]) => /^ascend\d+$/i.test(key) && Array.isArray(items))
-        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\\D/g, "")));
+        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")));
       ascensionEntries.forEach(([key, items]) => {
         const materialCards = items.filter(item => item && typeof item === "object")
           .map(item => {
