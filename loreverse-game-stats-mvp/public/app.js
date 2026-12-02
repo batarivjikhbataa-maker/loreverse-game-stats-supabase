@@ -1285,7 +1285,7 @@
     result.querySelectorAll("[data-enka-avatar-index]").forEach(button => {
       button.addEventListener("click", () => {
         genshinShowcaseState.selected = Number(button.dataset.enkaAvatarIndex);
-        renderGenshinShowcase();
+        renderGenshinShowcase(result);
       });
     });
   }
