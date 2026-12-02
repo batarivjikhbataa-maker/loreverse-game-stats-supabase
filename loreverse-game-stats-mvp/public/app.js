@@ -96,11 +96,21 @@
       valorant: "VAL", league_of_legends: "LOL", genshin_impact: "GI",
       honkai_star_rail: "HSR", free_fire: "FF", roblox: "RBLX"
     };
+    // Official store / publisher artwork. CSS gradient remains as a fallback.
+    const coverImages = {
+      cs2: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
+      dota2: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_hero.jpg",
+      pubg_mobile: "https://cdn.cloudflare.steamstatic.com/steam/apps/578080/library_hero.jpg",
+      mobile_legends: "https://play-lh.googleusercontent.com/D8r13ijO9c-0_1N-CP4d63mR1w6YhDuR2mBQUl27ELJAx0sKdaKtM5vCUnSLODKBVzUx7rZ9cW4Ir9jYiufsSQ=s512",
+      genshin_impact: "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=s512",
+      honkai_star_rail: "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=s512",
+      roblox: "https://play-lh.googleusercontent.com/QqZj22aXblAyYDxLQw-Gg0ycW0QkKhrDnwqgERZU9BMRXZnMlgXfq-94sikG5mEpt_I0lzZxcUzfLblmQgwYzUE=s512"
+    };
     el.innerHTML = state.catalog.map(g => {
       const owned = state.library.some(x => x.gameId === g.id);
       const apiLabel = g.hasOfficialApi ? "Steam API боломжтой" : "Гараар мэдээлэл оруулна";
       return `<article class="game-catalog-card">
-        <div class="game-cover game-cover-${esc(g.id)}"><span>${esc(marks[g.id] || g.name.slice(0,3).toUpperCase())}</span></div>
+        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} cover" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(marks[g.id] || g.name.slice(0,3).toUpperCase())}</span></div>
         <div class="game-catalog-info">
           <h4>${esc(g.name)}</h4>
           <div class="meta-line"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
