@@ -54,7 +54,7 @@
     const res = await fetch(url, { ...options, headers });
     const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.error || "Хүсэлт амжилтгүй боллоо");
+      throw new Error(data.error || "Хүсэлтийг гүйцэтгэж чадсангүй.");
     }
     return data;
   }
@@ -168,9 +168,9 @@
     const rows = [];
     const add = (label, value, kind = "neutral", detail = "") => rows.push({label,value,kind,detail});
     if (!state.session) {
-      add("LOREVERSE бүртгэл", "Нэвтрээгүй", "pending", "Өөрийн мэдээллийг харахын тулд нэвтэрнэ үү");
+      add("LOREVERSE-ийн бүртгэл", "Нэвтрээгүй", "pending", "Өөрийн мэдээллийг харахын тулд нэвтэрнэ үү");
     } else {
-      add("LOREVERSE бүртгэл", "Нэвтэрсэн", "ok", state.session.user?.email || "Бүртгэл идэвхтэй");
+      add("LOREVERSE-ийн бүртгэл", "Нэвтэрсэн", "ok", state.session.user?.email || "Бүртгэл идэвхтэй");
       add("Тоглоомын профайл", state.profiles.length ? "Бүртгэлтэй" : "Мэдээлэл дутуу", state.profiles.length ? "ok" : "pending", state.profiles.length + " профайл");
       const playerIds = state.profiles.filter(p => String(p.playerIdentifier || p.player_identifier || "").trim()).length;
       add("Тоглогчийн ID", playerIds ? "Бүртгэлтэй" : "Оруулаагүй", playerIds ? "ok" : "pending", playerIds + " ID-тай профайл");
@@ -179,17 +179,17 @@
       const manual = state.stats.length - verified;
       add("Статистик", state.stats.length ? "Мэдээлэлтэй" : "Синк хийгдээгүй", state.stats.length ? "ok" : "pending", verified + " баталгаажсан · " + manual + " гараар");
       const steam = state.links.some(x => x.provider === "steam" && x.verified);
-      add("Steam холболт", steam ? "Холбогдсон" : "Холбогдоогүй", steam ? "ok" : "neutral", steam ? "Steam ID баталгаажсан" : "Сонголтот холболт");
+      add("Steam аккаунтын холболт", steam ? "Холбогдсон" : "Холбогдоогүй", steam ? "ok" : "neutral", steam ? "Steam ID баталгаажсан" : "Сонголтот холболт");
       const pending = state.myListings.filter(x => x.status === "pending").length;
       const active = state.myListings.filter(x => x.status === "active").length;
       const rejected = state.myListings.filter(x => x.status === "rejected").length;
-      add("Marketplace зар", state.myListings.length ? "Бүртгэлтэй" : "Зар байхгүй", state.myListings.length ? "ok" : "neutral", pending + " хүлээгдэж буй · " + active + " идэвхтэй · " + rejected + " татгалзсан");
+      add("Зах зээлийн зар", state.myListings.length ? "Бүртгэлтэй" : "Зар байхгүй", state.myListings.length ? "ok" : "neutral", pending + " хүлээгдэж буй · " + active + " идэвхтэй · " + rejected + " татгалзсан");
     }
     grid.innerHTML = rows.map(r => `<div class="status-item"><span class="status-dot ${r.kind}"></span><div class="status-copy"><strong>${esc(r.label)}</strong><span>${esc(r.value)}</span><small>${esc(r.detail)}</small></div></div>`).join("");
     const updated = $("dash-status-updated");
     if (updated) updated.textContent = "Хэрэглэгчийн мэдээллээр шинэчлэгдэв";
     fetch("/api/health", { cache: "no-store" }).then(r => {
-      if (!r.ok) throw new Error("API алдаа");
+      if (!r.ok) throw new Error("API-тай холбоотой алдаа");
       return r.json();
     }).then(h => {
       const apiKind = h.ok ? "ok" : "error";
@@ -235,7 +235,7 @@
   function renderLibrary() {
     const el = $("library-list");
     if (!state.session) {
-      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Тоглоомын сангаа удирдахын тулд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.</div>`;
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Тоглоомын сангаа удирдахын тулд LOREVERSE-ийн бүртгэлээрээ нэвтэрнэ үү.</div>`;
       return;
     }
     if (!state.library.length) {
@@ -382,7 +382,7 @@
         const uid = String(p.playerIdentifier).trim();
         const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
         const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
-        if (!avatars.length) { target.innerHTML = '<p class="small muted">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>'; target.dataset.loaded = "true"; return; }
+        if (!avatars.length) { target.innerHTML = '<p class="small muted">Дүрийн үзүүлэн хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>'; target.dataset.loaded = "true"; return; }
         const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
         let assets = {};
         if (ids.length) { try { const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(","))); assets = assetData.assets || {}; } catch { /* Showcase stats remain available without art metadata. */ } }
@@ -401,7 +401,7 @@
       try {
         const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
         const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
-        if (!avatars.length) { target.innerHTML = "<p class=\"small muted\">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>"; return; }
+        if (!avatars.length) { target.innerHTML = "<p class=\"small muted\">Дүрийн үзүүлэн хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>"; return; }
         try {
           const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
           const assets = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
@@ -870,7 +870,7 @@
     const linkActive = Boolean(state.config?.steamLinkConfigured);
 
     if (!state.session) {
-      statusEl.textContent = "Steam эзэмшил баталгаажуулахын тулд эхлээд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.";
+      statusEl.textContent = "Steam эзэмшил баталгаажуулахын тулд эхлээд LOREVERSE-ийн бүртгэлээрээ нэвтэрнэ үү.";
       linkBtn.hidden = false;
       linkBtn.disabled = false;
       unlinkBtn.hidden = true;
@@ -888,7 +888,7 @@
     } else {
       statusEl.textContent = linkActive
         ? "Steam эзэмшил баталгаажаагүй байна (Сонголтоор)."
-        : "Серверт Steam холболтын нууц тохиргоо идэвхгүй тул одоогоор зөвхөн гараар статистик оруулна.";
+        : "Серверт Steam аккаунтын холболтын нууц тохиргоо идэвхгүй тул одоогоор зөвхөн гараар статистик оруулна.";
       linkBtn.hidden = false;
       linkBtn.disabled = !linkActive;
       unlinkBtn.hidden = true;
@@ -917,7 +917,7 @@
 
   async function uploadToStorage(file, folder) {
     if (!state.supabase || !state.session?.user) {
-      throw new Error("Зураг хуулахын тулд Supabase-д нэвтэрсэн байх шаардлагатай");
+      throw new Error("Зураг байршуулахын тулд Supabase-д нэвтэрсэн байх шаардлагатай");
     }
     return window.LoreverseStorage.uploadAssetToStorage(state.supabase, state.session.user.id, folder, file);
   }
@@ -958,7 +958,7 @@
       const result = await api("/api/games/genshin/catalog/" + encodeURIComponent(genshinState.type));
       genshinState.items = result.items || [];
       renderGenshinCatalog();
-      status.textContent = genshinState.items.length + " бичлэг · Community эх сурвалж · Албан ёсны биш";
+      status.textContent = genshinState.items.length + " бичлэг · Олон нийтийн эх сурвалж · Албан ёсны эх сурвалж биш";
     } catch (error) {
       status.textContent = "Каталог ачаалсангүй: " + error.message;
     }
@@ -1126,7 +1126,7 @@
   };
   function renderGenshinTeam(slug) {
     const preset = genshinTeamSuggestions[slug];
-    if (!preset) return '<section class="genshin-detail-section"><h4>Таарах баг</h4><p class="small muted">Энэ дүрд зориулсан багийн санал одоогоор бэлтгэгдээгүй байна. Баталгаагүй багийг автоматаар зохиож харуулахгүй.</p></section>';
+    if (!preset) return '<section class="genshin-detail-section"><h4>Таарах баг</h4><p class="small muted">Энэ дүрд тохирох багийн санал одоогоор бэлтгэгдээгүй байна. Баталгаагүй багийг автоматаар зохиож харуулахгүй.</p></section>';
     const title = value => String(value).split("-").map(x => x.charAt(0).toUpperCase()+x.slice(1)).join(" ");
     const cards = [slug,...preset[1]].map((member,i) => {
       const name = title(member);
@@ -1333,7 +1333,7 @@
         } catch { data.characterAssets = {}; }
       }
       if (!avatars.length) {
-        status.textContent = "Showcase хоосон байна. Тоглоомын Settings → Edit Profile хэсэгт Character Showcase болон Show Character Details тохиргоог идэвхжүүлнэ үү.";
+        status.textContent = "Дүрийн үзүүлэн хоосон байна. Тоглоомын тохиргооны Edit Profile хэсэгт Character Showcase болон Show Character Details сонголтыг идэвхжүүлнэ үү.";
         return;
       }
       genshinShowcaseState = { uid, data, selected: 0 };
@@ -1866,7 +1866,7 @@
       if (!state.session) return openAuthModal("signin");
       try {
         await api("/api/links/steam", { method: "DELETE" });
-        $("steam-sync-msg").textContent = "Steam холболт салгагдлаа.";
+        $("steam-sync-msg").textContent = "Steam аккаунтын холболт салгагдлаа.";
         await loadLinks();
       } catch (err) {
         $("steam-sync-msg").textContent = err.message;
