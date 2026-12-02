@@ -142,7 +142,55 @@
     $("my-listings-panel").hidden = !user;
   }
 
+  function renderDashboardStatuses() {
+    const grid = $("dash-status-grid");
+    if (!grid) return;
+    const rows = [];
+    const add = (label, value, kind = "neutral", detail = "") => rows.push({label,value,kind,detail});
+    if (!state.session) {
+      add("LOREVERSE бүртгэл", "Нэвтрээгүй", "pending", "Өөрийн мэдээллийг харахын тулд нэвтэрнэ үү");
+    } else {
+      add("LOREVERSE бүртгэл", "Нэвтэрсэн", "ok", state.session.user?.email || "Бүртгэл идэвхтэй");
+      add("Тоглоомын профайл", state.profiles.length ? "Бүртгэлтэй" : "Мэдээлэл дутуу", state.profiles.length ? "ok" : "pending", state.profiles.length + " профайл");
+      const playerIds = state.profiles.filter(p => String(p.playerIdentifier || p.player_identifier || "").trim()).length;
+      add("Тоглогчийн ID", playerIds ? "Бүртгэлтэй" : "Оруулаагүй", playerIds ? "ok" : "pending", playerIds + " ID-тай профайл");
+      add("Тоглоомын сан", state.library.length ? "Бүртгэлтэй" : "Хоосон", state.library.length ? "ok" : "pending", state.library.length + " тоглоом");
+      const verified = state.stats.filter(x => x.verified).length;
+      const manual = state.stats.length - verified;
+      add("Статистик", state.stats.length ? "Мэдээлэлтэй" : "Синк хийгдээгүй", state.stats.length ? "ok" : "pending", verified + " баталгаажсан · " + manual + " гараар");
+      const steam = state.links.some(x => x.provider === "steam" && x.verified);
+      add("Steam холболт", steam ? "Холбогдсон" : "Холбогдоогүй", steam ? "ok" : "neutral", steam ? "Steam ID баталгаажсан" : "Сонголтот холболт");
+      const pending = state.myListings.filter(x => x.status === "pending").length;
+      const active = state.myListings.filter(x => x.status === "active").length;
+      const rejected = state.myListings.filter(x => x.status === "rejected").length;
+      add("Marketplace зар", state.myListings.length ? "Бүртгэлтэй" : "Зар байхгүй", state.myListings.length ? "ok" : "neutral", pending + " хүлээгдэж буй · " + active + " идэвхтэй · " + rejected + " татгалзсан");
+    }
+    grid.innerHTML = rows.map(r => `<div class="status-item"><span class="status-dot ${r.kind}"></span><div class="status-copy"><strong>${esc(r.label)}</strong><span>${esc(r.value)}</span><small>${esc(r.detail)}</small></div></div>`).join("");
+    const updated = $("dash-status-updated");
+    if (updated) updated.textContent = "Хэрэглэгчийн мэдээллээр шинэчлэгдэв";
+    fetch("/api/health", { cache: "no-store" }).then(r => {
+      if (!r.ok) throw new Error("API алдаа");
+      return r.json();
+    }).then(h => {
+      const apiKind = h.ok ? "ok" : "error";
+      const supaKind = h.supabaseConfigured ? "ok" : "error";
+      const adminKind = h.adminClientConfigured ? "ok" : "error";
+      const apiRows = [
+        {label:"Backend API",value:h.ok ? "Ажиллаж байна" : "Алдаатай",kind:apiKind,detail:"LOREVERSE сервер"},
+        {label:"Supabase Auth / DB",value:h.supabaseConfigured ? "Тохиргоо хэвийн" : "Холболтын алдаа",kind:supaKind,detail:"Өгөгдлийн сангийн тохиргоо"},
+        {label:"Server Admin",value:h.adminClientConfigured ? "Идэвхтэй" : "Тохиргоо дутуу",kind:adminKind,detail:"Серверийн хамгаалалттай эрх"},
+        {label:"Steam API",value:h.steamStatsApiConfigured ? "Тохируулсан" : "Идэвхгүй",kind:h.steamStatsApiConfigured ? "ok" : "neutral",detail:"Steam статистикийн үйлчилгээ"}
+      ];
+      grid.innerHTML += apiRows.map(r => `<div class="status-item"><span class="status-dot ${r.kind}"></span><div class="status-copy"><strong>${esc(r.label)}</strong><span>${esc(r.value)}</span><small>${esc(r.detail)}</small></div></div>`).join("");
+      if (updated) updated.textContent = "Сервер шалгасан: " + new Date().toLocaleTimeString("mn-MN",{hour:"2-digit",minute:"2-digit"});
+    }).catch(() => {
+      grid.innerHTML += `<div class="status-item"><span class="status-dot error"></span><div class="status-copy"><strong>Backend API</strong><span>Холбогдож чадсангүй</span><small>Серверийн төлөвийг шалгана уу</small></div></div>`;
+      if (updated) updated.textContent = "Серверийн төлөв тодорхойгүй";
+    });
+  }
+
   function renderDashboard() {
+    renderDashboardStatuses();
     $("kpi-library").textContent = String(state.library.length);
     $("kpi-profiles").textContent = String(state.profiles.length);
     const totalHours = state.stats.reduce((sum, s) => sum + Number(s.hoursPlayed || 0), 0);
