@@ -758,11 +758,24 @@
   function openAuthModal(mode = "signin") {
     state.authMode = mode;
     document.querySelectorAll("[data-auth-mode]").forEach(b => {
-      b.classList.toggle("active", b.dataset.authMode === mode);
+      const active = b.dataset.authMode === mode;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
     });
+    const signup = mode === "signup";
     $("auth-password-wrap").hidden = mode === "magic";
     $("auth-password").required = mode !== "magic";
+    $("auth-password").autocomplete = signup ? "new-password" : "current-password";
+    $("auth-password").minLength = signup ? 8 : 6;
+    $("auth-password-toggle").textContent = "Харах";
+    $("auth-password").type = "password";
+    $("auth-subtitle").textContent = mode === "magic"
+      ? "Имэйл хаягт тань нэг удаагийн нэвтрэх холбоос илгээнэ."
+      : signup ? "Шинэ бүртгэл үүсгээд LOREVERSE-ийн боломжуудыг ашиглаарай."
+      : "Бүртгэлдээ нэвтэрч тоглоомын мэдээллээ нэг дор удирдаарай.";
+    $("auth-submit-btn").textContent = mode === "magic" ? "Нэвтрэх холбоос илгээх" : signup ? "Бүртгэл үүсгэх" : "Нэвтрэх";
     $("auth-status-msg").textContent = "";
+    $("auth-status-msg").className = "auth-status small";
     $("auth-modal").hidden = false;
   }
 
@@ -942,6 +955,15 @@
 
     $("auth-open-btn").onclick = () => openAuthModal("signin");
     $("hero-login-btn").onclick = () => openAuthModal("signin");
+    $("auth-password-toggle").onclick = () => {
+      const field = $("auth-password");
+      const visible = field.type === "text";
+      field.type = visible ? "password" : "text";
+      $("auth-password-toggle").textContent = visible ? "Харах" : "Нуух";
+      $("auth-password-toggle").setAttribute("aria-label", visible ? "Нууц үг харах" : "Нууц үг нуух");
+    };
+    $("auth-magic-link").onclick = () => openAuthModal("magic");
+
     $("auth-close-btn").onclick = () => {
       $("auth-modal").hidden = true;
     };
@@ -988,6 +1010,7 @@
       const password = $("auth-password").value;
       const btn = $("auth-submit-btn");
       btn.disabled = true;
+      $("auth-status-msg").className = "auth-status small";
       $("auth-status-msg").textContent = "Шалгаж байна…";
 
       try {
@@ -1007,7 +1030,8 @@
             renderAuthUI();
             await loadAllData();
           } else {
-            $("auth-status-msg").textContent = "Баталгаажуулах имэйл илгээлээ. Имэйлээ шалгана уу.";
+            $("auth-status-msg").className = "auth-status small success";
+            $("auth-status-msg").textContent = "Баталгаажуулах имэйл илгээлээ. Имэйлээ шалгаад холбоос дээр дарна уу.";
           }
         } else {
           const { error } = await state.supabase.auth.signInWithOtp({
@@ -1015,10 +1039,13 @@
             options: { emailRedirectTo: location.origin }
           });
           if (error) throw error;
-          $("auth-status-msg").textContent = "Нэвтрэх холбоосыг имэйл рүү илгээлээ.";
+          $("auth-status-msg").className = "auth-status small success";
+          $("auth-status-msg").textContent = "Нэвтрэх холбоосыг имэйл рүү илгээлээ. Имэйлээ шалгана уу.";
         }
       } catch (err) {
-        $("auth-status-msg").textContent = err.message || "Нэвтрэхэд алдаа гарлаа";
+        $("auth-status-msg").className = "auth-status small error";
+        const message = err.message || "Нэвтрэхэд алдаа гарлаа";
+        $("auth-status-msg").textContent = /invalid login credentials/i.test(message) ? "Имэйл эсвэл нууц үг буруу байна." : /user already registered/i.test(message) ? "Энэ имэйлээр бүртгэл үүссэн байна. Нэвтрэх хэсгийг ашиглана уу." : /password should be at least/i.test(message) ? "Нууц үг дор хаяж 8 тэмдэгт байх ёстой." : message;
       } finally {
         btn.disabled = false;
       }
