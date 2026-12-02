@@ -635,7 +635,7 @@
     });
   }
 
-  function renderCommunity() {
+  async function renderCommunity() {
     const el = $("community-list");
     if (!state.community.length) {
       el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Нийтийн тоглогчийн профайл олдсонгүй. Эхний профайлаа үүсгэж бусадтай хуваалцаарай.</div>`;
@@ -669,32 +669,41 @@
       })
       .join("");
 
-    // Public showcase is loaded only from game_profiles rows explicitly marked is_public=true.
-    for (const p of state.community) {
-      if (p.gameId !== "genshin_impact" || !/^\d{9,10}$/.test(String(p.playerIdentifier || ""))) continue;
+    // Public Showcase is fetched only for public game_profiles returned by the API.
+    // Each card owns its own selection state so multiple players cannot overwrite one another.
+    await Promise.all(state.community.map(async p => {
+      if (p.gameId !== "genshin_impact" || !/^\\d{9,10}$/.test(String(p.playerIdentifier || ""))) return;
       const target = el.querySelector('[data-public-genshin="' + CSS.escape(String(p.id)) + '"]');
-      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") continue;
+      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
       target.dataset.loading = "true";
       try {
-        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(String(p.playerIdentifier)));
-        const info = data.playerInfo || {};
+        const uid = String(p.playerIdentifier);
+        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
         const chars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
-        const rows = [
-          ["Тоглогч", info.nickname || p.displayName],
-          ["Adventure Rank", info.level ?? "—"],
-          ["World Level", info.worldLevel ?? "—"],
-          ["Showcase дүр", chars.length]
-        ];
-        target.innerHTML = '<div class="small" style="margin-top:12px;padding:12px;border:1px solid var(--line-soft);border-radius:10px"><strong>Genshin Impact · Нийтийн Showcase</strong><div class="meta-line" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">' +
-          rows.map(([label,value]) => '<span>' + esc(label) + ': <b>' + esc(value) + '</b></span>').join("") +
-          '</div></div>';
+        if (!chars.length) {
+          target.innerHTML = '<p class="small muted">Энэ UID-д нийтэд нээлттэй Showcase дүр олдсонгүй. Тоглоомын Character Showcase тохиргоогоо шалгана уу.</p>';
+          target.dataset.loaded = "true";
+          return;
+        }
+        const ids = [...new Set(chars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+        let assets = {};
+        if (ids.length) {
+          const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
+          assets = assetData.assets || {};
+        }
+        const showcaseState = {
+          uid,
+          data: { ...data, characterAssets: assets },
+          selected: 0
+        };
+        renderGenshinShowcase(target, showcaseState);
         target.dataset.loaded = "true";
       } catch (error) {
         target.innerHTML = '<p class="small muted">Genshin Showcase одоогоор ачааллах боломжгүй: ' + esc(error.message) + '</p>';
       } finally {
         delete target.dataset.loading;
       }
-    }
+    }));
   }
 
   async function loadLibrary() {
@@ -1196,8 +1205,8 @@
     }
   }
 
-  function renderGenshinShowcase(targetResult = $("genshin-showcase-result")) {
-    const { uid, data, selected } = genshinShowcaseState;
+  function renderGenshinShowcase(targetResult = $("genshin-showcase-result"), showcaseState = genshinShowcaseState) {
+    const { uid, data, selected } = showcaseState;
     const result = targetResult;
     if (!data || !Array.isArray(data.avatarInfoList)) return;
     const avatars = data.avatarInfoList;
@@ -1310,8 +1319,8 @@
       '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Дүрийн зураг болон зарим нэр Enka asset metadata-аас хамаарна.</p></div>';
     result.querySelectorAll("[data-enka-avatar-index]").forEach(button => {
       button.addEventListener("click", () => {
-        genshinShowcaseState.selected = Number(button.dataset.enkaAvatarIndex);
-        renderGenshinShowcase(result);
+        showcaseState.selected = Number(button.dataset.enkaAvatarIndex);
+        renderGenshinShowcase(result, showcaseState);
       });
     });
   }
