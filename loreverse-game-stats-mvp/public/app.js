@@ -1206,6 +1206,12 @@
   }
 
   const genshinTextTranslations = [
+    ["A Teaspoon of Transcendence", "Трансценденцийн цайны халбага"],
+    ["ATK is increased by 28%.\nAdditionally, each time the equipping character hits an opponent with their Charged Attack, they attain \\"Transcendence\\" for a short time: their Stellar-Conduct and Stellar Swirl reaction DMG is increased by 16% for 5s. This effect can stack once every 0.2s, max 3 stacks.", "Довтолгооны хүч 28%-иар нэмэгдэнэ. Нэмж хэлэхэд, зэвсэг эзэмшсэн дүр цэнэглэсэн довтолгоогоор дайсанд онох бүрд богино хугацаанд \\"Трансценденц\\" төлөвт орно. Энэ үед Stellar-Conduct болон Stellar Swirl урвалын гэмтэл 5 секундийн турш 16%-иар нэмэгдэнэ. Уг нөлөө 0.2 секунд тутамд нэг давхарга үүсгэж, дээд тал нь 3 давхаргатай байна."],
+    ["ATK is increased by 28%.", "Довтолгооны хүч 28%-иар нэмэгдэнэ."],
+    ["Additionally, each time the equipping character hits an opponent with their Charged Attack, they attain \\"Transcendence\\" for a short time:", "Нэмж хэлэхэд, зэвсэг эзэмшсэн дүр цэнэглэсэн довтолгоогоор дайсанд онох бүрд богино хугацаанд \\"Трансценденц\\" төлөвт орно:"],
+    ["their Stellar-Conduct and Stellar Swirl reaction DMG is increased by 16% for 5s.", "Энэ үед Stellar-Conduct болон Stellar Swirl урвалын гэмтэл 5 секундийн турш 16%-иар нэмэгдэнэ."],
+    ["This effect can stack once every 0.2s, max 3 stacks.", "Уг нөлөө 0.2 секунд тутамд нэг давхарга үүсгэж, дээд тал нь 3 давхаргатай байна."],
     ["An object of fantasy with countless definitions amidst an endless sea of stories. On the grand scale of the universe or the realm of dreams, there is no real difference between the holy sword of the brave warrior and the princess's teaspoon, or between the ice-cold lockpicking and the key that will unlock the gates of transcendence...", "Эцэс төгсгөлгүй түүхийн далайд тоо томшгүй утга агуулсан уран сэтгэмжийн бүтээл. Орчлон ертөнцийн уудамд ч, зүүд мөрөөдлийн ертөнцөд ч зоригт дайчны ариун сэлэм, гүнжийн цайны халбага хоёрын хооронд; мөн мөсөн мэт хүйтэн цоож тайлах хэрэгсэл, дээдийн дээдэд хүрэх хаалгыг нээх түлхүүр хоёрын хооронд үнэндээ ялгаа үгүй..."],
     ["An object of fantasy with countless definitions amidst an endless sea of stories.", "Төгсгөлгүй олон түүхийн дунд тоо томшгүй утга агуулсан уран сэтгэмжийн нэгэн бүтээл."],
     ["On the grand scale of the universe or the realm of dreams,", "Орчлон ертөнцийн уудамд ч, зүүд мөрөөдлийн ертөнцөд ч,"],
@@ -1596,11 +1602,11 @@
         const entry = data[key];
         if (!entry || typeof entry !== "object") return '<p class="small muted">Энэ сайжруулалтын мэдээлэл эх сурвалжид байхгүй байна.</p>';
         const passiveText = typeof entry.description === "string" ? translateGenshinText(entry.description) : "";
-        const values = Array.isArray(entry.values) ? entry.values : [];
-        const valueRows = values.length
-          ? '<ul class="genshin-detail-list">' + values.map(value => '<li>' + esc(String(value)) + '</li>').join("") + '</ul>'
-          : "";
-        return (passiveText ? '<p class="genshin-detail-description">' + esc(passiveText) + '</p>' : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>') + valueRows;
+        // Refinement values are already embedded in the full passive description;
+        // avoid repeating the same percentages as a detached bullet list.
+        return passiveText
+          ? '<p class="genshin-detail-description">' + esc(passiveText) + '</p>'
+          : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>';
       };
       weaponInfoSection = '<section class="genshin-detail-section"><h4>Идэвхийн сайжруулалт</h4>' +
         '<label class="small" for="genshin-weapon-refinement">Сайжруулалтын түвшин</label>' +
@@ -1696,9 +1702,9 @@
         return;
       }
       const text = typeof entry.description === "string" ? translateGenshinText(entry.description) : "";
-      const values = Array.isArray(entry.values) ? entry.values : [];
-      copy.innerHTML = (text ? '<p class="genshin-detail-description">' + esc(text) + '</p>' : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>') +
-        (values.length ? '<ul class="genshin-detail-list">' + values.map(value => '<li>' + esc(String(value)) + '</li>').join("") + '</ul>' : "");
+      copy.innerHTML = text
+        ? '<p class="genshin-detail-description">' + esc(text) + '</p>'
+        : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>';
     });
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
