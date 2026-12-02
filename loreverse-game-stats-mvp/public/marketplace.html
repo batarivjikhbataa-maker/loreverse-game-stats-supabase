@@ -30,7 +30,7 @@
     <section class="hero">
       <div class="kicker">LOREVERSE GAME MARKETPLACE</div>
       <h1>Тоглоомын аккаунтын зах зээл</h1>
-      <p class="lead">Supabase Auth UUID-ээр баталгаажсан зар оруулалт. Бүх зар админы шалгалтаар орно.</p>
+      <p class="lead">Supabase Auth хэрэглэгчийн ID-аар баталгаажсан зар оруулалт. Бүх зар админы хяналтад орно.</p>
       <button class="btn gold" id="show-form" type="button">+ Аккаунт зарах</button>
     </section>
 
@@ -63,7 +63,7 @@
           <label class="wide">Зарын гарчиг
             <input name="title" id="f-title" minlength="8" maxlength="90" required>
           </label>
-          <label>Түвшин / rank
+          <label>Түвшин / зэрэглэл
             <input name="accountLevel" id="f-level" maxlength="50">
           </label>
           <label>Сервер / бүс
@@ -75,10 +75,10 @@
           <label class="wide">Тайлбар
             <textarea name="description" id="f-desc" minlength="30" maxlength="3000" required></textarea>
           </label>
-          <label>Зургийн HTTPS URL (нэг мөрөнд нэг)
+          <label>Зургийн HTTPS холбоос (мөр бүрд нэг холбоос)
             <textarea name="images" id="f-images"></textarea>
           </label>
-          <label>Эсвэл зураг оруулах (Supabase Storage)
+          <label>Эсвэл зураг байршуулах (Supabase Storage)
             <input id="f-file" type="file" accept="image/png,image/jpeg,image/webp">
             <button class="btn secondary sm" type="button" id="f-file-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
           </label>
