@@ -467,6 +467,42 @@ export function createGenshinRouter() {
         }
       } catch { /* Preserve the normal not-found response if the fallback is down. */ }
     }
+    // Secondary provider fallback for weapon artwork missing from the genshin.dev image tree.
+    if (type === "weapons") {
+      try {
+        const detailsResponse = await fetch("https://genshin-api.deve.sh/weapons/" + encodeURIComponent(slug), {
+          headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game-Stats/1.0" },
+          signal: AbortSignal.timeout(8000)
+        });
+        if (detailsResponse.ok) {
+          const details: unknown = await detailsResponse.json();
+          const imageData = details && typeof details === "object" ? (details as { img?: unknown }).img : null;
+          if (imageData && typeof imageData === "object") {
+            const imageRecord = imageData as Record<string, unknown>;
+            const imageKeys = ["icon", "icon-awaken", "full", "wish"];
+            for (const key of imageKeys) {
+              const imageUrl = imageRecord[key];
+              if (typeof imageUrl !== "string" || !/^https:\/\//i.test(imageUrl)) continue;
+              try {
+                const upstream = await fetch(imageUrl, {
+                  headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
+                  signal: AbortSignal.timeout(8000)
+                });
+                if (!upstream.ok) continue;
+                const upstreamType = (upstream.headers.get("content-type") || "").toLowerCase();
+                if (!upstreamType.startsWith("image/")) continue;
+                const bytes = await upstream.arrayBuffer();
+                if (bytes.byteLength < 8 || bytes.byteLength > 8000000) continue;
+                res.setHeader("Content-Type", upstreamType);
+                res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
+                res.setHeader("X-Content-Type-Options", "nosniff");
+                return res.status(200).send(Buffer.from(bytes));
+              } catch { /* Try the next image variant. */ }
+            }
+          }
+        }
+      } catch { /* Preserve the normal not-found response if the fallback is down. */ }
+    }
     return res.status(404).json({ error: "Энэ дүрийн эх сурвалжид тохирох зураг олдсонгүй" });
   });
 
