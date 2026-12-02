@@ -245,7 +245,7 @@ export function createGenshinRouter() {
   // Same-origin image proxy: avoids mobile browser/CDN cross-origin and hotlink failures.
   router.get("/image/:type/:slug/:imageType", async (req, res) => {
     const { type, slug, imageType } = req.params;
-    const allowedImageTypes = new Set(["card", "portrait", "icon", "icon-big", "icon-side", "gacha-card", "gacha-splash", "flower", "plume", "sands", "goblet", "circlet"]);
+    const allowedImageTypes = new Set(["card", "portrait", "portraitf", "portraitm", "icon", "icon-big", "icon-big-aether", "icon-big-lumine", "icon-side", "icon-side-aether", "icon-side-lumine", "gacha-card", "gacha-splash", "flower", "plume", "sands", "goblet", "circlet"]);
     if (!ALLOWED_TYPES.has(type) || !SLUG_PATTERN.test(slug) || !allowedImageTypes.has(imageType)) {
       return res.status(400).json({ error: "Зургийн хүсэлтийн формат буруу байна" });
     }
