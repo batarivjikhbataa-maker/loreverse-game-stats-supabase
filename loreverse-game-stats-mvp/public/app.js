@@ -268,48 +268,11 @@
             }
             ${g.notes ? `<p class="small muted" style="margin-bottom:0">${esc(g.notes)}</p>` : ""}
           </div>
-          <div class="actions-row">
-            <button class="btn secondary sm" type="button" data-edit-lib="${esc(g.id)}">Засах</button>
-            <button class="btn danger sm" type="button" data-del-lib="${esc(g.id)}">Устгах</button>
-          </div>
+
         </article>`
       )
       .join("");
 
-    el.querySelectorAll("[data-edit-lib]").forEach(btn => {
-      btn.onclick = () => {
-        const item = state.library.find(x => x.id === btn.dataset.editLib);
-        if (!item) return;
-        $("lib-id").value = item.id;
-        $("lib-game-id").value = item.gameId;
-        $("lib-game-title").value = item.gameTitle;
-        $("lib-genre").value = item.genre;
-        $("lib-platform").value = item.platform;
-        $("lib-player-id").value = item.playerIdentifier;
-        $("lib-status").value = item.status;
-        $("lib-notes").value = item.notes;
-        $("library-form-title").textContent = "Тоглоомын мэдээлэл засах";
-        $("library-form-panel").hidden = false;
-        $("library-form-panel").scrollIntoView({ behavior: "smooth" });
-      };
-    });
-
-    el.querySelectorAll("[data-del-lib]").forEach(btn => {
-      btn.onclick = async () => {
-        if (btn.dataset.confirm !== "1") {
-          btn.dataset.confirm = "1";
-          btn.textContent = "Баталгаажуулах?";
-          return;
-        }
-        try {
-          await api("/api/library/" + encodeURIComponent(btn.dataset.delLib), { method: "DELETE" });
-          await loadLibrary();
-          renderDashboard();
-        } catch (err) {
-          showGlobalNotice(err.message, "error");
-        }
-      };
-    });
   }
 
   function renderProfiles() {
