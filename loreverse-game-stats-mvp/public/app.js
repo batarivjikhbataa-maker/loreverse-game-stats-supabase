@@ -372,7 +372,7 @@
     }).join("");
     el.innerHTML = savedIdsHtml + (profileCards || `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Тоглоомын санд хадгалсан ID дээрх хэсэгт харагдана.</div>`);
     // Automatically load saved Genshin UID data inside the profile.
-    savedIds.filter(g => g.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(g.playerIdentifier || ""))).forEach(async g => {
+    savedIds.filter(g => g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || ""))).forEach(async g => {
       const uid = String(g.playerIdentifier).trim();
       const target = $("profile-genshin-" + uid);
       if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
@@ -382,7 +382,7 @@
         const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
         if (!avatars.length) { target.innerHTML = "<p class=\"small muted\">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>"; return; }
         try {
-          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
           const assets = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
           data.characterAssets = assets.assets || {};
         } catch { data.characterAssets = {}; }
@@ -1149,7 +1149,7 @@
       const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
       if (avatars.length) {
         try {
-          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
           const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
           data.characterAssets = assetData.assets || {};
         } catch { data.characterAssets = {}; }
