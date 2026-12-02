@@ -242,6 +242,36 @@ export function createGenshinRouter() {
     });
   });
 
+  // Same-origin image proxy: avoids mobile browser/CDN cross-origin and hotlink failures.
+  router.get("/image/:type/:slug/:imageType", async (req, res) => {
+    const { type, slug, imageType } = req.params;
+    const allowedImageTypes = new Set(["card", "portrait", "icon", "icon-big", "gacha-splash", "flower", "plume", "sands", "goblet", "circlet"]);
+    if (!ALLOWED_TYPES.has(type) || !SLUG_PATTERN.test(slug) || !allowedImageTypes.has(imageType)) {
+      return res.status(400).json({ error: "Зургийн хүсэлтийн формат буруу байна" });
+    }
+    try {
+      const upstream = await fetch(new URL(`/${type}/${slug}/${imageType}`, UPSTREAM), {
+        headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
+        signal: AbortSignal.timeout(15_000)
+      });
+      if (!upstream.ok) return res.status(upstream.status === 404 ? 404 : 502).json({ error: "Зураг эх сурвалжаас олдсонгүй" });
+      const contentType = upstream.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("image/")) {
+        return res.status(502).json({ error: "Эх сурвалж зураг буцаасангүй" });
+      }
+      const bytes = await upstream.arrayBuffer();
+      if (bytes.byteLength === 0 || bytes.byteLength > 8_000_000) {
+        return res.status(502).json({ error: "Зургийн хэмжээ зөвшөөрөгдөхгүй байна" });
+      }
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.status(200).send(Buffer.from(bytes));
+    } catch {
+      return res.status(502).json({ error: "Зургийн эх сурвалж түр боломжгүй байна" });
+    }
+  });
+
   router.get("/catalog/:type", async (req, res) => {
     const type = req.params.type;
     if (!ALLOWED_TYPES.has(type)) {
