@@ -338,7 +338,7 @@
                 <div><strong>${esc(g.gameTitle)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span></div></div>
                 <span class="small muted">${esc(g.platform || "")}</span>
               </div>
-              ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"><p class="small muted">Genshin UID мэдээлэл автоматаар ачаална…</p></div><div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"></div>` : ""}
+              ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"><p class="small muted">Genshin UID мэдээлэл автоматаар ачаална…</p></div>` : ""}
             </div>`).join("")}
         </div>
       </article>` : "";
