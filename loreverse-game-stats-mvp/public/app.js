@@ -224,39 +224,39 @@
       el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Нэг хэрэглэгч олон тоглоомын профайл үүсгэж болно.</div>`;
       return;
     }
-    el.innerHTML = state.profiles
-      .map(p => {
-        const avatar = safeHttps(p.avatarUrl);
-        return `
+    const groups = new Map();
+    state.profiles.forEach(p => {
+      const key = [p.displayName.trim().toLocaleLowerCase(), p.avatarUrl || "", p.bio || "", String(p.isPublic)].join("|");
+      if (!groups.has(key)) groups.set(key, { anchor: p, games: [] });
+      groups.get(key).games.push(p);
+    });
+    el.innerHTML = Array.from(groups.values()).map(group => {
+      const p = group.anchor;
+      const avatar = safeHttps(p.avatarUrl);
+      return `
         <article class="item-card">
           <div>
             <div class="avatar-row">
-              ${
-                avatar
-                  ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(p.displayName)}" referrerpolicy="no-referrer">`
-                  : `<div class="avatar-fallback">${esc((p.displayName || "L").slice(0, 1).toUpperCase())}</div>`
-              }
-              <div>
-                <h3 style="margin:0">${esc(p.displayName)}</h3>
-                <div class="meta-line">
-                  <span>${esc(p.gameName)}</span>
-                  ${p.levelRank ? `<span>·</span><span>${esc(p.levelRank)}</span>` : ""}
+              ${avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(p.displayName)}" referrerpolicy="no-referrer">` : `<div class="avatar-fallback">${esc((p.displayName || "L").slice(0, 1).toUpperCase())}</div>`}
+              <div><h3 style="margin:0">${esc(p.displayName)}</h3><div class="meta-line">${group.games.length} тоглоомын профайл</div></div>
+            </div>
+            ${p.bio ? `<p class="small muted" style="margin:10px 0 0">${esc(p.bio)}</p>` : ""}
+            <div style="display:grid;gap:10px;margin-top:14px">
+              ${group.games.map(g => `<div style="padding:10px;border:1px solid var(--line-soft);border-radius:10px">
+                <div class="avatar-row" style="justify-content:space-between;align-items:flex-start">
+                  <div><strong>${esc(g.gameName)}</strong><div class="small muted">ID: <span class="mono">${esc(g.playerIdentifier)}</span>${g.levelRank ? ` · ${esc(g.levelRank)}` : ""}</div></div>
+                  <span class="small muted">${g.isPublic ? "Нийтийн" : "Хувийн"}</span>
                 </div>
-              </div>
+                <div class="actions-row" style="margin-top:8px">
+                  <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
+                  <button class="btn danger sm" type="button" data-del-prof="${esc(g.id)}">Устгах</button>
+                </div>
+              </div>`).join("")}
             </div>
-            <div class="small muted" style="margin-top:10px">
-              ID: <span class="mono">${esc(p.playerIdentifier)}</span> · ${p.isPublic ? "Нийтийн" : "Хувийн"}
-            </div>
-            ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
           </div>
-          <div class="actions-row">
-            <button class="btn secondary sm" type="button" data-edit-prof="${esc(p.id)}">Засах</button>
-            <button class="btn danger sm" type="button" data-del-prof="${esc(p.id)}">Устгах</button>
-          </div>
+          <div class="actions-row"><button class="btn sm" type="button" data-add-game="${esc(p.id)}">+ Тоглоом нэмэх</button></div>
         </article>`;
-      })
-      .join("");
-
+    }).join("");
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
       btn.onclick = () => {
         const p = state.profiles.find(x => x.id === btn.dataset.editProf);
@@ -813,58 +813,61 @@
       $("prof-id").value = "";
       $("prof-avatar-clear").hidden = true;
       $("profile-form-msg").textContent = "";
-      $("profile-form-title").textContent = "Шинэ тоглоомын профайл";
+      $("profile-form-title").textContent = "Шинэ LOREVERSE профайл";
       $("profile-form-panel").hidden = !$("profile-form-panel").hidden;
     };
-    $("cancel-profile-form").onclick = () => {
-      $("profile-form-panel").hidden = true;
-    };
-    $("prof-avatar-file").onchange = () => {
-      $("prof-avatar-clear").hidden = !$("prof-avatar-file").files?.length;
-    };
-    $("prof-avatar-clear").onclick = () => {
-      $("prof-avatar-file").value = "";
-      $("prof-avatar-clear").hidden = true;
-      $("profile-form-msg").textContent = "";
-    };
+    $("cancel-profile-form").onclick = () => { $("profile-form-panel").hidden = true; };
+    $("prof-avatar-file").onchange = () => { $("prof-avatar-clear").hidden = !$("prof-avatar-file").files?.length; };
+    $("prof-avatar-clear").onclick = () => { $("prof-avatar-file").value = ""; $("prof-avatar-clear").hidden = true; $("profile-form-msg").textContent = ""; };
     $("prof-game-select").onchange = () => {
       const g = state.catalog.find(x => x.id === $("prof-game-select").value);
       if (g) $("prof-game-name").value = g.name;
     };
+    $("profiles-list").addEventListener("click", e => {
+      const btn = e.target.closest("[data-add-game]");
+      if (!btn) return;
+      const p = state.profiles.find(x => x.id === btn.dataset.addGame);
+      if (!p) return;
+      $("profile-form").reset();
+      $("prof-id").value = "";
+      $("prof-display-name").value = p.displayName;
+      $("prof-avatar-url").value = p.avatarUrl || "";
+      $("prof-is-public").value = p.isPublic ? "true" : "false";
+      $("prof-bio").value = p.bio || "";
+      $("prof-game-select").value = "custom";
+      $("prof-game-name").value = "";
+      $("prof-player-id").value = "";
+      $("prof-level-rank").value = "";
+      $("prof-avatar-clear").hidden = true;
+      $("profile-form-title").textContent = "Профайлд тоглоом нэмэх";
+      $("profile-form-msg").textContent = "Энэ тоглоом өмнөх LOREVERSE профайлтай ижил нэр, зураг, танилцуулгатай хадгалагдана.";
+      $("profile-form-panel").hidden = false;
+      $("profile-form-panel").scrollIntoView({ behavior: "smooth" });
+    });
     $("profile-form").onsubmit = async e => {
       e.preventDefault();
       $("profile-form-msg").textContent = "Хадгалж байна…";
       try {
         let avatarUrl = $("prof-avatar-url").value.trim();
         const file = $("prof-avatar-file").files?.[0];
-        if (file) {
-          avatarUrl = await uploadToStorage(file, "avatars");
-        }
+        if (file) avatarUrl = await uploadToStorage(file, "avatars");
         const id = $("prof-id").value;
         const payload = {
           displayName: $("prof-display-name").value.trim(),
           gameId: $("prof-game-select").value === "custom" ? "custom" : $("prof-game-select").value,
           gameName: $("prof-game-name").value.trim(),
           playerIdentifier: $("prof-player-id").value.trim(),
-          levelRank: $("prof-level-rank").value.trim(),
-          avatarUrl,
-          isPublic: $("prof-is-public").value === "true",
-          bio: $("prof-bio").value.trim()
+          levelRank: $("prof-level-rank").value.trim(), avatarUrl,
+          isPublic: $("prof-is-public").value === "true", bio: $("prof-bio").value.trim()
         };
-        if (id) {
-          await api("/api/profiles/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
-        } else {
-          await api("/api/profiles", { method: "POST", body: JSON.stringify(payload) });
-        }
+        if (id) await api("/api/profiles/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(payload) });
+        else await api("/api/profiles", { method: "POST", body: JSON.stringify(payload) });
         $("profile-form-panel").hidden = true;
         $("profile-form-msg").textContent = "";
         await Promise.all([loadProfiles(), loadCommunity()]);
         renderDashboard();
-      } catch (err) {
-        $("profile-form-msg").textContent = err.message;
-      }
+      } catch (err) { $("profile-form-msg").textContent = err.message; }
     };
-
     // Game Stats
     $("stat-game-select").onchange = () => {
       const g = state.catalog.find(x => x.id === $("stat-game-select").value);
