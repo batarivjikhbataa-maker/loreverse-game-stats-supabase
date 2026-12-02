@@ -1496,3 +1496,33 @@ th.num {
  .enka-premium .enka-selected-panel .enka-character-art{height:230px}
  .enka-premium .enka-selected-heading h2{font-size:22px}
 }
+
+
+/* Enlarge selected character artwork inside the showcase stage */
+.enka-premium .enka-selected-panel .enka-character-art{
+  height:340px;
+  min-height:340px;
+  align-items:flex-end;
+  overflow:hidden;
+}
+.enka-premium .enka-selected-panel .enka-character-art .enka-character-image{
+  height:132%;
+  width:auto;
+  max-width:120%;
+  max-height:none;
+  object-fit:contain;
+  object-position:center bottom;
+  transform:scale(1.12);
+  transform-origin:center bottom;
+}
+@media(max-width:560px){
+  .enka-premium .enka-selected-panel .enka-character-art{
+    height:290px;
+    min-height:290px;
+  }
+  .enka-premium .enka-selected-panel .enka-character-art .enka-character-image{
+    height:138%;
+    max-width:125%;
+    transform:scale(1.12);
+  }
+}
