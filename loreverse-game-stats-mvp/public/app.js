@@ -1097,6 +1097,52 @@
     }
   }
 
+  async function loadGenshinShowcase(uid) {
+    const status = $("genshin-showcase-status");
+    const result = $("genshin-showcase-result");
+    const button = $("genshin-uid-submit");
+    status.textContent = "Enka.Network-ээс Showcase татаж байна…";
+    result.innerHTML = "";
+    button.disabled = true;
+    try {
+      const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
+      const player = data.playerInfo || {};
+      const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+      if (!avatars.length) {
+        status.textContent = "Showcase хоосон эсвэл дүрийн дэлгэрэнгүй харах тохиргоо идэвхгүй байна.";
+        return;
+      }
+      const labels = {"1":"Суурь HP","2":"Нийт HP","4":"Суурь ATK","5":"Нийт ATK","7":"Суурь DEF","8":"Нийт DEF","20":"CRIT Rate","22":"CRIT DMG","23":"Energy Recharge","26":"Healing Bonus","27":"Incoming Healing","28":"Elemental Mastery","30":"Physical DMG","40":"Pyro DMG","41":"Electro DMG","42":"Hydro DMG","43":"Dendro DMG","44":"Anemo DMG","45":"Geo DMG","46":"Cryo DMG"};
+      const fmt = value => Number.isFinite(Number(value)) ? (Math.abs(Number(value)) < 2 && Number(value) !== 0 ? (Number(value)*100).toFixed(1)+"%" : Number(value).toLocaleString("en-US",{maximumFractionDigits:1})) : esc(value ?? "—");
+      const cards = avatars.map(avatar => {
+        const prop = Array.isArray(avatar.propMap) ? avatar.propMap.find(x => String(x.type) === "4001") : null;
+        const level = prop?.val ?? "—";
+        const stats = avatar.fightPropMap || {};
+        const shown = Object.entries(labels).filter(([id]) => stats[id] !== undefined).map(([id,label]) =>
+          '<div><span>'+label+'</span><strong>'+fmt(stats[id])+'</strong></div>').join("");
+        const equips = Array.isArray(avatar.equipList) ? avatar.equipList : [];
+        const weapon = equips.find(item => item.weapon);
+        const artifacts = equips.filter(item => item.reliquary);
+        const equipCard = item => {
+          const flat = item.flat || {};
+          const icon = typeof flat.icon === "string" ? '<img src="https://enka.network/ui/'+esc(flat.icon)+'.png" alt="" loading="lazy">' : "";
+          const name = flat.nameTextHashMap ? "Тоноглол" : "Item #"+esc(item.itemId);
+          const detail = item.weapon ? 'Lv. '+esc(item.weapon.level)+' · R'+(Number(Object.values(item.weapon.affixMap || {})[0] || 0)+1) :
+            'Lv. '+esc(item.reliquary?.level ?? "—")+' · '+esc(flat.equipType || "Artifact");
+          return '<div class="genshin-showcase-equipment">'+icon+'<span><strong>'+name+'</strong><small>'+detail+'</small></span></div>';
+        };
+        const skills = Object.values(avatar.skillLevelMap || {}).map(v => Number(v)).filter(Number.isFinite);
+        return '<article class="genshin-showcase-character"><header><strong>Дүрийн ID '+esc(avatar.avatarId)+'</strong><span>Lv. '+esc(level)+'</span></header><div class="genshin-showcase-stats">'+shown+'</div><p class="small muted">Авьяас: '+(skills.length ? skills.join(" / ") : "—")+' · Constellation: '+(avatar.talentIdList?.length || 0)+'</p><h5>Зэвсэг</h5>'+(weapon ? equipCard(weapon) : '<p class="small muted">Зэвсгийн мэдээлэл алга</p>')+'<h5>Artifact · '+artifacts.length+'/5</h5><div class="genshin-showcase-equipment-grid">'+artifacts.map(equipCard).join("")+'</div></article>';
+      }).join("");
+      result.innerHTML = '<section class="genshin-showcase-player"><div><strong>'+esc(player.nickname || "Genshin тоглогч")+'</strong><span>UID '+esc(uid)+' · World Level '+esc(player.worldLevel ?? "—")+' · Achievements '+esc(player.finishAchievementNum ?? "—")+'</span></div><strong>'+avatars.length+' дүр</strong></section><div class="genshin-showcase-grid">'+cards+'</div><p class="small muted">Эх сурвалж: Enka.Network Showcase API. Зөвхөн тоглоомын Showcase-д дэлгэрэнгүй нь нээлттэй дүрүүд татагдана.</p>';
+      status.textContent = "Амжилттай татлаа. Enka.Network-ийн TTL хугацаанд түр cache хийнэ.";
+    } catch (error) {
+      status.textContent = "Мэдээлэл татсангүй: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function bindEvents() {
     // Keep the primary login controls responsive even if a later page widget
     // fails while the remaining event handlers are being initialized.
@@ -1124,6 +1170,15 @@
         loadGenshinCatalog();
       };
     });
+    $("genshin-uid-form").onsubmit = event => {
+      event.preventDefault();
+      const uid = $("genshin-uid").value.trim();
+      if (!/^\d{9,10}$/.test(uid)) {
+        $("genshin-showcase-status").textContent = "9–10 оронтой зөв UID оруулна уу.";
+        return;
+      }
+      loadGenshinShowcase(uid);
+    };
     $("genshin-refresh").onclick = () => loadGenshinCatalog();
     $("genshin-search").oninput = renderGenshinCatalog;
     $("genshin-catalog").addEventListener("click", event => {
