@@ -712,7 +712,36 @@
     }, true);
   </script>
   <script src="/storage-helper.js" defer></script>
-  <script src="/app.js?v=authfix3" defer></script>
+  <script>
+    // Fail-safe auth dialog controls: remain functional even if app.js initialization fails.
+    document.addEventListener("click", function(event) {
+      const open = event.target.closest("#auth-open-btn, #hero-login-btn");
+      if (open) {
+        const modal = document.getElementById("auth-modal");
+        if (modal) {
+          modal.hidden = false;
+          modal.setAttribute("data-failsafe-open", "true");
+          document.getElementById("auth-status-msg")?.replaceChildren();
+          document.getElementById("auth-email")?.focus({preventScroll:true});
+        }
+      }
+      if (event.target.closest("#auth-close-btn")) {
+        const modal = document.getElementById("auth-modal");
+        if (modal) modal.hidden = true;
+      }
+      const mode = event.target.closest("[data-auth-mode]");
+      if (mode) {
+        const signup = mode.dataset.authMode === "signup";
+        const wrap = document.getElementById("auth-password-wrap");
+        const password = document.getElementById("auth-password");
+        const submit = document.getElementById("auth-submit-btn");
+        if (wrap) wrap.hidden = false;
+        if (password) { password.required = true; password.autocomplete = signup ? "new-password" : "current-password"; }
+        if (submit) submit.textContent = signup ? "Бүртгэл үүсгэх" : "Нэвтрэх";
+      }
+    }, true);
+  </script>
+  <script src="/app.js?v=authfix4" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
