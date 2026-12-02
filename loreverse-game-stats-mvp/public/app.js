@@ -113,7 +113,7 @@
       const owned = state.library.some(x => x.gameId === g.id);
       const apiLabel = g.hasOfficialApi ? "Steam API боломжтой" : "Гараар мэдээлэл оруулна";
       return `<article class="game-catalog-card">
-        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} cover" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(marks[g.id] || g.name.slice(0,3).toUpperCase())}</span></div>
+        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} cover" loading="lazy" onerror="this.remove()">` : ""}</div>
         <div class="game-catalog-info">
           <h4>${esc(g.name)}</h4>
           <div class="meta-line"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
