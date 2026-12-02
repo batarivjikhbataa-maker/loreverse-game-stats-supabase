@@ -342,10 +342,11 @@
             <div style="display:grid;gap:10px;margin-top:14px">
               ${group.games.map(g => `<div style="padding:10px;border:1px solid var(--line-soft);border-radius:10px">
                 <div class="avatar-row" style="justify-content:space-between;align-items:flex-start">
-                  <div><strong>${esc(g.gameName)}</strong><div class="small muted">ID: <span class="mono">${esc(g.playerIdentifier)}</span>${g.levelRank ? ` · ${esc(g.levelRank)}` : ""}</div></div>
+                  <div><strong>${esc(g.gameName)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span>${g.levelRank ? ` · ${esc(g.levelRank)}` : ""}</div></div>
                   <span class="small muted">${g.isPublic ? "Нийтийн" : "Хувийн"}</span>
                 </div>
                 <div class="actions-row" style="margin-top:8px">
+                  ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<button class="btn sm" type="button" data-genshin-profile-uid="${esc(g.playerIdentifier)}">Showcase харах</button>` : ""}
                   <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
                   <button class="btn danger sm" type="button" data-del-prof="${esc(g.id)}">Устгах</button>
                 </div>
@@ -355,6 +356,14 @@
           <div class="actions-row"><button class="btn sm" type="button" data-add-game="${esc(p.id)}">+ Тоглоом нэмэх</button></div>
         </article>`;
     }).join("");
+    el.querySelectorAll("[data-genshin-profile-uid]").forEach(btn => {
+      btn.onclick = () => {
+        switchSection("genshin");
+        $("genshin-uid").value = btn.dataset.genshinProfileUid;
+        $("genshin-uid-form").requestSubmit();
+        $("genshin-uid-form").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
       btn.onclick = () => {
         const p = state.profiles.find(x => x.id === btn.dataset.editProf);
@@ -1353,6 +1362,10 @@
     $("prof-game-select").onchange = () => {
       const g = state.catalog.find(x => x.id === $("prof-game-select").value);
       if (g) $("prof-game-name").value = g.name;
+      const isGenshin = $("prof-game-select").value === "genshin_impact";
+      $("prof-player-id-label").firstChild.textContent = isGenshin ? "Genshin UID" : "Тоглогчийн ID / Genshin UID";
+      $("prof-player-id").placeholder = isGenshin ? "9–10 оронтой Genshin UID" : "Тоглоомын хэрэглэгчийн ID";
+      $("prof-player-id").inputMode = isGenshin ? "numeric" : "text";
     };
     $("profiles-list").addEventListener("click", e => {
       const btn = e.target.closest("[data-add-game]");
