@@ -218,16 +218,28 @@ export function createGenshinRouter() {
     }
     try {
       const data = await fetchJson(`/${type}`);
-      if (!Array.isArray(data) || data.length > 5000 || !data.every(item => typeof item === "string" && SLUG_PATTERN.test(item))) {
+      if (!Array.isArray(data) || data.length > 5000 || !data.every(item => typeof item === "string" && item.trim().length > 0)) {
         return res.status(502).json({ error: "Эх сурвалжийн каталогийн бүтэц буруу байна" });
+      }
+      // genshin-db returns display names (for example, "Arataki Itto"),
+      // while LOREVERSE catalog routes use URL-safe slugs.
+      const items = [...new Set(data.map(item =>
+        item.trim().toLowerCase()
+          .normalize("NFKD")
+          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+      ).filter(item => SLUG_PATTERN.test(item)))].sort();
+      if (items.length === 0) {
+        return res.status(502).json({ error: "Эх сурвалжаас ашиглах боломжтой каталогийн нэр олдсонгүй" });
       }
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
       res.json({
         gameId: "genshin-impact",
         type,
         source: { name: "genshindev/api + genshin-db fallback", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
-        count: data.length,
-        items: data
+        count: items.length,
+        items
       });
     } catch (error) {
       const status = Number((error as { status?: number }).status) || 502;
