@@ -1428,10 +1428,15 @@
       '<div><span>' + esc(propNames[s.appendPropId] || s.appendPropId || "Stat") + '</span><b>' +
       (Number(s.statValue) >= 1 ? Number(s.statValue).toFixed(0) : (Number(s.statValue)*100).toFixed(1)+"%") + '</b></div>'
     ).join("");
+    const weaponStats = weapon?.flat?.weaponStats || [];
+    const weaponSecondary = weaponStats[1];
+    const weaponSecondaryName = weaponSecondary?.appendPropId || weaponSecondary?.statType || "";
     const weaponHtml = weapon ? '<article class="enka-weapon">' + image(equipIcon(weapon),"enka-equip-icon", "Зэвсэг") +
       '<div><b>' + esc(itemName(weapon)) + '</b><span>Lv. ' + esc(weapon.weapon?.level ?? "—") +
       ' · Refinement ' + (Number(Object.values(weapon.weapon?.affixMap || {})[0] || 0)+1) +
-      '</span><small>Base ATK: ' + esc(weapon.flat?.weaponStats?.[0]?.statValue ?? "—") + '</small></div></article>'
+      '</span><small>Base ATK: ' + esc(weaponStats[0]?.statValue ?? "—") +
+      (weaponSecondary ? ' · ' + esc(propNames[weaponSecondaryName] || weaponSecondaryName) + ': ' + esc(weaponSecondary.statValue) : '') +
+      '</small></div></article>'
       : '<p class="muted small">Зэвсгийн мэдээлэл ирээгүй.</p>';
     const artifactSlots = {
       EQUIP_BRACER: "Flower of Life",
@@ -1478,9 +1483,10 @@
       roster.map((item, index) => {
         const asset = data.characterAssets?.[String(item.avatarId)] || {};
         const name = asset.iconName ? asset.iconName.replace(/^UI_AvatarIcon_/, "").replace(/([a-z])([A-Z])/g, "$1 $2") : "Дүр " + (index + 1);
-        return '<div class="enka-roster-item">' + image(asset.sideIconName || asset.iconName, "enka-roster-icon", name) +
+        return '<button type="button" class="enka-roster-item ' + (index===selected?"active":"") + '" data-enka-avatar-index="' + index + '">' +
+          image(asset.sideIconName || asset.iconName, "enka-roster-icon", name) +
           '<span><b>' + esc(name) + '</b><small>Lv. ' + esc(item.level ?? "—") +
-          (item.costumeId ? ' · Costume ' + esc(item.costumeId) : '') + '</small></span></div>';
+          (item.costumeId ? ' · Costume ' + esc(item.costumeId) : '') + '</small></span></button>';
       }).join("") + '</div></section>' : "";
     const playerRows = [
       ["Тоглогчийн нэр", player.nickname], ["UID", uid], ["Signature", player.signature],
@@ -1502,13 +1508,12 @@
       '<div class="enka-profile-metrics"><div><b>' + esc(player.level ?? "—") + '</b><span>Adventure Rank</span></div>' +
       '<div><b>' + esc(player.worldLevel ?? "—") + '</b><span>World Level</span></div>' +
       '<div><b>' + esc(player.finishAchievementNum ?? "—") + '</b><span>Achievements</span></div></div></header>' +
-      playerHtml + rosterHtml + namecardHtml +
+      rosterHtml + namecardHtml +
       '<section class="enka-selected-panel"><div class="enka-selected-heading"><div><span class="enka-kicker">SELECTED CHARACTER</span>' +
       '<h2>' + esc(avatarName) + '</h2><span>' + esc(element) + ' · Lv. ' + esc(level) + '</span></div>' +
       '<div class="enka-character-meta"><b>C' + talents + '</b><span>Friendship ' + esc(avatar.fetterInfo?.expLevel ?? "—") + '</span></div></div>' +
       '<div class="enka-character-art">' + heroImage + '</div>' +
       '<div class="enka-character-footer"><span>Авьяас: ' + esc(skills.join(" / ") || "—") + '</span><span>ID ' + esc(avatar.avatarId) + '</span></div></section>' +
-      '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
       '<section class="enka-section enka-premium-stats"><h3>Combat Attributes</h3><div class="enka-stats-grid">' + statsHtml +
       '</div></section><section class="enka-section"><h3>Weapon</h3>' + weaponHtml +
       '</section><section class="enka-section"><h3>Artifacts <small>' + artifacts.length + '/5</small></h3>' +
