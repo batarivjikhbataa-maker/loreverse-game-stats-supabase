@@ -326,8 +326,7 @@
                 <div class="actions-row" style="margin-top:8px">
                   ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `` : ""}
                   <button class="btn secondary sm" type="button" data-toggle-prof="${esc(g.id)}" data-next-public="${g.isPublic ? "false" : "true"}">${g.isPublic ? "Нууц болгох" : "Нээлттэй болгох"}</button>
-                  <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
-                  <button class="btn danger sm" type="button" data-del-prof="${esc(g.id)}">Устгах</button>
+
                 </div>
               </div>`).join("")}
             </div>
