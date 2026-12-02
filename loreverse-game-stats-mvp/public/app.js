@@ -819,7 +819,13 @@
     association:"Харьяалал",associationType:"Харьяаллын төрөл",bodyType:"Биеийн төрөл",gender:"Хүйс",
     qualityType:"Ховор чанар",elementType:"Элемент",elementText:"Элементийн нэр",weaponText:"Зэвсэг",
     cv:"Дуу оруулагчид",costs:"Өсөлтийн материал",ascension:"Өсөлт",passive:"Идэвхгүй чадвар",
-    effect:"Үр нөлөө",setBonus:"Багцын бонус",location:"Байршил",source:"Эх сурвалж"
+    effect:"Үр нөлөө",setBonus:"Багцын бонус",location:"Байршил",source:"Эх сурвалж",
+    monsterType:"Мангасын төрөл",enemyType:"Дайсны төрөл",categoryType:"Ангиллын код",
+    categoryText:"Ангилал",specialNames:"Тусгай нэршил",investigation:"Судалгааны мэдээлэл",
+    rewardPreview:"Унах боломжтой шагнал",reward:"Шагнал",drops:"Унах зүйлс",
+    nameCard:"Нэрийн карт",type:"Төрөл",subType:"Дэд төрөл",descriptionText:"Тайлбар",
+    hp:"Эрүүл мэнд",attack:"Довтолгоо",defense:"Хамгаалалт",resistance:"Эсэргүүцэл",
+    count:"Тоо хэмжээ",id:"Дугаар"
   };
   const genshinValueLabels = {
     MALE:"Эрэгтэй",FEMALE:"Эмэгтэй",BOY:"Хүү",GIRL:"Охин",LADY:"Эмэгтэй",MALE_ADULT:"Насанд хүрсэн эрэгтэй",
@@ -828,7 +834,12 @@
     ELEMENT_NONE:"Элементгүй",ELEMENT_FIRE:"Пиро",ELEMENT_WATER:"Гидро",ELEMENT_ICE:"Крио",
     ELEMENT_ELEC:"Электро",ELEMENT_WIND:"Анемо",ELEMENT_ROCK:"Гео",ELEMENT_GRASS:"Дендро",
     QUALITY_ORANGE:"5 од",QUALITY_PURPLE:"4 од",FIGHT_PROP_ATTACK_PERCENT:"Довтолгоо (%)",
-    ASSOC_MAINACTOR:"Гол дүр",ASSOC_MONDSTADT:"Мондштадт",ASSOC_LIYUE:"Ли Юэ",ASSOC_INAZUMA:"Иназүма"
+    ASSOC_MAINACTOR:"Гол дүр",ASSOC_MONDSTADT:"Мондштадт",ASSOC_LIYUE:"Ли Юэ",ASSOC_INAZUMA:"Иназүма",
+    MONSTER_ORDINARY:"Энгийн мангас",MONSTER_BOSS:"Босс мангас",COMMON:"Энгийн",
+    ELITE:"Элит",BOSS:"Босс",EASY:"Хялбар",NORMAL:"Дунд",HARD:"Хэцүү",
+    CODEX_SUBTYPE_HUMAN:"Хүн төрөлхтөн",OTHER_HUMAN_FACTIONS:"Бусад хүний бүлэглэл",
+    MONSTER_TYPE:"Мангасын төрөл",ENEMY:"Дайсан",HUMAN:"Хүн",NONE:"Байхгүй",
+    ANEMO:"Анемо",GEO:"Гео",ELECTRO:"Электро",DENDRO:"Дендро",HYDRO:"Гидро",PYRO:"Пиро",CRYO:"Крио"
   };
   const genshinLabel = key => genshinFieldLabels[key] || key.replace(/([A-Z])/g," $1").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
   const genshinPretty = value => {
