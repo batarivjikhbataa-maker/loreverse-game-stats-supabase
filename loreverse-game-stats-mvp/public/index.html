@@ -288,10 +288,11 @@
             <label class="wide">Өөрийн тухай
               <textarea id="account-bio" maxlength="400" rows="3" placeholder="Тоглодог тоглоом, сонирхол, зорилго…"></textarea>
             </label>
-            <label class="wide">Дуртай тоглоомууд (3 хүртэл)
-              <select id="account-favorite-games" multiple size="5" aria-describedby="account-games-help"></select>
-              <small id="account-games-help" class="muted">Ctrl (компьютер) эсвэл сонголтуудыг дарж 3 хүртэл тоглоом сонгоно.</small>
-            </label>
+            <div class="wide account-favorites-field">
+              <div class="account-field-label">Дуртай тоглоомууд <span>(3 хүртэл)</span></div>
+              <div id="account-favorite-games" class="account-favorite-games" role="group" aria-describedby="account-games-help"></div>
+              <small id="account-games-help" class="muted">Дуртай 3 хүртэл тоглоомоо дарж сонгоно.</small>
+            </div>
             <fieldset class="wide account-platforms">
               <legend>Тоглодог платформ</legend>
               <label><input type="checkbox" name="account-platform" value="pc"> PC</label>
