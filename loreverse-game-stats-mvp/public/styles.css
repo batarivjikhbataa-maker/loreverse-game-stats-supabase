@@ -1387,3 +1387,8 @@ th.num {
   .account-favorite-games { grid-template-columns: 1fr; }
   .account-profile-panel { padding: 13px 11px; }
 }
+
+
+.account-profile-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.account-profile-form[hidden],#account-profile-edit[hidden]{display:none!important}
+@media(max-width:600px){.account-profile-heading-actions{width:100%;justify-content:space-between}.account-profile-heading-actions #account-profile-edit{min-height:40px}}
