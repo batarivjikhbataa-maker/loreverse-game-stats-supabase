@@ -1496,24 +1496,25 @@
     const namecardHtml = namecards.length ? '<section class="enka-section"><h3>Профайл Namecard ID</h3><div class="actions-row">' +
       namecards.map(id => '<span class="pill">' + esc(id) + '</span>').join("") + '</div></section>' : "";
     const rawPayload = esc(JSON.stringify(data, null, 2));
-    result.innerHTML = '<div class="enka-shell"><div class="enka-topline"><div><b>' +
-      esc(player.nickname || "Genshin тоглогч") + '</b><span>UID ' + esc(uid) + ' · AR ' +
-      esc(player.level ?? "—") + ' · World Level ' + esc(player.worldLevel ?? "—") +
-      '</span></div><span>' + esc(player.finishAchievementNum ?? "—") + ' achievements</span></div>' +
+    result.innerHTML = '<div class="enka-shell enka-premium">' +
+      '<header class="enka-profile-header"><div class="enka-profile-identity"><span class="enka-kicker">GENSHIN IMPACT · ASIA</span><b>' +
+      esc(player.nickname || "Genshin тоглогч") + '</b><span>UID ' + esc(uid) + '</span></div>' +
+      '<div class="enka-profile-metrics"><div><b>' + esc(player.level ?? "—") + '</b><span>Adventure Rank</span></div>' +
+      '<div><b>' + esc(player.worldLevel ?? "—") + '</b><span>World Level</span></div>' +
+      '<div><b>' + esc(player.finishAchievementNum ?? "—") + '</b><span>Achievements</span></div></div></header>' +
       playerHtml + rosterHtml + namecardHtml +
+      '<section class="enka-selected-panel"><div class="enka-selected-heading"><div><span class="enka-kicker">SELECTED CHARACTER</span>' +
+      '<h2>' + esc(avatarName) + '</h2><span>' + esc(element) + ' · Lv. ' + esc(level) + '</span></div>' +
+      '<div class="enka-character-meta"><b>C' + talents + '</b><span>Friendship ' + esc(avatar.fetterInfo?.expLevel ?? "—") + '</span></div></div>' +
+      '<div class="enka-character-art">' + heroImage + '</div>' +
+      '<div class="enka-character-footer"><span>Авьяас: ' + esc(skills.join(" / ") || "—") + '</span><span>ID ' + esc(avatar.avatarId) + '</span></div></section>' +
       '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
-      '<section class="enka-character-hero"><div class="enka-character-art">' +
-      heroImage +
-      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
-      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + '</b><small>Авьяасын түвшин: ' +
-      esc(skills.join(" / ") || "—") + ' · Нээгдсэн constellation: ' + talents + ' · Friendship: ' +
-      esc(avatar.fetterInfo?.expLevel ?? "—") + '</small></div></section>' +
-      '<section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + statsHtml +
-      '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml +
+      '<section class="enka-section enka-premium-stats"><h3>Combat Attributes</h3><div class="enka-stats-grid">' + statsHtml +
+      '</div></section><section class="enka-section"><h3>Weapon</h3>' + weaponHtml +
       '</section><section class="enka-section"><h3>Artifacts <small>' + artifacts.length + '/5</small></h3>' +
       '<div class="enka-artifacts-grid">' + artifactHtml + '</div></section>' +
-      '<details class="enka-section"><summary>Enka-аас ирсэн бүх түүхий өгөгдөл</summary><pre class="genshin-json">' + rawPayload + '</pre></details>' +
-      '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Энэ нь бүх эзэмшдэг дүр, inventory, газрын зураг, Resin, Wish History-г агуулдаггүй. Бусад өгөгдлийг тусдаа эх сурвалжаар холбох шаардлагатай.</p></div>';
+      '<details class="enka-section"><summary>Түүхий өгөгдөл · Enka.Network</summary><pre class="genshin-json">' + rawPayload + '</pre></details>' +
+      '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Энэ нь бүх эзэмшдэг дүр, inventory, газрын зураг, Resin, Wish History-г агуулдаггүй.</p></div>';
     result.querySelectorAll("[data-enka-avatar-index]").forEach(button => {
       button.addEventListener("click", () => {
         showcaseState.selected = Number(button.dataset.enkaAvatarIndex);
