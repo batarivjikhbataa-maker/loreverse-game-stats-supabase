@@ -1268,3 +1268,14 @@ th.num {
 .enka-substats>div{color:#b5ceca;border-top:1px solid rgba(157,216,204,.07)}
 .enka-source-note{padding:0 4px;margin:0}
 @media(max-width:560px){.enka-shell{padding:9px;gap:11px}.enka-stats-grid{grid-template-columns:1fr}.enka-stat-row:nth-child(odd){background:rgba(126,194,181,.055)}.enka-stat-row:nth-child(even){background:transparent}.enka-artifacts-grid{grid-template-columns:1fr;padding:8px}.enka-character-hero{min-height:230px}.enka-character-art{height:215px}.enka-avatar-tab{width:46px;height:46px;flex-basis:46px}}
+
+
+/* Genshin character detail: prioritize concise, scannable core information. */
+.genshin-basic-section{margin:14px 0;padding:14px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.018)}
+.genshin-basic-section>h4,.genshin-detail-section>h4{margin:0 0 10px;font-size:14px}
+.genshin-basic-section .genshin-detail-overview{margin:0}
+.genshin-extra-details{margin:14px 0;border:1px solid var(--line-soft);border-radius:12px;background:rgba(255,255,255,.018);overflow:hidden}
+.genshin-extra-details>summary{padding:14px;cursor:pointer;font-weight:700;font-size:13px;list-style-position:inside}
+.genshin-extra-details[open]>summary{border-bottom:1px solid var(--line-soft)}
+.genshin-extra-details .genshin-detail-section{margin:10px;padding:12px}
+@media(max-width:560px){.genshin-basic-section{padding:11px}.genshin-extra-details>summary{padding:12px;font-size:12px}}
