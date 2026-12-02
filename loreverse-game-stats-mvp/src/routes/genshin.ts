@@ -512,17 +512,41 @@ export function createGenshinRouter() {
     if (!ALLOWED_TYPES.has(type)) return res.status(400).json({ error: "Дэмжигдээгүй каталогийн төрөл байна" });
     if (!SLUG_PATTERN.test(slug)) return res.status(400).json({ error: "Нэршлийн формат буруу байна" });
     try {
-      const data = await fetchJson(`/${type}/${slug}?lang=en`);
+      let data = await fetchJson(`/${type}/${slug}?lang=en`);
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         return res.status(502).json({ error: "Эх сурвалжийн дэлгэрэнгүй мэдээллийн бүтэц буруу байна" });
       }
+
+      // Weapon details need the structured refinement and ascension fields that
+      // the legacy genshindev response does not consistently expose. Enrich
+      // the display payload from genshin-db while preserving legacy fields
+      // when a field is absent from the newer dataset.
+      let weaponDataSource = "genshindev/api";
+      if (type === "weapons") {
+        try {
+          const structured = await fetchGenshinDbFallback(`/weapons/${slug}?lang=en`);
+          if (structured && typeof structured === "object" && !Array.isArray(structured)) {
+            data = { ...(data as Record<string, unknown>), ...(structured as Record<string, unknown>) };
+            weaponDataSource = "genshin-db + genshindev/api";
+          }
+        } catch {
+          // Keep the existing weapon detail response available if enrichment
+          // is temporarily unavailable; never fabricate refinement values.
+        }
+      }
+
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
       res.json({
         gameId: "genshin-impact",
         type,
         slug,
         language: "en",
-        source: { name: "community fallback chain", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
+        source: {
+          name: type === "weapons" ? weaponDataSource : "community fallback chain",
+          urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api", "https://github.com/theBowja/genshin-db"],
+          kind: "community",
+          official: false
+        },
         data
       });
     } catch (error) {
