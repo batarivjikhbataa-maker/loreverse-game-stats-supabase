@@ -2274,7 +2274,7 @@
       } catch (err) {
         $("auth-status-msg").className = "auth-status small error";
         const message = err.message || "Нэвтрэхэд алдаа гарлаа";
-        $("auth-status-msg").textContent = /invalid login credentials/i.test(message) ? "Имэйл эсвэл нууц үг буруу байна." : /user already registered/i.test(message) ? "Энэ имэйлээр бүртгэл үүссэн байна. Нэвтрэх хэсгийг ашиглана уу." : /password should be at least/i.test(message) ? "Нууц үг дор хаяж 8 тэмдэгт байх ёстой." : message;
+        $("auth-status-msg").textContent = /invalid login credentials/i.test(message) ? "Имэйл эсвэл нууц үг буруу байна." : /user already registered/i.test(message) ? "Энэ имэйлээр бүртгэл үүссэн байна. Нэвтрэх хэсгийг ашиглана уу." : /password should be at least/i.test(message) ? "Нууц үг дор хаяж 8 тэмдэгт байх ёстой." : /failed to fetch|networkerror|load failed|timeout/i.test(message) ? "Холболт тасарлаа эсвэл нэвтрэлтийн сервер удаан хариулж байна. Интернэтээ шалгаад дахин оролдоно уу." : message;
       } finally {
         btn.disabled = false;
       }
@@ -2611,28 +2611,38 @@
     };
   }
 
+  let supabaseSdkPromise = null;
   async function ensureSupabaseSdk() {
     if (window.supabase?.createClient) return true;
-    const sources = [
-      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
-      "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
-    ];
-    for (const src of sources) {
-      try {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = src;
-          script.async = true;
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
-        if (window.supabase?.createClient) return true;
-      } catch {
-        // Try the next CDN.
+    if (supabaseSdkPromise) return supabaseSdkPromise;
+    supabaseSdkPromise = (async () => {
+      const sources = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+        "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+      ];
+      for (const src of sources) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            const timeout = window.setTimeout(() => {
+              script.remove();
+              reject(new Error("Supabase SDK CDN timeout"));
+            }, 10000);
+            script.src = src;
+            script.async = true;
+            script.onload = () => { window.clearTimeout(timeout); resolve(); };
+            script.onerror = () => { window.clearTimeout(timeout); script.remove(); reject(new Error("Supabase SDK CDN failed")); };
+            document.head.appendChild(script);
+          });
+          if (window.supabase?.createClient) return true;
+        } catch {
+          // A slow or blocked CDN must not prevent trying the fallback CDN.
+        }
       }
-    }
-    return Boolean(window.supabase?.createClient);
+      return Boolean(window.supabase?.createClient);
+    })();
+    try { return await supabaseSdkPromise; }
+    finally { if (!window.supabase?.createClient) supabaseSdkPromise = null; }
   }
 
   async function init() {
