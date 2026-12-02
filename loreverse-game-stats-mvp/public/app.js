@@ -1142,16 +1142,42 @@
   }
 
   function openAuthModal(mode = "signin") {
-    state.authMode = mode;
-    document.querySelectorAll("[data-auth-mode]").forEach(b => {
-      b.classList.toggle("active", b.dataset.authMode === mode);
+    const allowedModes = new Set(["signin", "signup", "magic"]);
+    state.authMode = allowedModes.has(mode) ? mode : "signin";
+
+    document.querySelectorAll("[data-auth-mode]").forEach(button => {
+      const selected = button.dataset.authMode === state.authMode;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-selected", String(selected));
     });
-    $("auth-password-wrap").hidden = mode === "magic";
-    $("auth-password").required = mode !== "magic";
-    $("auth-password").setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
-    $("auth-submit-btn").textContent =
-      mode === "signup" ? "Бүртгүүлэх" : mode === "magic" ? "Нэвтрэх холбоос илгээх" : "Нэвтрэх";
-    $("auth-google-link").hidden = true;
+
+    const passwordWrap = $("auth-password-wrap");
+    const passwordInput = $("auth-password");
+    const submitButton = $("auth-submit-btn");
+    const authForm = $("auth-form");
+
+    if (passwordWrap) passwordWrap.hidden = state.authMode === "magic";
+    if (passwordInput) {
+      passwordInput.required = state.authMode !== "magic";
+      passwordInput.setAttribute(
+        "autocomplete",
+        state.authMode === "signup" ? "new-password" : "current-password"
+      );
+    }
+
+    if (submitButton) {
+      submitButton.textContent =
+        state.authMode === "signup"
+          ? "Бүртгэл үүсгэх"
+          : state.authMode === "magic"
+            ? "Нэвтрэх холбоос илгээх"
+            : "Нэвтрэх";
+      submitButton.dataset.authMode = state.authMode;
+    }
+    if (authForm) authForm.dataset.authMode = state.authMode;
+
+    const googleLink = $("auth-google-link");
+    if (googleLink) googleLink.hidden = true;
     setAuthStatus("");
     $("auth-modal").hidden = false;
   }
