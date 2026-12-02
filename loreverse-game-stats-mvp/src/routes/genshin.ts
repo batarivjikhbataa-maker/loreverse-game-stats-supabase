@@ -1,6 +1,47 @@
 import express from "express";
 
 const UPSTREAM = "https://genshin.jmp.blue";
+const GITHUB_API = "https://api.github.com";
+const GITHUB_RAW = "https://raw.githubusercontent.com";
+const GITHUB_REPO = "genshindev/api";
+const GITHUB_BRANCH = "mistress";
+
+async function fetchGithubFallback(path: string): Promise<unknown> {
+  const cleanPath = path.split("?")[0].replace(/^\\//, "");
+  const parts = cleanPath.split("/");
+  if (parts.length === 1 && ALLOWED_TYPES.has(parts[0])) {
+    const response = await fetch(`${GITHUB_API}/repos/${GITHUB_REPO}/contents/assets/data/${parts[0]}?ref=${GITHUB_BRANCH}`, {
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (!response.ok) throw new Error(`GitHub fallback HTTP ${response.status}`);
+    const entries: unknown = await response.json();
+    if (!Array.isArray(entries)) throw new Error("GitHub fallback каталогийн бүтэц буруу байна");
+    return entries
+      .filter((entry): entry is { name: string; type: string } =>
+        !!entry && typeof entry === "object" &&
+        typeof (entry as { name?: unknown }).name === "string" &&
+        (entry as { type?: unknown }).type === "dir")
+      .map(entry => entry.name)
+      .filter(name => SLUG_PATTERN.test(name))
+      .sort();
+  }
+
+  if (parts.length === 2 && ALLOWED_TYPES.has(parts[0]) && SLUG_PATTERN.test(parts[1])) {
+    const response = await fetch(`${GITHUB_RAW}/${GITHUB_REPO}/${GITHUB_BRANCH}/assets/data/${parts[0]}/${parts[1]}/en.json`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (!response.ok) {
+      const error = new Error(response.status === 404 ? "Genshin мэдээлэл олдсонгүй" : `GitHub fallback HTTP ${response.status}`);
+      (error as Error & { status?: number }).status = response.status === 404 ? 404 : 503;
+      throw error;
+    }
+    return response.json();
+  }
+  throw new Error("GitHub fallback энэ хүсэлтийг дэмжихгүй байна");
+}
+
 const ALLOWED_TYPES = new Set(["characters", "weapons", "artifacts", "materials", "enemies"]);
 const SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -74,12 +115,24 @@ async function fetchJson(path: string): Promise<unknown> {
       cache.delete(oldestKey);
     }
     return body;
-  } catch (error) {
-    const status = Number((error as { status?: number }).status) || 502;
-    if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
-      return cached.body;
+  } catch (primaryError) {
+    try {
+      const fallbackBody = await fetchGithubFallback(path);
+      cache.delete(path);
+      cache.set(path, { body: fallbackBody, expiresAt: Date.now() + CACHE_TTL_MS });
+      while (cache.size > MAX_CACHE_ENTRIES) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey === undefined) break;
+        cache.delete(oldestKey);
+      }
+      return fallbackBody;
+    } catch (fallbackError) {
+      const status = Number((primaryError as { status?: number }).status) || Number((fallbackError as { status?: number }).status) || 502;
+      if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
+        return cached.body;
+      }
+      throw primaryError;
     }
-    throw error;
   }
 }
 
