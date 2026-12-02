@@ -764,10 +764,69 @@
     $("auth-modal").hidden = false;
   }
 
+  const genshinState = { type: "characters", items: [] };
+
+  async function loadGenshinCatalog() {
+    const status = $("genshin-status");
+    const grid = $("genshin-catalog");
+    if (!status || !grid) return;
+    status.textContent = "Каталог ачаалж байна…";
+    grid.innerHTML = "";
+    try {
+      const result = await api("/api/games/genshin/catalog/" + encodeURIComponent(genshinState.type));
+      genshinState.items = result.items || [];
+      renderGenshinCatalog();
+      status.textContent = genshinState.items.length + " бичлэг · Community эх сурвалж · Албан ёсны биш";
+    } catch (error) {
+      status.textContent = "Каталог ачаалсангүй: " + error.message;
+    }
+  }
+
+  function renderGenshinCatalog() {
+    const grid = $("genshin-catalog");
+    if (!grid) return;
+    const query = $("genshin-search").value.trim().toLowerCase();
+    const filtered = genshinState.items.filter(item => item.toLowerCase().includes(query));
+    grid.innerHTML = filtered.map(slug => `<article class="item-card genshin-item-card">
+      <div><div class="meta-line">GENSHIN IMPACT · ${esc(genshinState.type)}</div><h3>${esc(slug.replace(/-/g, " "))}</h3><p class="small muted">${esc(slug)}</p></div>
+      <button class="btn secondary sm" type="button" data-genshin-slug="${esc(slug)}">Дэлгэрэнгүй</button>
+    </article>`).join("") || '<div class="empty-box">Хайлтад тохирох мэдээлэл олдсонгүй.</div>';
+  }
+
+  async function loadGenshinDetail(slug) {
+    const panel = $("genshin-detail-panel");
+    $("genshin-detail-title").textContent = slug;
+    $("genshin-detail-json").textContent = "Дэлгэрэнгүй мэдээлэл ачаалж байна…";
+    panel.hidden = false;
+    try {
+      const result = await api("/api/games/genshin/catalog/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug));
+      $("genshin-detail-json").textContent = JSON.stringify(result.data, null, 2);
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      $("genshin-detail-json").textContent = "Мэдээлэл ачаалсангүй: " + error.message;
+    }
+  }
+
   function bindEvents() {
     document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
     });
+    document.querySelectorAll("[data-genshin-type]").forEach(btn => {
+      btn.onclick = () => {
+        genshinState.type = btn.dataset.genshinType;
+        document.querySelectorAll("[data-genshin-type]").forEach(tab => tab.classList.toggle("secondary", tab !== btn));
+        $("genshin-detail-panel").hidden = true;
+        loadGenshinCatalog();
+      };
+    });
+    $("genshin-refresh").onclick = () => loadGenshinCatalog();
+    $("genshin-search").oninput = renderGenshinCatalog;
+    $("genshin-catalog").addEventListener("click", event => {
+      const button = event.target.closest("[data-genshin-slug]");
+      if (button) loadGenshinDetail(button.dataset.genshinSlug);
+    });
+    $("genshin-detail-close").onclick = () => { $("genshin-detail-panel").hidden = true; };
+
     document.querySelectorAll("[data-goto]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.goto);
     });
@@ -806,6 +865,7 @@
       state.session = null;
       renderAuthUI();
       await loadAllData();
+      if (initialSection === "genshin") await loadGenshinCatalog();
     };
 
     $("auth-form").onsubmit = async e => {
@@ -1135,7 +1195,7 @@
     bindEvents();
     const rawHash = location.hash.replace("#", "");
     const [initialSection, hashQuery] = rawHash.split("?");
-    if (["dashboard", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
+    if (["dashboard", "genshin", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
       switchSection(initialSection);
     }
     if (hashQuery) {
