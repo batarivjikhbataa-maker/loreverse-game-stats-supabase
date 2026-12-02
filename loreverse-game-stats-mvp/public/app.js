@@ -806,13 +806,25 @@
     const filtered = genshinState.items.filter(item => item.toLocaleLowerCase().includes(query));
     const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
+    const imageTypes = {
+      characters: ["card", "portrait", "icon"],
+      weapons: ["icon"],
+      artifacts: ["flower", "plume", "sands", "goblet", "circlet", "icon"],
+      materials: ["icon"],
+      enemies: ["icon"]
+    };
     grid.innerHTML = filtered.map(slug => {
       const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-      const imageUrl = "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/icon";
+      const candidates = (imageTypes[genshinState.type] || ["icon"]).map(imageType =>
+        "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" +
+        encodeURIComponent(slug) + "/" + imageType
+      );
       return `<article class="genshin-card">
         <div class="genshin-card-art genshin-art-${esc(genshinState.type)}">
           <span class="genshin-card-fallback">${typeMarks[genshinState.type] || "✦"}</span>
-          <img class="genshin-card-image" src="${esc(imageUrl)}" alt="${esc(title)}" loading="lazy" referrerpolicy="no-referrer">
+          <img class="genshin-card-image" src="${esc(candidates[0])}"
+            data-image-candidates="${esc(JSON.stringify(candidates))}"
+            alt="${esc(title)}" loading="lazy" referrerpolicy="no-referrer">
         </div>
         <div class="genshin-card-body">
           <span class="genshin-card-type">${esc(typeLabels[genshinState.type] || "Genshin Impact")}</span>
@@ -823,7 +835,16 @@
       </article>`;
     }).join("") || '<div class="empty-box">Хайлтад тохирох мэдээлэл олдсонгүй.</div>';
     grid.querySelectorAll(".genshin-card-image").forEach(img => {
-      img.addEventListener("error", () => img.remove(), { once: true });
+      let candidates = [];
+      try { candidates = JSON.parse(img.dataset.imageCandidates || "[]"); } catch { candidates = []; }
+      let next = 1;
+      img.addEventListener("error", () => {
+        if (next < candidates.length) {
+          img.src = candidates[next++];
+        } else {
+          img.remove();
+        }
+      });
     });
   }
 
