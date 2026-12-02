@@ -338,11 +338,12 @@
               ${group.games.map(g => `<div style="padding:10px;border:1px solid var(--line-soft);border-radius:10px">
                 <div class="avatar-row" style="justify-content:space-between;align-items:flex-start">
                   <div><strong>${esc(g.gameName)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span>${g.levelRank ? ` · ${esc(g.levelRank)}` : ""}</div></div>
-                  <span class="small muted">${g.isPublic ? "Нийтийн" : "Хувийн"}</span>
+                  <span class="small ${g.isPublic ? "verified-text" : "muted"}">${g.isPublic ? "● Нээлттэй" : "● Нууц"}</span>
                 </div>
                 ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-own-genshin="${esc(g.id)}"><p class="small muted">Genshin Showcase ачаалж байна…</p></div>` : ""}
                 <div class="actions-row" style="margin-top:8px">
                   ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `` : ""}
+                  <button class="btn secondary sm" type="button" data-toggle-prof="${esc(g.id)}" data-next-public="${g.isPublic ? "false" : "true"}">${g.isPublic ? "Нууц болгох" : "Нээлттэй болгох"}</button>
                   <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
                   <button class="btn danger sm" type="button" data-del-prof="${esc(g.id)}">Устгах</button>
                 </div>
@@ -393,6 +394,33 @@
       } catch (error) { target.innerHTML = "<p class=\"small danger-text\">UID мэдээлэл татаж чадсангүй: " + esc(error.message) + "</p>"; }
       finally { delete target.dataset.loading; }
     });
+    el.querySelectorAll("[data-toggle-prof]").forEach(btn => {
+      btn.onclick = async () => {
+        const profile = state.profiles.find(item => item.id === btn.dataset.toggleProf);
+        if (!profile) return;
+        const nextPublic = btn.dataset.nextPublic === "true";
+        btn.disabled = true;
+        btn.textContent = "Хадгалж байна…";
+        try {
+          await api("/api/profiles/" + encodeURIComponent(profile.id), {
+            method: "PATCH",
+            body: JSON.stringify({ isPublic: nextPublic })
+          });
+          await Promise.all([loadProfiles(), loadCommunity()]);
+          showGlobalNotice(
+            nextPublic
+              ? profile.gameName + " профайлыг нээлттэй болголоо."
+              : profile.gameName + " профайлыг нууц болголоо. Нийгэмлэгээс харагдахгүй.",
+            "success"
+          );
+        } catch (err) {
+          showGlobalNotice(err.message, "error");
+          btn.disabled = false;
+          btn.textContent = nextPublic ? "Нээлттэй болгох" : "Нууц болгох";
+        }
+      };
+    });
+
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
       btn.onclick = () => {
         const p = state.profiles.find(x => x.id === btn.dataset.editProf);
