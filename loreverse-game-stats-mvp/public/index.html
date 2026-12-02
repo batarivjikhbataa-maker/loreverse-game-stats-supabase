@@ -16,6 +16,7 @@
       <a class="brand" href="#dashboard" data-nav="dashboard">LOREVERSE <span>GAME</span></a>
       <nav class="nav-links" aria-label="Үндсэн цэс">
         <button class="nav-btn active" type="button" data-section="dashboard">Хянах самбар</button>
+        <button class="nav-btn" type="button" data-section="genshin">Genshin Impact</button>
         <button class="nav-btn" type="button" data-section="library">Тоглоомын сан</button>
         <button class="nav-btn" type="button" data-section="profiles">Профайл</button>
         <button class="nav-btn" type="button" data-section="stats">Статистик</button>
@@ -99,6 +100,43 @@
           <div id="dash-recent-stats" class="small muted">Тоглоом бүрийн баталгаажсан болон гараар оруулсан статистик энд гарна.</div>
         </article>
       </div>
+    </section>
+
+    <!-- GENSHIN IMPACT GAME HUB -->
+    <section id="sec-genshin" class="app-section" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Genshin Impact — тоглоомын мэдээллийн сан</h2>
+          <p class="muted small">Дүр, зэвсэг, Artifact, материал болон дайсны мэдээллийг LOREVERSE дотроос үзнэ.</p>
+        </div>
+        <span class="catalog-count">Эх сурвалж: community API · Албан ёсны биш</span>
+      </div>
+      <article class="panel">
+        <div class="section-header">
+          <div><h3>Каталогийн төрөл</h3><p class="muted small">Одоогоор эхний хувилбар англи эх өгөгдөлтэй.</p></div>
+          <button class="btn secondary sm" type="button" id="genshin-refresh">Шинэчлэх</button>
+        </div>
+        <div class="actions-row" id="genshin-type-tabs">
+          <button class="btn sm" type="button" data-genshin-type="characters">Дүрүүд</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="weapons">Зэвсэг</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="artifacts">Artifact</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="materials">Материал</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="enemies">Дайснууд</button>
+        </div>
+        <label style="margin-top:14px">Каталогоос хайх
+          <input id="genshin-search" type="search" placeholder="Жишээ: albedo">
+        </label>
+        <p id="genshin-status" class="small muted" aria-live="polite">Каталог ачаалж байна…</p>
+        <div id="genshin-catalog" class="grid-3"></div>
+      </article>
+      <article class="panel" id="genshin-detail-panel" hidden>
+        <div class="section-header">
+          <h3 id="genshin-detail-title">Дэлгэрэнгүй</h3>
+          <button class="btn secondary sm" type="button" id="genshin-detail-close">Хаах</button>
+        </div>
+        <pre id="genshin-detail-json" class="genshin-json"></pre>
+      </article>
+      <p class="small muted">Өгөгдлийн эх сурвалж: genshindev/api (community project). Энэ мэдээлэл HoYoverse-ийн албан ёсны API эсвэл баталгаажсан тоглогчийн статистик биш. Зураг, текстийг дахин түгээх эрх тусад нь шалгагдана.</p>
     </section>
 
     <!-- 2. GAME LIBRARY -->
