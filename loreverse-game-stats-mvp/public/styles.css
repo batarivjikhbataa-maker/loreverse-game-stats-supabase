@@ -1310,3 +1310,26 @@ th.num {
  .dashboard-recent-panel .section-header{align-items:flex-start}
 }
 @media(max-width:380px){.kpi-grid{grid-template-columns:1fr}}
+
+
+/* Main account profile editor */
+.account-profile-panel{margin:0 0 22px}
+.account-profile-preview{display:flex;align-items:center;gap:14px;padding:14px;margin:10px 0 18px;border:1px solid var(--line-soft);border-radius:14px;background:var(--surface-elevated);min-width:0}
+.account-profile-preview>div:last-child{min-width:0}
+.account-profile-preview strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.account-profile-preview p{margin:5px 0 0;overflow-wrap:anywhere}
+.account-profile-form .form-grid{align-items:start}
+.account-profile-form select[multiple]{min-height:128px;padding:9px}
+.account-platforms{display:flex;flex-wrap:wrap;gap:16px;border:1px solid var(--line-soft);border-radius:10px;padding:12px}
+.account-platforms legend{padding:0 6px;font-weight:700;font-size:12px}
+.account-platforms label{display:flex;align-items:center;gap:7px;font-size:13px}
+.account-platforms input{accent-color:var(--gold)}
+#account-profile-msg{min-height:20px;margin:12px 0}
+@media(max-width:600px){
+ .account-profile-preview{align-items:flex-start;padding:11px}
+ .account-profile-preview .avatar-img,.account-profile-preview .avatar-fallback{width:58px;height:58px;flex:0 0 58px}
+ .account-profile-form .form-grid{grid-template-columns:minmax(0,1fr)}
+ .account-profile-form .wide{grid-column:1}
+ .account-profile-form .actions-row{display:grid;grid-template-columns:1fr 1fr}
+ .account-profile-form .actions-row .btn{width:100%}
+}
