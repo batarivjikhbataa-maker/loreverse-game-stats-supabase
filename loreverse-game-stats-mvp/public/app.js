@@ -680,6 +680,26 @@
     $("auth-close-btn").onclick = () => {
       $("auth-modal").hidden = true;
     };
+    $("google-signin-btn").onclick = async () => {
+      if (!state.supabase) {
+        $("auth-status-msg").textContent =
+          state.config?.configIssue || "Supabase Auth идэвхжээгүй байна.";
+        return;
+      }
+      const btn = $("google-signin-btn");
+      btn.disabled = true;
+      $("auth-status-msg").textContent = "Google нэвтрэлт рүү шилжиж байна…";
+      try {
+        const { error } = await state.supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: location.origin }
+        });
+        if (error) throw error;
+      } catch (err) {
+        $("auth-status-msg").textContent = err.message || "Google-ээр нэвтрэхэд алдаа гарлаа.";
+        btn.disabled = false;
+      }
+    };
     document.querySelectorAll("[data-auth-mode]").forEach(btn => {
       btn.onclick = () => openAuthModal(btn.dataset.authMode);
     });
