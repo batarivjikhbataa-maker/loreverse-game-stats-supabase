@@ -1364,12 +1364,18 @@
     }).join("");
     const avatarAsset = data.characterAssets?.[String(avatar.avatarId)] || {};
     const avatarIcon = avatarAsset.iconName || "";
-    const avatarName = String(avatar.avatarId) === "10000005" || String(avatar.avatarId) === "10000007" ? "Traveler" : String(avatar.avatarId) === "10000117" ? "Manekin" : "Genshin Character";
-    const gachaSuffix = avatarIcon.replace(/^UI_AvatarIcon_/, "");
+    const avatarId = String(avatar.avatarId || "");
+    const avatarSuffix = avatarIcon.replace(/^UI_AvatarIcon_/, "");
+    const avatarName = avatarId === "10000005" ? "Aether"
+      : avatarId === "10000007" ? "Lumine"
+      : avatarId === "10000117" ? "Manekin"
+      : avatarSuffix ? avatarSuffix.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ") : "Genshin дүр";
+    const gachaSuffix = avatarSuffix;
     const heroImage = gachaSuffix
       ? '<img class="enka-character-image" src="' + esc(iconUrl("UI_Gacha_AvatarImg_" + gachaSuffix)) + '" alt="' + esc(avatarName) + '" loading="lazy" onerror="this.onerror=null;this.src=' + "'" + esc(iconUrl(avatarIcon)) + "'" + '">'
       : image(avatarIcon,"enka-character-image",avatarName);
-    const element = avatar.skillDepotId ? "Skill Depot " + avatar.skillDepotId : "Character";
+    // skillDepotId is an internal game-data identifier, not an element name.
+    const element = "Genshin Impact · Дүр";
     const skills = Object.values(avatar.skillLevelMap || {}).map(Number).filter(Number.isFinite);
     const talents = (avatar.talentIdList || []).length;
     result.innerHTML = '<div class="enka-shell"><div class="enka-topline"><div><b>' +
@@ -1380,7 +1386,7 @@
       '<section class="enka-character-hero"><div class="enka-character-art">' +
       heroImage +
       '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
-      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + ' · ★★★★★</b><small>Авьяас: ' +
+      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + '</b><small>Авьяас: ' +
       esc(skills.join(" / ") || "—") + ' · Constellation: ' + talents + '</small></div></section>' +
       '<section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + statsHtml +
       '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml +
