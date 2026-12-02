@@ -1549,8 +1549,7 @@
         ["Суурь ATK (өгөгдлийн үндсэн утга)", read("baseAtkValue", "baseAttack", "baseAtk", "atk")],
         ["Нэмэлт үзүүлэлтийн төрөл", read("mainStatText", "subStat", "substat", "secondaryStat")],
         ["Нэмэлт үзүүлэлтийн суурь утга", read("baseStatText")],
-        ["Идэвхийн нэр", read("effectName", "passiveName", "passive")],
-        ["Идэвхийн тайлбар", read("passiveDesc", "effect")]
+        ["Идэвхийн нэр", read("effectName", "passiveName", "passive")]
       ],
       artifacts: [
         ["Ховор чанар", read("maxRarity", "rarity", "quality")],
@@ -1596,7 +1595,10 @@
       weaponInfoSection = '<section class="genshin-detail-section"><h4>Идэвхийн сайжруулалт</h4>' +
         '<label class="small" for="genshin-weapon-refinement">Сайжруулалтын түвшин</label>' +
         '<select id="genshin-weapon-refinement" class="input" data-weapon-refinement>' +
-        refinementKeys.map(key => '<option value="' + key + '"' + (key === firstAvailable ? ' selected' : '') + '>' + key.toUpperCase() + '</option>').join("") +
+        refinementKeys.map(key => {
+          const available = data[key] && typeof data[key] === "object" && typeof data[key].description === "string";
+          return '<option value="' + key + '"' + (key === firstAvailable ? ' selected' : '') + (!available ? ' disabled' : '') + '>' + key.toUpperCase() + '</option>';
+        }).join("") +
         '</select><div class="genshin-weapon-refinement-copy" aria-live="polite">' + renderRefinement(firstAvailable) + '</div>' +
         '<p class="small muted">Эх сурвалжийн R1–R5 өгөгдөл. Байхгүй утгыг таамгаар нөхөхгүй.</p></section>';
     }
@@ -1627,10 +1629,12 @@
           .map(item => {
             const name = item.name || item.item || item.id;
             if (!name) return "";
-            const slugName = materialSlug(item.id || name);
+            // Image folders use canonical material-name slugs, not numeric item IDs.
+            const slugName = materialSlug(name);
+            const translatedName = translateGenshinText(String(name));
             const imageUrl = "/api/games/genshin/image/materials/" + encodeURIComponent(slugName) + "/icon";
             return '<li class="genshin-material-card"><img class="genshin-material-icon" src="' + esc(imageUrl) +
-              '" alt="' + esc(String(name)) + '" loading="lazy" data-material-icon data-fallback="' +
+              '" alt="' + esc(translatedName) + '" loading="lazy" data-material-icon data-fallback="' +
               esc("/api/games/genshin/image/materials/" + encodeURIComponent(materialSlug(name)) + "/icon-big") +
               '"><span class="genshin-material-copy"><strong>' + esc(String(name)) +
               '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || item.amount || 0)) +
