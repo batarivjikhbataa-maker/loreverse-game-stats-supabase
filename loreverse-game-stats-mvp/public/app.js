@@ -780,9 +780,8 @@
     $("account-avatar-url").value = p.avatarUrl || "";
     $("account-avatar-file").value = "";
     $("account-bio").value = p.bio || "";
-    $("account-favorite-games").value = p.favoriteGameIds || [];
-    $("account-favorite-games").querySelectorAll("option").forEach(option => {
-      option.selected = (p.favoriteGameIds || []).includes(option.value);
+    $("account-favorite-games").querySelectorAll('input[name="account-favorite-game"]').forEach(input => {
+      input.checked = (p.favoriteGameIds || []).includes(input.value);
     });
     document.querySelectorAll('input[name="account-platform"]').forEach(input => {
       input.checked = (p.platforms || []).includes(input.value);
@@ -797,9 +796,8 @@
   function populateAccountFavoriteGames() {
     const select = $("account-favorite-games");
     if (!select) return;
-    const previous = state.userProfile?.favoriteGameIds || Array.from(select.selectedOptions).map(o => o.value);
-    select.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
-    Array.from(select.options).forEach(option => { option.selected = previous.includes(option.value); });
+    const previous = state.userProfile?.favoriteGameIds || Array.from(select.querySelectorAll('input[name="account-favorite-game"]:checked')).map(input => input.value);
+    select.innerHTML = state.catalog.map(g => `<label class="account-favorite-option"><input type="checkbox" name="account-favorite-game" value="${esc(g.id)}" ${previous.includes(g.id) ? "checked" : ""}><span>${esc(g.name)}</span></label>`).join("");
   }
 
   async function loadAccountProfile() {
@@ -1665,15 +1663,15 @@
     $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
 
     // Main LOREVERSE account profile
-    $("account-favorite-games").onchange = () => {
-      const selected = Array.from($("account-favorite-games").selectedOptions);
-      if (selected.length > 3) {
-        selected[selected.length - 1].selected = false;
+    $("account-favorite-games").addEventListener("change", event => {
+      const selected = $("account-favorite-games").querySelectorAll('input[name="account-favorite-game"]:checked');
+      if (selected.length > 3 && event.target.matches('input[name="account-favorite-game"]')) {
+        event.target.checked = false;
         $("account-profile-msg").textContent = "Дуртай тоглоом 3 хүртэл сонгоно.";
       } else {
         $("account-profile-msg").textContent = "";
       }
-    };
+    });
     $("account-profile-reset").onclick = () => fillAccountProfileForm();
     $("account-profile-form").onsubmit = async e => {
       e.preventDefault();
@@ -1686,7 +1684,7 @@
         let avatarUrl = $("account-avatar-url").value.trim();
         const file = $("account-avatar-file").files?.[0];
         if (file) avatarUrl = await uploadToStorage(file, "avatars");
-        const favoriteGameIds = Array.from($("account-favorite-games").selectedOptions).map(o => o.value).slice(0, 3);
+        const favoriteGameIds = Array.from(document.querySelectorAll('input[name="account-favorite-game"]:checked')).map(input => input.value).slice(0, 3);
         const platforms = Array.from(document.querySelectorAll('input[name="account-platform"]:checked')).map(x => x.value);
         const payload = {
           username: $("account-username").value.trim().toLowerCase() || null,
