@@ -19,6 +19,7 @@
     authMode: "signin",
     catalog: [],
     profiles: [],
+    userProfile: null,
     library: [],
     stats: [],
     links: [],
@@ -751,6 +752,75 @@
     renderProfiles();
   }
 
+  function renderAccountProfile() {
+    const p = state.userProfile;
+    const preview = $("account-profile-preview");
+    if (!preview) return;
+    if (!state.session) {
+      preview.innerHTML = '<div class="avatar-fallback">L</div><div><strong>Нэвтэрч үндсэн профайлаа тохируулна уу</strong><p class="small muted">Таны үндсэн профайл зөвхөн өөрийн бүртгэлд хадгалагдана.</p></div>';
+      $("account-profile-visibility").textContent = "Нэвтрээгүй";
+      return;
+    }
+    const name = p?.displayName || "";
+    const avatar = safeHttps(p?.avatarUrl);
+    preview.innerHTML = `
+      ${avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(name || "Профайл зураг")}" referrerpolicy="no-referrer">` : `<div class="avatar-fallback">${esc((name || "L").slice(0,1).toUpperCase())}</div>`}
+      <div><strong>${esc(name || "Үндсэн профайл тохируулаагүй")}</strong>
+      <p class="small muted">${p?.username ? "@" + esc(p.username) : "Username тохируулаагүй"} · ${esc(p?.country || "Байршил оруулаагүй")}</p>
+      ${p?.bio ? `<p class="small">${esc(p.bio)}</p>` : ""}</div>`;
+    $("account-profile-visibility").textContent = p?.isPublic === false ? "Нууц профайл" : "Нээлттэй профайл";
+  }
+
+  function fillAccountProfileForm() {
+    const p = state.userProfile || {};
+    $("account-username").value = p.username || "";
+    $("account-display-name").value = p.displayName || "";
+    $("account-country").value = p.country || "";
+    $("account-player-type").value = p.playerType || "casual";
+    $("account-avatar-url").value = p.avatarUrl || "";
+    $("account-avatar-file").value = "";
+    $("account-bio").value = p.bio || "";
+    $("account-favorite-games").value = p.favoriteGameIds || [];
+    $("account-favorite-games").querySelectorAll("option").forEach(option => {
+      option.selected = (p.favoriteGameIds || []).includes(option.value);
+    });
+    document.querySelectorAll('input[name="account-platform"]').forEach(input => {
+      input.checked = (p.platforms || []).includes(input.value);
+    });
+    $("account-discord").value = p.socialLinks?.discord || "";
+    $("account-youtube").value = p.socialLinks?.youtube || "";
+    $("account-twitch").value = p.socialLinks?.twitch || "";
+    $("account-steam").value = p.socialLinks?.steam || "";
+    $("account-is-public").value = p.isPublic === false ? "false" : "true";
+  }
+
+  function populateAccountFavoriteGames() {
+    const select = $("account-favorite-games");
+    if (!select) return;
+    const previous = state.userProfile?.favoriteGameIds || Array.from(select.selectedOptions).map(o => o.value);
+    select.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    Array.from(select.options).forEach(option => { option.selected = previous.includes(option.value); });
+  }
+
+  async function loadAccountProfile() {
+    if (!state.session) {
+      state.userProfile = null;
+      renderAccountProfile();
+      fillAccountProfileForm();
+      return;
+    }
+    try {
+      const data = await api("/api/account-profile/me");
+      state.userProfile = data.profile || null;
+      populateAccountFavoriteGames();
+      fillAccountProfileForm();
+      renderAccountProfile();
+    } catch (error) {
+      $("account-profile-msg").textContent = "Үндсэн профайл ачаалсангүй: " + error.message;
+      renderAccountProfile();
+    }
+  }
+
   async function loadProfiles() {
     if (!state.session) {
       state.profiles = [];
@@ -849,7 +919,7 @@
     // Render the dashboard immediately; optional account/community requests must not
     // keep the initial system-status panel stuck on its static loading placeholder.
     renderDashboard();
-    await Promise.allSettled([loadLibrary(), loadProfiles(), loadStats(), loadLinks(), loadMarketplace(), loadCommunity()]);
+    await Promise.allSettled([loadLibrary(), loadProfiles(), loadAccountProfile(), loadStats(), loadLinks(), loadMarketplace(), loadCommunity()]);
     renderDashboard();
   }
 
@@ -1593,6 +1663,60 @@
       }
     };
     $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
+
+    // Main LOREVERSE account profile
+    $("account-favorite-games").onchange = () => {
+      const selected = Array.from($("account-favorite-games").selectedOptions);
+      if (selected.length > 3) {
+        selected[selected.length - 1].selected = false;
+        $("account-profile-msg").textContent = "Дуртай тоглоом 3 хүртэл сонгоно.";
+      } else {
+        $("account-profile-msg").textContent = "";
+      }
+    };
+    $("account-profile-reset").onclick = () => fillAccountProfileForm();
+    $("account-profile-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session) return openAuthModal("signin");
+      const msg = $("account-profile-msg");
+      const save = $("account-profile-save");
+      save.disabled = true;
+      msg.textContent = "Үндсэн профайл хадгалж байна…";
+      try {
+        let avatarUrl = $("account-avatar-url").value.trim();
+        const file = $("account-avatar-file").files?.[0];
+        if (file) avatarUrl = await uploadToStorage(file, "avatars");
+        const favoriteGameIds = Array.from($("account-favorite-games").selectedOptions).map(o => o.value).slice(0, 3);
+        const platforms = Array.from(document.querySelectorAll('input[name="account-platform"]:checked')).map(x => x.value);
+        const payload = {
+          username: $("account-username").value.trim().toLowerCase() || null,
+          displayName: $("account-display-name").value.trim(),
+          avatarUrl,
+          bio: $("account-bio").value.trim(),
+          country: $("account-country").value.trim(),
+          playerType: $("account-player-type").value,
+          favoriteGameIds,
+          platforms,
+          socialLinks: {
+            discord: $("account-discord").value.trim(),
+            youtube: $("account-youtube").value.trim(),
+            twitch: $("account-twitch").value.trim(),
+            steam: $("account-steam").value.trim()
+          },
+          isPublic: $("account-is-public").value === "true"
+        };
+        const data = await api("/api/account-profile/me", { method: "PUT", body: JSON.stringify(payload) });
+        state.userProfile = data.profile;
+        fillAccountProfileForm();
+        renderAccountProfile();
+        msg.textContent = "Үндсэн профайл амжилттай хадгалагдлаа.";
+        await loadCommunity();
+      } catch (error) {
+        msg.textContent = error.message || "Профайл хадгалахад алдаа гарлаа.";
+      } finally {
+        save.disabled = false;
+      }
+    };
 
     // Game Profiles form
     $("toggle-profile-form").onclick = () => {
