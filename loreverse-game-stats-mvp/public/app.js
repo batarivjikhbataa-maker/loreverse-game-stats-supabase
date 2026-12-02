@@ -1347,6 +1347,9 @@
 
   async function init() {
     bindEvents();
+    // Paint the account/system status immediately; config/catalog startup must not
+    // leave the dashboard's static "checking" placeholder visible indefinitely.
+    renderDashboard();
     const rawHash = location.hash.replace("#", "");
     const [initialSection, hashQuery] = rawHash.split("?");
     if (["dashboard", "genshin", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
