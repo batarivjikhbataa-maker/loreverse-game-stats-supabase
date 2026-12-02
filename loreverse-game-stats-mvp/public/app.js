@@ -1071,9 +1071,15 @@
     }, { once: true });
     root.querySelectorAll("[data-material-icon]").forEach(img => {
       img.addEventListener("error", () => {
+        const fallback = img.dataset.fallback;
+        if (fallback && img.src !== new URL(fallback, location.origin).href) {
+          img.dataset.fallback = "";
+          img.src = fallback;
+          return;
+        }
         img.hidden = true;
         img.closest(".genshin-material-card")?.classList.add("no-material-image");
-      }, { once: true });
+      });
     });
   }
 
