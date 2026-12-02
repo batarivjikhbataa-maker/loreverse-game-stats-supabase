@@ -1612,6 +1612,43 @@
         '</span><strong>' + esc(text) + '</strong></div>' : "";
     }).filter(Boolean);
 
+    let characterInfoSection = "";
+    if (genshinState.type === "characters") {
+      const renderCharacterCards = (items, kind) => {
+        if (!Array.isArray(items) || !items.length) return "";
+        const cards = items.filter(item => item && typeof item === "object").map((item, index) => {
+          const name = typeof item.name === "string" ? translateGenshinText(item.name) : "";
+          const unlock = typeof item.unlock === "string" ? translateGenshinText(item.unlock) : "";
+          const copy = typeof item.description === "string" ? translateGenshinText(item.description) : "";
+          const level = Number(item.level);
+          const badge = kind === "constellations" ? "C" + (level || index + 1) : unlock;
+          const upgrades = Array.isArray(item.upgrades) ? item.upgrades : [];
+          const upgradeRows = upgrades.filter(row => row && typeof row === "object" && row.name && row.value).map(row => '<div class="genshin-detail-field"><span>' + esc(translateGenshinText(String(row.name))) + '</span><strong>' + esc(translateGenshinText(String(row.value))) + '</strong></div>').join("");
+          return '<article class="genshin-detail-section"><div class="genshin-character-card-head">' + (badge ? '<span class="genshin-card-type">' + esc(badge) + '</span>' : "") + (name ? '<h4>' + esc(name) + '</h4>' : "") + '</div>' + (copy ? '<p class="genshin-detail-description">' + esc(copy).replace(/\\n/g, "<br>") + '</p>' : "") + (upgradeRows ? '<div class="genshin-detail-overview">' + upgradeRows + '</div>' : "") + '</article>';
+        }).join("");
+        if (!cards) return "";
+        const heading = kind === "skills" ? "Чадвар ба довтолгоо" : kind === "passives" ? "Идэвхгүй чадварууд" : "Ордны нөлөө";
+        return '<section class="genshin-character-data-section"><h4>' + heading + '</h4>' + cards + '</section>';
+      };
+      const ascensionRows = Array.isArray(data.ascension_materials?.ascension_data) ? data.ascension_materials.ascension_data : [];
+      const statRows = ascensionRows.map(row => {
+        if (!row || typeof row !== "object") return "";
+        const vals = [row.BaseHP ? "HP " + row.BaseHP : "", row.BaseAtk ? "ATK " + row.BaseAtk : "", row.BaseDef ? "DEF " + row.BaseDef : ""];
+        const bonus = Object.entries(row).find(([key]) => !["AscensionPhase","Level","BaseHP","BaseAtk","BaseDef"].includes(key));
+        if (bonus) vals.push(bonus[0] + " " + bonus[1]);
+        return '<div class="genshin-detail-field"><span>' + esc(String(row.Level || "")) + '</span><strong>' + esc(vals.filter(Boolean).join(" · ")) + '</strong></div>';
+      }).filter(Boolean).join("");
+      const levelStats = statRows ? '<section class="genshin-detail-section"><h4>Түвшний үндсэн үзүүлэлт</h4><div class="genshin-detail-overview">' + statRows + '</div></section>' : "";
+      const renderMaterialGroups = (groups, title) => {
+        if (!groups || typeof groups !== "object" || Array.isArray(groups)) return "";
+        const rows = Object.entries(groups).filter(([, items]) => Array.isArray(items)).map(([key, items]) => {
+          const materialRows = items.filter(item => item && typeof item === "object" && item.name).map(item => '<div class="genshin-detail-field"><span>' + esc(translateGenshinText(String(item.name))) + '</span><strong>' + esc(String(item.value ?? item.count ?? "")) + '</strong></div>').join("");
+          return materialRows ? '<details class="genshin-extra-details"><summary>' + esc(key.replace(/_/g, " ")) + '</summary><div class="genshin-detail-overview">' + materialRows + '</div></details>' : "";
+        }).join("");
+        return rows ? '<section class="genshin-detail-section"><h4>' + title + '</h4>' + rows + '</section>' : "";
+      };
+      characterInfoSection = levelStats + renderCharacterCards(data.skillTalents, "skills") + renderCharacterCards(data.passiveTalents, "passives") + renderCharacterCards(data.constellations, "constellations") + renderMaterialGroups(data.ascension_materials, "Дүрийн өсөлтийн материал") + renderMaterialGroups(data.talent_materials || data.talentMaterials, "Чадвар хөгжүүлэх материал");
+    }
     let weaponInfoSection = "";
     if (genshinState.type === "weapons") {
       const refinementKeys = ["r1", "r2", "r3", "r4", "r5"];
@@ -1707,7 +1744,7 @@
       '</h3>' + description + '</div></div>' +
       '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
-      '</section>' + weaponInfoSection + statsSection + extraDetails +
+      '</section>' + characterInfoSection + weaponInfoSection + statsSection + extraDetails +
       (genshinState.type === "characters" ? renderGenshinTeam(slug) : "") +
       '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Зөвхөн эх сурвалжид байгаа мэдээллийг харуулна.</p>';
     const refinementSelect = root.querySelector("[data-weapon-refinement]");
