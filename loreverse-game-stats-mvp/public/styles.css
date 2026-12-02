@@ -1279,3 +1279,34 @@ th.num {
 .genshin-extra-details[open]>summary{border-bottom:1px solid var(--line-soft)}
 .genshin-extra-details .genshin-detail-section{margin:10px;padding:12px}
 @media(max-width:560px){.genshin-basic-section{padding:11px}.genshin-extra-details>summary{padding:12px;font-size:12px}}
+
+
+/* Dashboard homepage refresh: focus on actions, not detailed playtime stats. */
+.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kpi-card{position:relative;min-width:0;overflow:hidden}
+.kpi-card .text-link{display:inline-flex;margin-top:12px;padding:0;border:0;background:none;color:var(--violet-soft);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.kpi-card .text-link:hover{color:#fff}
+.dashboard-welcome-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:16px;margin:18px 0}
+.dashboard-start-panel{margin:0;background:linear-gradient(135deg,rgba(100,125,244,.12),rgba(139,92,246,.10)),var(--surface)}
+.dashboard-start-panel .kicker{margin-bottom:8px}
+.dashboard-start-panel h3{font-size:20px;line-height:1.3;margin-bottom:9px}
+.dashboard-start-panel p{max-width:62ch;line-height:1.65;margin:0 0 16px}
+.dashboard-shortcuts{margin:0}
+.shortcut-row{display:flex;align-items:center;gap:11px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line-soft);background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.shortcut-row:first-of-type{margin-top:8px}
+.shortcut-row>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.shortcut-row strong{font-size:13px}
+.shortcut-row small{font-size:11px;color:var(--muted)}
+.shortcut-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:var(--surface-elevated);color:var(--violet-soft);font-size:17px}
+.shortcut-arrow{color:var(--muted)}
+.dashboard-recent-panel{margin-top:0}
+.dashboard-recent-panel #dash-recent-library{line-height:1.6}
+@media(max-width:960px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .kpi-card{padding:14px}
+ .dashboard-welcome-grid{grid-template-columns:1fr;gap:12px;margin:14px 0}
+ .dashboard-start-panel h3{font-size:18px}
+ .dashboard-recent-panel .section-header{align-items:flex-start}
+}
+@media(max-width:380px){.kpi-grid{grid-template-columns:1fr}}
