@@ -89,7 +89,7 @@ async function fetchGenshinDbFallback(path: string): Promise<unknown> {
   if (!Array.isArray(names)) throw new Error("genshin-db нэрийн жагсаалтын бүтэц буруу байна");
   const slugify = (value: string) => value.trim().toLowerCase()
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   const canonicalName = names.find((name): name is string =>
@@ -257,7 +257,7 @@ export function createGenshinRouter() {
       const items = [...new Set(data.map(item =>
         item.trim().toLowerCase()
           .normalize("NFKD")
-          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[\u0300-\u036f]/g, "")
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "")
       ).filter(item => SLUG_PATTERN.test(item)))].sort();
