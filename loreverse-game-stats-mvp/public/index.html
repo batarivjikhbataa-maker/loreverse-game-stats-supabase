@@ -127,7 +127,19 @@
           <button class="btn secondary sm" type="button" data-genshin-type="artifacts">Artifact</button>
           <button class="btn secondary sm" type="button" data-genshin-type="materials">Материал</button>
           <button class="btn secondary sm" type="button" data-genshin-type="enemies">Дайснууд</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="banners">Баннер</button>
         </div>
+        <section id="genshin-banners-panel" class="genshin-banners-panel" hidden>
+          <div class="section-header"><div><h3>Баннерын хуваарь</h3><p class="muted small">Одоогийн, дараагийн зарлагдсан болон өмнөх баннерууд.</p></div>
+            <label class="genshin-server-label">Серверийн бүс<select id="genshin-banner-region"><option value="Asia">Asia · UTC+8</option><option value="Europe">Europe · UTC+1</option><option value="America">America · UTC−5</option></select></label>
+          </div>
+          <p id="genshin-banner-status" class="small muted" aria-live="polite"></p>
+          <div id="genshin-banner-current" class="genshin-banner-group"></div>
+          <div id="genshin-banner-upcoming" class="genshin-banner-group"></div>
+          <div class="section-header"><h3>Өмнөх баннерууд</h3><input id="genshin-banner-search" type="search" placeholder="Дүр эсвэл хувилбараар хайх"></div>
+          <div id="genshin-banner-history" class="genshin-banner-history"></div>
+          <p class="small muted">Олон нийтийн архивын мэдээлэл. Албан ёсны баталгаагүй таамгийг тусад нь тэмдэглэнэ. Баннерын зураг болон зэвсгийн дэлгэрэнгүй эх сурвалж баталгаажаагүй үед харуулахгүй.</p>
+        </section>
         <label style="margin-top:14px">Каталогоос хайх
           <input id="genshin-search" type="search" placeholder="Жишээ: albedo">
         </label>
