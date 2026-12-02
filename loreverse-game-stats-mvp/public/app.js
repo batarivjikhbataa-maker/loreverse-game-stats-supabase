@@ -359,6 +359,7 @@
                   <div><strong>${esc(g.gameName)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span>${g.levelRank ? ` · ${esc(g.levelRank)}` : ""}</div></div>
                   <span class="small muted">${g.isPublic ? "Нийтийн" : "Хувийн"}</span>
                 </div>
+                ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-own-genshin="${esc(g.id)}"><p class="small muted">Genshin Showcase ачаалж байна…</p></div>` : ""}
                 <div class="actions-row" style="margin-top:8px">
                   ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `` : ""}
                   <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
@@ -371,6 +372,25 @@
         </article>`;
     }).join("");
     el.innerHTML = savedIdsHtml + (profileCards || `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Тоглоомын санд хадгалсан ID дээрх хэсэгт харагдана.</div>`);
+    // Load each Genshin showcase directly inside its matching game-profile card.
+    state.profiles.filter(p => p.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(p.playerIdentifier || ""))).forEach(async p => {
+      const target = el.querySelector('[data-own-genshin="' + CSS.escape(String(p.id)) + '"]');
+      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
+      target.dataset.loading = "true";
+      try {
+        const uid = String(p.playerIdentifier).trim();
+        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
+        const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+        if (!avatars.length) { target.innerHTML = '<p class="small muted">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>'; target.dataset.loaded = "true"; return; }
+        const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+        let assets = {};
+        if (ids.length) { try { const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(","))); assets = assetData.assets || {}; } catch { /* Showcase stats remain available without art metadata. */ } }
+        const showcaseState = { uid, data: { ...data, characterAssets: assets }, selected: 0 };
+        renderGenshinShowcase(target, showcaseState);
+        target.dataset.loaded = "true";
+      } catch (error) { target.innerHTML = '<p class="small danger-text">UID мэдээлэл татаж чадсангүй: ' + esc(error.message) + '</p>'; }
+      finally { delete target.dataset.loading; }
+    });
     // Automatically load saved Genshin UID data inside the profile.
     savedIds.filter(g => g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || ""))).forEach(async g => {
       const uid = String(g.playerIdentifier).trim();
