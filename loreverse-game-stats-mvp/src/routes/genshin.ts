@@ -4,6 +4,8 @@ const UPSTREAM = "https://genshin.jmp.blue";
 const ALLOWED_TYPES = new Set(["characters", "weapons", "artifacts", "materials", "enemies"]);
 const SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const STALE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 200;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 type CacheEntry = { expiresAt: number; body: unknown };
 const cache = new Map<string, CacheEntry>();
@@ -37,8 +39,20 @@ async function fetchJson(path: string): Promise<unknown> {
       (error as Error & { status?: number }).status = 502;
       throw error;
     }
+    cache.delete(path);
     cache.set(path, { body, expiresAt: Date.now() + CACHE_TTL_MS });
+    while (cache.size > MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey === undefined) break;
+      cache.delete(oldestKey);
+    }
     return body;
+  } catch (error) {
+    const status = Number((error as { status?: number }).status) || 502;
+    if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
+      return cached.body;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
