@@ -249,31 +249,39 @@ export function createGenshinRouter() {
     if (!ALLOWED_TYPES.has(type) || !SLUG_PATTERN.test(slug) || !allowedImageTypes.has(imageType)) {
       return res.status(400).json({ error: "Зургийн хүсэлтийн формат буруу байна" });
     }
-    const imagePath = `/assets/images/${type}/${slug}/${imageType}`;
-    const sources = [
-      `${GITHUB_RAW}/${GITHUB_REPO}/${GITHUB_BRANCH}${imagePath}`,
-      `${UPSTREAM}/${type}/${slug}/${imageType}`
-    ];
-    for (const source of sources) {
+
+    // GitHub's extensionless image assets are served as application/octet-stream.
+    // Treat those bytes as PNG; the upstream image endpoint remains a fallback.
+    const githubImage = `${GITHUB_RAW}/${GITHUB_REPO}/${GITHUB_BRANCH}/assets/images/${type}/${slug}/${imageType}`;
+    const apiImage = `${UPSTREAM}/${type}/${slug}/${imageType}`;
+    for (const [source, isGithub] of [[githubImage, true], [apiImage, false]] as const) {
       try {
         const upstream = await fetch(source, {
           headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
-          signal: AbortSignal.timeout(12_000)
+          signal: AbortSignal.timeout(15_000)
         });
         if (!upstream.ok) continue;
-        const contentType = upstream.headers.get("content-type") || "";
-        if (!contentType.toLowerCase().startsWith("image/")) continue;
+        const upstreamType = (upstream.headers.get("content-type") || "").toLowerCase();
+        const acceptedType = upstreamType.startsWith("image/") || (isGithub && upstreamType.includes("application/octet-stream"));
+        if (!acceptedType) continue;
         const bytes = await upstream.arrayBuffer();
-        if (bytes.byteLength === 0 || bytes.byteLength > 8_000_000) continue;
+        if (bytes.byteLength < 8 || bytes.byteLength > 8_000_000) continue;
+        // Verify the PNG signature before returning extensionless GitHub assets.
+        const signature = new Uint8Array(bytes.slice(0, 8));
+        const isPng = signature.length === 8 && signature[0] === 137 && signature[1] === 80 &&
+          signature[2] === 78 && signature[3] === 71 && signature[4] === 13 &&
+          signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
+        const contentType = upstreamType.startsWith("image/") ? upstreamType : (isPng ? "image/png" : "");
+        if (!contentType) continue;
         res.setHeader("Content-Type", contentType);
         res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
         res.setHeader("X-Content-Type-Options", "nosniff");
         return res.status(200).send(Buffer.from(bytes));
       } catch {
-        // Try the next upstream source.
+        // Try the next source.
       }
     }
-    return res.status(404).json({ error: "Энэ дүрийн зураг GitHub болон API эх сурвалжаас олдсонгүй" });
+    return res.status(404).json({ error: "Зургийн эх сурвалжаас хүчинтэй PNG зураг олдсонгүй" });
   });
 
   router.get("/catalog/:type", async (req, res) => {
