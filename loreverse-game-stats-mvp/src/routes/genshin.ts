@@ -297,8 +297,8 @@ export function createGenshinRouter() {
           variants.map(key => characterAssetsCache!.body[key]).find(value => value.iconName || value.sideIconName);
         const asset = base || variant;
         if (asset) assets[id] = {
-          iconName: asset.iconName || asset.sideIconName,
-          sideIconName: asset.sideIconName || asset.iconName
+          iconName: asset.iconName || asset.sideIconName || "",
+          sideIconName: asset.sideIconName || asset.iconName || ""
         };
       }
       res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=21600");
