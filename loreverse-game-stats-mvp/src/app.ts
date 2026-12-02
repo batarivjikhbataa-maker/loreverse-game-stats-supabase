@@ -74,6 +74,31 @@ export function createApp(deps: AppDeps = {}) {
     });
   });
 
+  app.get("/api/public/overview", async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    const admin = provider.createAdminClient();
+    if (!admin) return res.status(503).json({ error: "Public overview is temporarily unavailable" });
+    try {
+      const [profiles, library, players, verified] = await Promise.all([
+        admin.from("game_profiles").select("id", { count: "exact", head: true }),
+        admin.from("game_library").select("id", { count: "exact", head: true }),
+        admin.from("game_profiles").select("id", { count: "exact", head: true }).not("player_identifier", "is", null).neq("player_identifier", ""),
+        admin.from("game_stats").select("id", { count: "exact", head: true }).eq("verified", true)
+      ]);
+      const error = profiles.error || library.error || players.error || verified.error;
+      if (error) return res.status(503).json({ error: "Overview data unavailable" });
+      res.json({
+        profiles: profiles.count ?? 0,
+        library: library.count ?? 0,
+        players: players.count ?? 0,
+        verifiedStats: verified.count ?? 0,
+        updatedAt: new Date().toISOString()
+      });
+    } catch {
+      res.status(503).json({ error: "Overview data unavailable" });
+    }
+  });
+
   app.get("/api/health", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const diag = provider.getDiagnostics?.();
