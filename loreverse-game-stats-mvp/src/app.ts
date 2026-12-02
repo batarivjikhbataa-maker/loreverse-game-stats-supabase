@@ -1,5 +1,5 @@
 import express from "express";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 import helmet from "helmet";
 import { createAiRouter } from "./ai.js";
 import { createCommunityRouter } from "./routes/community.js";
@@ -122,7 +122,7 @@ export function createApp(deps: AppDeps = {}) {
   app.use("/api/community", rateLimit(120, 60_000), createCommunityRouter(provider));
   app.use("/api/ai", createAiRouter(provider));
 
-  app.use(express.static(path.resolve(__dirname, "../public")));
+  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
 
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error("Request failed:", err instanceof Error ? err.message : "unknown error");
