@@ -663,10 +663,38 @@
             </div>
             <div class="small muted" style="margin-top:10px">ID: <span class="mono">${esc(p.playerIdentifier)}</span></div>
             ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
+            ${p.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(p.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-public-genshin="${esc(p.id)}"><p class="small muted">Нийтийн Genshin Showcase ачаалж байна…</p></div>` : ""}
           </div>
         </article>`;
       })
       .join("");
+
+    // Public showcase is loaded only from game_profiles rows explicitly marked is_public=true.
+    for (const p of state.community) {
+      if (p.gameId !== "genshin_impact" || !/^\\d{9,10}$/.test(String(p.playerIdentifier || ""))) continue;
+      const target = el.querySelector('[data-public-genshin="' + CSS.escape(String(p.id)) + '"]');
+      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") continue;
+      target.dataset.loading = "true";
+      try {
+        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(String(p.playerIdentifier)));
+        const info = data.playerInfo || {};
+        const chars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+        const rows = [
+          ["Тоглогч", info.nickname || p.displayName],
+          ["Adventure Rank", info.level ?? "—"],
+          ["World Level", info.worldLevel ?? "—"],
+          ["Showcase дүр", chars.length]
+        ];
+        target.innerHTML = '<div class="small" style="margin-top:12px;padding:12px;border:1px solid var(--line-soft);border-radius:10px"><strong>Genshin Impact · Нийтийн Showcase</strong><div class="meta-line" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">' +
+          rows.map(([label,value]) => '<span>' + esc(label) + ': <b>' + esc(value) + '</b></span>').join("") +
+          '</div></div>';
+        target.dataset.loaded = "true";
+      } catch (error) {
+        target.innerHTML = '<p class="small muted">Genshin Showcase одоогоор ачааллах боломжгүй: ' + esc(error.message) + '</p>';
+      } finally {
+        delete target.dataset.loading;
+      }
+    }
   }
 
   async function loadLibrary() {
