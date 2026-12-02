@@ -786,12 +786,22 @@
   function renderGenshinCatalog() {
     const grid = $("genshin-catalog");
     if (!grid) return;
-    const query = $("genshin-search").value.trim().toLowerCase();
-    const filtered = genshinState.items.filter(item => item.toLowerCase().includes(query));
-    grid.innerHTML = filtered.map(slug => `<article class="item-card genshin-item-card">
-      <div><div class="meta-line">GENSHIN IMPACT · ${esc(genshinState.type)}</div><h3>${esc(slug.replace(/-/g, " "))}</h3><p class="small muted">${esc(slug)}</p></div>
-      <button class="btn secondary sm" type="button" data-genshin-slug="${esc(slug)}">Дэлгэрэнгүй</button>
-    </article>`).join("") || '<div class="empty-box">Хайлтад тохирох мэдээлэл олдсонгүй.</div>';
+    const query = $("genshin-search").value.trim().toLocaleLowerCase();
+    const filtered = genshinState.items.filter(item => item.toLocaleLowerCase().includes(query));
+    const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
+    const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
+    grid.innerHTML = filtered.map(slug => {
+      const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      return `<article class="genshin-card">
+        <div class="genshin-card-art genshin-art-${esc(genshinState.type)}"><span>${typeMarks[genshinState.type] || "✦"}</span></div>
+        <div class="genshin-card-body">
+          <span class="genshin-card-type">${esc(typeLabels[genshinState.type] || "Genshin Impact")}</span>
+          <h3>${esc(title)}</h3>
+          <p>${esc(slug)}</p>
+          <button class="btn secondary sm" type="button" data-genshin-slug="${esc(slug)}">Мэдээлэл харах <span aria-hidden="true">→</span></button>
+        </div>
+      </article>`;
+    }).join("") || '<div class="empty-box">Хайлтад тохирох мэдээлэл олдсонгүй.</div>';
   }
 
   const genshinFieldLabels = {
@@ -840,14 +850,19 @@
     const complex = ordered.filter(key => data[key] !== null && (Array.isArray(data[key]) || typeof data[key] === "object"));
     const heading = esc(data.name || data.title || slug.replace(/-/g, " "));
     $("genshin-detail-title").textContent = heading;
+    const summaryKeys = scalar.filter(key => ["element","vision","weapon","weapon_type","rarity","region","nation","affiliation","birthday","base_hp","base_attack","base_defense"].includes(key));
+    const otherKeys = scalar.filter(key => !["name","title","description"].includes(key) && !summaryKeys.includes(key));
+    const description = data.description ? '<p class="genshin-detail-description">' + genshinValue(data.description) + '</p>' : "";
     $("genshin-detail-json").innerHTML =
-      '<div class="genshin-detail-overview">' + scalar.map(key =>
+      '<div class="genshin-detail-hero"><div class="genshin-detail-emblem">✦</div><div><span class="genshin-card-type">GENSHIN IMPACT · ' + esc(genshinState.type) + '</span><h3>' + heading + '</h3>' + description + '</div></div>' +
+      (summaryKeys.length ? '<div class="genshin-detail-overview">' + summaryKeys.map(key =>
         '<div class="genshin-detail-field"><span>' + esc(genshinLabel(key)) + '</span><strong>' + genshinValue(data[key]) + '</strong></div>'
-      ).join("") + '</div>' +
+      ).join("") + '</div>' : '') +
+      otherKeys.map(key => '<div class="genshin-detail-field genshin-detail-extra"><span>' + esc(genshinLabel(key)) + '</span><strong>' + genshinValue(data[key]) + '</strong></div>').join("") +
       complex.map(key =>
         '<section class="genshin-detail-section"><h4>' + esc(genshinLabel(key)) + '</h4>' + genshinValue(data[key]) + '</section>'
       ).join("") +
-      '<p class="small muted">Эх сурвалжийн өгөгдөл. Зарим талбар дутуу эсвэл англи хэлээр байж болно.</p>';
+      '<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. Зарим талбар дутуу эсвэл англи хэлээр байж болно.</p>';
   }
 
   async function loadGenshinDetail(slug) {
