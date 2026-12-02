@@ -1500,7 +1500,7 @@
     const artifacts = equips.filter(item => item.reliquary);
     const equipIcon = item => item.flat?.icon || "";
     const itemName = item => item.flat?.nameTextMapHash ? (item.flat.name || item.flat.setNameTextMapHash || "Тоноглол") : "Тоноглол";
-    const propNames = {FIGHT_PROP_HP:"HP",FIGHT_PROP_ATTACK:"ATK",FIGHT_PROP_DEFENSE:"DEF",FIGHT_PROP_HP_PERCENT:"HP%",FIGHT_PROP_ATTACK_PERCENT:"ATK%",FIGHT_PROP_DEFENSE_PERCENT:"DEF%",FIGHT_PROP_CRITICAL:"CRIT Rate",FIGHT_PROP_CRITICAL_HURT:"CRIT DMG",FIGHT_PROP_CHARGE_EFFICIENCY:"Energy Recharge",FIGHT_PROP_ELEMENT_MASTERY:"Elemental Mastery",FIGHT_PROP_HEAL_ADD:"Healing Bonus",FIGHT_PROP_PHYSICAL_ADD_HURT:"Physical DMG"};
+    const propNames = {FIGHT_PROP_HP:"HP",FIGHT_PROP_ATTACK:"Довтолгоо",FIGHT_PROP_DEFENSE:"Хамгаалалт",FIGHT_PROP_HP_PERCENT:"HP%",FIGHT_PROP_ATTACK_PERCENT:"Довтолгооны хувь",FIGHT_PROP_DEFENSE_PERCENT:"Хамгаалалтын хувь",FIGHT_PROP_CRITICAL:"Шүүмжит цохилтын магадлал",FIGHT_PROP_CRITICAL_HURT:"Шүүмжит цохилтын гэмтэл",FIGHT_PROP_CHARGE_EFFICIENCY:"Эрчим хүч нөхөн сэргээх",FIGHT_PROP_ELEMENT_MASTERY:"Элементийн мэдлэг",FIGHT_PROP_HEAL_ADD:"Эдгэрүүлэлтийн нэмэгдэл",FIGHT_PROP_PHYSICAL_ADD_HURT:"Биеийн гэмтэл",FIGHT_PROP_FIRE_ADD_HURT:"Галын гэмтэл",FIGHT_PROP_WATER_ADD_HURT:"Усны гэмтэл",FIGHT_PROP_ELEC_ADD_HURT:"Цахилгааны гэмтэл",FIGHT_PROP_ICE_ADD_HURT:"Мөсний гэмтэл",FIGHT_PROP_WIND_ADD_HURT:"Салхины гэмтэл",FIGHT_PROP_ROCK_ADD_HURT:"Чулууны гэмтэл",FIGHT_PROP_GRASS_ADD_HURT:"Байгалийн гэмтэл"};
     const substatRows = item => (item.flat?.reliquarySubstats || []).map(s =>
       '<div><span>' + esc(propNames[s.appendPropId] || s.appendPropId || "Stat") + '</span><b>' +
       (Number(s.statValue) >= 1 ? Number(s.statValue).toFixed(0) : (Number(s.statValue)*100).toFixed(1)+"%") + '</b></div>'
@@ -1510,25 +1510,25 @@
     const weaponSecondaryName = weaponSecondary?.appendPropId || weaponSecondary?.statType || "";
     const weaponHtml = weapon ? '<article class="enka-weapon">' + image(equipIcon(weapon),"enka-equip-icon", "Зэвсэг") +
       '<div><b>' + esc(itemName(weapon)) + '</b><span>Lv. ' + esc(weapon.weapon?.level ?? "—") +
-      ' · Refinement ' + (Number(Object.values(weapon.weapon?.affixMap || {})[0] || 0)+1) +
+      ' · Сайжруулалтын зэрэг ' + (Number(Object.values(weapon.weapon?.affixMap || {})[0] || 0)+1) +
       '</span><small>Base ATK: ' + esc(weaponStats[0]?.statValue ?? "—") +
       (weaponSecondary ? ' · ' + esc(propNames[weaponSecondaryName] || weaponSecondaryName) + ': ' + esc(weaponSecondary.statValue) : '') +
       '</small></div></article>'
       : '<p class="muted small">Зэвсгийн мэдээлэл ирээгүй.</p>';
     const artifactSlots = {
-      EQUIP_BRACER: "Flower of Life",
-      EQUIP_NECKLACE: "Plume of Death",
-      EQUIP_SHOES: "Sands of Eon",
-      EQUIP_RING: "Goblet of Eonothem",
-      EQUIP_DRESS: "Circlet of Logos"
+      EQUIP_BRACER: "Амьдралын цэцэг",
+      EQUIP_NECKLACE: "Үхлийн өд",
+      EQUIP_SHOES: "Цаг хугацааны элс",
+      EQUIP_RING: "Орон зайн аяга",
+      EQUIP_DRESS: "Ухаарлын титэм"
     };
     const artifactHtml = artifacts.map(item => {
-      const slotName = artifactSlots[item.flat?.equipType] || "Artifact";
+      const slotName = artifactSlots[item.flat?.equipType] || "Артефакт";
       return '<article class="enka-artifact">' +
       '<header>' + image(equipIcon(item),"enka-artifact-icon",slotName) +
       '<div><b>' + esc(slotName) + '</b><span>Lv. ' + esc(item.reliquary?.level ?? "—") +
-      ' · Artifact</span></div></header>' +
-      '<div class="enka-mainstat"><span>' + esc(propNames[item.flat?.reliquaryMainstat?.mainPropId] || item.flat?.reliquaryMainstat?.mainPropId || "Main stat") +
+      ' · Артефакт</span></div></header>' +
+      '<div class="enka-mainstat"><span>' + esc(propNames[item.flat?.reliquaryMainstat?.mainPropId] || item.flat?.reliquaryMainstat?.mainPropId || "Үндсэн үзүүлэлт") +
       '</span><b>' + esc(item.flat?.reliquaryMainstat?.statValue ?? "—") + '</b></div>' +
       '<div class="enka-substats">' + substatRows(item) + '</div></article>';
     }).join("");
