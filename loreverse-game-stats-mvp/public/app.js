@@ -1616,11 +1616,11 @@
     const costs = data.costs;
     if (costs && typeof costs === "object") {
       const materialSlug = value => String(value || "").normalize("NFKD")
-        .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "").toLowerCase()
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const ascensionEntries = Object.entries(costs)
-        .filter(([key, items]) => /^ascend\\d+$/i.test(key) && Array.isArray(items))
-        .sort(([a], [b]) => Number(a.replace(/\\D/g, "")) - Number(b.replace(/\\D/g, "")));
+        .filter(([key, items]) => /^ascend\d+$/i.test(key) && Array.isArray(items))
+        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\\D/g, "")));
       ascensionEntries.forEach(([key, items]) => {
         const materialCards = items.filter(item => item && typeof item === "object")
           .map(item => {
@@ -1636,7 +1636,7 @@
               '</small></span></li>';
           }).filter(Boolean);
         if (!materialCards.length) return;
-        const level = Number(key.replace(/\\D/g, "")) || 0;
+        const level = Number(key.replace(/\D/g, "")) || 0;
         sections.push('<section class="genshin-detail-section genshin-ascension"><h4>Өсөлт ' + level +
           '</h4><ul class="genshin-detail-list genshin-material-grid">' + materialCards.join("") +
           '</ul></section>');
