@@ -92,20 +92,61 @@
     if (title && state.catalog[0]) title.value = state.catalog[0].name;
   }
 
+  const gameDetails = {
+    cs2: { overview:"Counter-Strike 2 бол багийн тактикийн FPS тоглоом. Terrorist болон Counter-Terrorist багууд раунд тутам зорилгоо биелүүлэхээр өрсөлдөнө.", maps:"Dust II, Mirage, Inferno, Nuke, Ancient, Anubis, Overpass", modes:"Competitive, Premier, Casual, Deathmatch, Arms Race", data:"Steam профайл болон боломжтой Steam статистиктай холбож болно." },
+    dota2: { overview:"Dota 2 бол таван тоглогчтой хоёр баг Ancient-ийг устгах зорилгоор өрсөлддөг MOBA тоглоом.", maps:"Нэг үндсэн 5v5 газрын зураг; улирал, тоглоомын горимоос хамааран өөрчлөлт орно.", modes:"All Pick, Turbo, Ranked, Ability Draft болон бусад горим", data:"Баатар, тоглолт, MMR болон Steam-ээр авах боломжтой статистик." },
+    pubg_mobile: { overview:"PUBG MOBILE бол олон тоглогч нэг талбарт бууж, амьд үлдэх Battle Royale тоглоом.", maps:"Erangel, Miramar, Sanhok, Vikendi, Livik (горим, хувилбараас хамаарна)", modes:"Classic, Ranked, Arena болон улирлын тусгай горимууд", data:"Тоглогчийн ID, сервер болон гараар баталгаажуулсан үзүүлэлт." },
+    mobile_legends: { overview:"Mobile Legends: Bang Bang бол таван тоглогчтой хоёр багийн MOBA тоглоом.", maps:"The Land of Dawn — үндсэн 5v5 талбар.", modes:"Ranked, Classic, Brawl болон тусгай горимууд", data:"Тоглогчийн ID, сервер, rank болон гараар оруулсан статистик." },
+    valorant: { overview:"VALORANT бол тусгай чадвартай Agent-ууд оролцдог 5v5 тактикийн FPS тоглоом.", maps:"Ascent, Bind, Haven, Split, Lotus, Sunset болон идэвхтэй map pool-ийн бусад газрын зураг.", modes:"Competitive, Unrated, Swiftplay, Spike Rush, Deathmatch", data:"Riot аккаунтын нууц үг шаардахгүй; баталгаатай нийтийн API боломж хязгаарлагдмал." },
+    league_of_legends: { overview:"League of Legends бол хоёр баг Nexus-ийг устгах зорилгоор өрсөлддөг MOBA тоглоом.", maps:"Summoner's Rift, Howling Abyss (ARAM) болон тусгай горимын талбарууд.", modes:"Ranked Solo/Duo, Flex, Normal, ARAM болон улирлын горимууд", data:"Riot ID болон бүсийн мэдээлэл; статистикийн холболт тусдаа тохиргоо шаарддаг." },
+    genshin_impact: { overview:"Genshin Impact бол Teyvat ертөнцөд өрнөх нээлттэй ертөнцийн action RPG. Дүрүүд, элемент, зэвсэг, artifact болон багийн зохиомж чухал.", maps:"Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan болон нээгдсэн бусад бүс.", modes:"Story, Exploration, Domains, Spiral Abyss, Events", data:"UID-аар нээлттэй Character Showcase-ийн дүр, build мэдээллийг татаж болно. Бүх аккаунтын дата биш." },
+    honkai_star_rail: { overview:"Honkai: Star Rail бол ээлжит тулаант RPG бөгөөд Trailblazer Astral Express-ээр олон ертөнцөөр аялна.", maps:"Herta Space Station, Jarilo-VI, Xianzhou Luofu, Penacony болон дараагийн аяллын бүсүүд.", modes:"Story, Simulated Universe, Forgotten Hall, Pure Fiction, Apocalyptic Shadow", data:"Нээлттэй профайл болон тоглогчийн оруулсан мэдээллээс хамаарна." },
+    free_fire: { overview:"Garena Free Fire бол богино хугацааны Battle Royale болон багийн тулаант горимтой mobile shooter.", maps:"Bermuda, Purgatory, Kalahari, Alpine, NeXTerra (горим, улирлаас хамаарна).", modes:"Battle Royale, Clash Squad болон тусгай горимууд", data:"Тоглогчийн ID, бүс болон гараар баталгаажуулсан статистик." },
+    roblox: { overview:"Roblox бол хэрэглэгчдийн бүтээсэн олон төрлийн туршлага, тоглоомыг нэг платформд нэгтгэсэн орчин.", maps:"Нэгдсэн ганц газрын зураг байхгүй. Experience бүр өөрийн map болон ертөнцтэй.", modes:"Experience бүрийн дүрэм, тоглолтын төрөл өөр.", data:"Roblox хэрэглэгчийн нэр эсвэл ID; experience тус бүрийн мэдээлэл тусдаа." }
+  };
+
+  function showGameDetails(gameId) {
+    const g = state.catalog.find(x => x.id === gameId);
+    const d = gameDetails[gameId];
+    if (!g || !d) return;
+    const modal = $("game-details-modal");
+    if (!modal) return;
+    $("game-details-title").textContent = g.name;
+    $("game-details-body").innerHTML = `
+      <div class="game-details-meta"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
+      <section><h4>Тоглоомын тухай</h4><p>${esc(d.overview)}</p></section>
+      <section><h4>Газрын зураг / бүс</h4><p>${esc(d.maps)}</p></section>
+      <section><h4>Тоглоомын горимууд</h4><p>${esc(d.modes)}</p></section>
+      <section><h4>LOREVERSE дахь мэдээлэл</h4><p>${esc(d.data)}</p></section>
+      ${gameId === "genshin_impact" ? '<button class="btn sm" type="button" id="open-genshin-hub">Genshin каталог нээх</button>' : ""}
+      <p class="small muted">Тайлбар: газрын зураг, горимын жагсаалт нь хувилбар болон улирлаас шалтгаалан өөрчлөгдөж болно.</p>
+    `;
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    const hub = $("open-genshin-hub");
+    if (hub) hub.onclick = () => { modal.hidden = true; document.body.classList.remove("modal-open"); switchSection("genshin"); };
+  }
+
+  const gameDetailsClose = document.getElementById("game-details-close");
+  const gameDetailsModal = document.getElementById("game-details-modal");
+  if (gameDetailsClose && gameDetailsModal) {
+    gameDetailsClose.addEventListener("click", () => { gameDetailsModal.hidden = true; document.body.classList.remove("modal-open"); });
+    gameDetailsModal.addEventListener("click", event => {
+      if (event.target === gameDetailsModal) { gameDetailsModal.hidden = true; document.body.classList.remove("modal-open"); }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !gameDetailsModal.hidden) { gameDetailsModal.hidden = true; document.body.classList.remove("modal-open"); }
+    });
+  }
+
   function renderSupportedGames() {
     const el = $("supported-games");
     if (!el) return;
     $("catalog-count").textContent = state.catalog.length + " тоглоом";
-    const marks = {
-      cs2: "CS2", dota2: "DOTA", pubg_mobile: "PUBG", mobile_legends: "ML",
-      valorant: "VAL", league_of_legends: "LOL", genshin_impact: "GI",
-      honkai_star_rail: "HSR", free_fire: "FF", roblox: "RBLX"
-    };
-    // Official store / publisher artwork. CSS gradient remains as a fallback.
     const coverImages = {
       cs2: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
       dota2: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_hero.jpg",
-      pubg_mobile: "https://cdn.cloudflare.steamstatic.com/steam/apps/578080/library_hero.jpg",
+      pubg_mobile: "https://play-lh.googleusercontent.com/8YzTqXzYq3Zy0yYkVw0mXv2j1wQY0f0gY5n2Y8y0YQ0=s512",
       mobile_legends: "https://play-lh.googleusercontent.com/D8r13ijO9c-0_1N-CP4d63mR1w6YhDuR2mBQUl27ELJAx0sKdaKtM5vCUnSLODKBVzUx7rZ9cW4Ir9jYiufsSQ=s512",
       genshin_impact: "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=s512",
       honkai_star_rail: "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=s512",
@@ -118,15 +159,21 @@
       const owned = state.library.some(x => x.gameId === g.id);
       const apiLabel = g.hasOfficialApi ? "Steam API боломжтой" : "Гараар мэдээлэл оруулна";
       return `<article class="game-catalog-card">
-        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} cover" loading="lazy" onerror="this.remove()">` : ""}</div>
+        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} постер" loading="lazy" onerror="this.remove()">` : ""}</div>
         <div class="game-catalog-info">
           <h4>${esc(g.name)}</h4>
           <div class="meta-line"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
           <p class="small muted">${apiLabel}</p>
-          <button class="btn sm ${owned ? "secondary" : ""}" type="button" data-add-catalog="${esc(g.id)}" ${owned ? "disabled" : ""}>${owned ? "Санд нэмсэн" : "+ Сандаа нэмэх"}</button>
+          <div class="game-card-actions">
+            <button class="btn sm ${owned ? "secondary" : ""}" type="button" data-add-catalog="${esc(g.id)}" ${owned ? "disabled" : ""}>${owned ? "Санд нэмсэн" : "+ Сандаа нэмэх"}</button>
+            <button class="btn secondary sm" type="button" data-game-details="${esc(g.id)}">Мэдээлэл харах</button>
+          </div>
         </div>
       </article>`;
     }).join("");
+    el.querySelectorAll("[data-game-details]").forEach(btn => {
+      btn.onclick = () => showGameDetails(btn.dataset.gameDetails);
+    });
     el.querySelectorAll("[data-add-catalog]").forEach(btn => {
       btn.onclick = () => {
         if (!state.session) {
