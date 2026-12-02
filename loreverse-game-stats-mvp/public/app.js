@@ -1586,10 +1586,10 @@
         ["Идэвхийн нэр", read("effectName", "passiveName", "passive")]
       ],
       artifacts: [
-        ["Ховор чанар", read("maxRarity", "rarity", "quality")],
-        ["2 хэсгийн бонус", read("2pc", "twoPieceBonus")],
-        ["4 хэсгийн бонус", read("4pc", "fourPieceBonus")],
-        ["Тайлбар", read("description", "desc")]
+        ["Дээд ховор чанар", read("max_rarity", "maxRarity", "rarity", "quality")],
+        ["1 хэсгийн бонус", read("1-piece_bonus", "1pc", "onePieceBonus")],
+        ["2 хэсгийн бонус", read("2-piece_bonus", "2pc", "twoPieceBonus")],
+        ["4 хэсгийн бонус", read("4-piece_bonus", "4pc", "fourPieceBonus")]
       ],
       materials: [
         ["Ховор чанар", read("rarity", "rank", "quality")],
@@ -1612,6 +1612,43 @@
         '</span><strong>' + esc(text) + '</strong></div>' : "";
     }).filter(Boolean);
 
+    let artifactInfoSection = "";
+    if (genshinState.type === "artifacts") {
+      const artifactSlots = [
+        ["flower", "Цэцэг", "Flower of Life"],
+        ["plume", "Өд", "Plume of Death"],
+        ["sands", "Цаг", "Sands of Eon"],
+        ["goblet", "Аяга", "Goblet of Eonothem"],
+        ["circlet", "Титэм", "Circlet of Logos"]
+      ];
+      const pieceCards = artifactSlots.map(([key, label, english]) => {
+        const src = "/api/games/genshin/image/artifacts/" + encodeURIComponent(slug) + "/" + key;
+        return '<article class="genshin-artifact-piece"><div class="genshin-artifact-piece-image"><img data-artifact-piece src="' + esc(src) + '" data-fallback="/api/games/genshin/image/artifacts/' + encodeURIComponent(slug) + '/icon" alt="' + esc(english) + '" loading="lazy"></div><strong>' + label + '</strong><span>' + esc(english) + '</span></article>';
+      }).join("");
+      const bonusRows = [
+        ["1-piece_bonus", "1 хэсгийн бонус"],
+        ["2-piece_bonus", "2 хэсгийн бонус"],
+        ["4-piece_bonus", "4 хэсгийн бонус"]
+      ].map(([key, label]) => {
+        const value = data[key] || data[key.replace(/-/g, "")];
+        if (typeof value !== "string" || !value.trim()) return "";
+        return '<section class="genshin-artifact-bonus"><h5>' + label + '</h5><p>' + esc(translateGenshinText(value)) + '</p></section>';
+      }).join("");
+      const statGroups = [
+        ["Цэцэг · Үндсэн үзүүлэлт", "Тогтмол HP"],
+        ["Өд · Үндсэн үзүүлэлт", "Тогтмол ATK"],
+        ["Цаг · Үндсэн үзүүлэлт", "HP% · ATK% · DEF% · Элементийн мастер · Energy Recharge"],
+        ["Аяга · Үндсэн үзүүлэлт", "HP% · ATK% · DEF% · Элементийн мастер · Элементийн гэмтлийн бонус · Биеийн гэмтлийн бонус"],
+        ["Титэм · Үндсэн үзүүлэлт", "HP% · ATK% · DEF% · Элементийн мастер · CRIT Rate · CRIT DMG · Эдгэрүүлэлтийн бонус"]
+      ];
+      const statTable = statGroups.map(([slot, values]) => '<div class="genshin-detail-field"><span>' + slot + '</span><strong>' + values + '</strong></div>').join("");
+      const substats = "HP · HP% · ATK · ATK% · DEF · DEF% · Элементийн мастер · Energy Recharge · CRIT Rate · CRIT DMG";
+      artifactInfoSection = '<section class="genshin-detail-section"><h4>Артефактын таван хэсэг</h4><div class="genshin-artifact-pieces">' + pieceCards + '</div></section>' +
+        (bonusRows ? '<section class="genshin-detail-section"><h4>Багцын бонус</h4>' + bonusRows + '</section>' : '<section class="genshin-detail-section"><h4>Багцын бонус</h4><p class="small muted">Эх сурвалжид бонусын мэдээлэл ирээгүй байна.</p></section>') +
+        '<section class="genshin-detail-section"><h4>Үндсэн үзүүлэлтийн боломжит сонголт</h4><div class="genshin-detail-overview">' + statTable + '</div><p class="small muted">Эдгээр нь тухайн хэсэгт гарах боломжтой үндсэн үзүүлэлтүүд; нэг артефакт дээр бүгд зэрэг гарахгүй.</p></section>' +
+        '<section class="genshin-detail-section"><h4>Дэд үзүүлэлтүүд</h4><p class="genshin-detail-description">' + substats + '</p><p class="small muted">Нэг артефакт дээр ижил төрлийн дэд үзүүлэлт давхардахгүй.</p></section>' +
+        '<section class="genshin-detail-section"><h4>Домэйн ба тохирох дүрүүд</h4><p class="small muted">Одоогийн genshin-db артефактын өгөгдөлд домэйн болон дүрийн build-ийн баталгаатай холбоос байхгүй. Баталгаагүй зөвлөмж зохиож харуулахгүй.</p></section>';
+    }
     let characterInfoSection = "";
     if (genshinState.type === "characters") {
       const renderCharacterCards = (items, kind) => {
@@ -1745,7 +1782,7 @@
       '</h3>' + description + '</div></div>' +
       '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
-      '</section>' + characterInfoSection + weaponInfoSection + statsSection + extraDetails +
+      '</section>' + characterInfoSection + artifactInfoSection + weaponInfoSection + statsSection + extraDetails +
       (genshinState.type === "characters" ? renderGenshinTeam(slug) : "") +
       '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Зөвхөн эх сурвалжид байгаа мэдээллийг харуулна.</p>';
     const refinementSelect = root.querySelector("[data-weapon-refinement]");
@@ -1761,6 +1798,18 @@
       copy.innerHTML = text
         ? '<p class="genshin-detail-description">' + esc(text) + '</p>'
         : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>';
+    });
+    root.querySelectorAll("[data-artifact-piece]").forEach(img => {
+      img.addEventListener("error", () => {
+        const fallback = img.dataset.fallback;
+        if (fallback && !img.dataset.fallbackTried) {
+          img.dataset.fallbackTried = "true";
+          img.src = fallback;
+          return;
+        }
+        img.hidden = true;
+        img.closest(".genshin-artifact-piece-image")?.classList.add("no-artifact-image");
+      });
     });
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
