@@ -318,17 +318,31 @@
       el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Тоглоомын профайл үүсгэхийн тулд нэвтэрнэ үү.</div>`;
       return;
     }
-    if (!state.profiles.length) {
-      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Нэг хэрэглэгч олон тоглоомын профайл үүсгэж болно.</div>`;
-      return;
-    }
+
     const groups = new Map();
     state.profiles.forEach(p => {
       const key = [p.displayName.trim().toLocaleLowerCase(), p.avatarUrl || "", p.bio || "", String(p.isPublic)].join("|");
       if (!groups.has(key)) groups.set(key, { anchor: p, games: [] });
       groups.get(key).games.push(p);
     });
-    el.innerHTML = Array.from(groups.values()).map(group => {
+
+    const savedIds = state.library.filter(g => String(g.playerIdentifier || "").trim());
+    const savedIdsHtml = savedIds.length ? `
+      <article class="panel" style="grid-column:1/-1">
+        <h3>Тоглоомын санд хадгалсан ID</h3>
+        <p class="small muted">Тоглоомын санд UID/ID хадгалахад энд автоматаар харагдана.</p>
+        <div style="display:grid;gap:10px">
+          ${savedIds.map(g => `
+            <div style="padding:12px;border:1px solid var(--line-soft);border-radius:10px">
+              <div class="avatar-row" style="justify-content:space-between;align-items:center">
+                <div><strong>${esc(g.gameTitle)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span></div></div>
+                <span class="small muted">${esc(g.platform || "")}</span>
+              </div>
+              ${g.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="actions-row" style="margin-top:8px"><button class="btn sm" type="button" data-genshin-profile-uid="${esc(g.playerIdentifier)}">Showcase харах</button></div>` : ""}
+            </div>`).join("")}
+        </div>
+      </article>` : "";
+    const profileCards = Array.from(groups.values()).map(group => {
       const p = group.anchor;
       const avatar = safeHttps(p.avatarUrl);
       return `
@@ -356,6 +370,7 @@
           <div class="actions-row"><button class="btn sm" type="button" data-add-game="${esc(p.id)}">+ Тоглоом нэмэх</button></div>
         </article>`;
     }).join("");
+    el.innerHTML = savedIdsHtml + (profileCards || `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Тоглоомын санд хадгалсан ID дээрх хэсэгт харагдана.</div>`);
     el.querySelectorAll("[data-genshin-profile-uid]").forEach(btn => {
       btn.onclick = () => {
         switchSection("genshin");
@@ -654,6 +669,7 @@
     const data = await api("/api/library?" + p.toString());
     state.library = data.games || [];
     renderLibrary();
+    renderProfiles();
   }
 
   async function loadProfiles() {
