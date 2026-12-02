@@ -85,6 +85,53 @@
     }
   }
 
+  function renderSupportedGames() {
+    const el = $("supported-games");
+    if (!el) return;
+    $("catalog-count").textContent = state.catalog.length + " тоглоом";
+    const marks = {
+      cs2: "CS2", dota2: "DOTA", pubg_mobile: "PUBG", mobile_legends: "ML",
+      valorant: "VAL", league_of_legends: "LOL", genshin_impact: "GI",
+      honkai_star_rail: "HSR", free_fire: "FF", roblox: "RBLX"
+    };
+    el.innerHTML = state.catalog.map(g => {
+      const owned = state.library.some(x => x.gameId === g.id);
+      const apiLabel = g.hasOfficialApi ? "Steam API боломжтой" : "Гараар мэдээлэл оруулна";
+      return `<article class="game-catalog-card">
+        <div class="game-cover game-cover-${esc(g.id)}"><span>${esc(marks[g.id] || g.name.slice(0,3).toUpperCase())}</span></div>
+        <div class="game-catalog-info">
+          <h4>${esc(g.name)}</h4>
+          <div class="meta-line"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
+          <p class="small muted">${apiLabel}</p>
+          <button class="btn sm ${owned ? "secondary" : ""}" type="button" data-add-catalog="${esc(g.id)}" ${owned ? "disabled" : ""}>${owned ? "Санд нэмсэн" : "+ Сандаа нэмэх"}</button>
+        </div>
+      </article>`;
+    }).join("");
+    el.querySelectorAll("[data-add-catalog]").forEach(btn => {
+      btn.onclick = () => {
+        if (!state.session) {
+          showGlobalNotice("Тоглоомын санд нэмэхийн тулд эхлээд нэвтэрнэ үү.", "error");
+          $("auth-open-btn").click();
+          return;
+        }
+        const g = state.catalog.find(x => x.id === btn.dataset.addCatalog);
+        if (!g) return;
+        $("lib-id").value = "";
+        $("lib-preset").value = g.id;
+        $("lib-game-id").value = g.id;
+        $("lib-game-title").value = g.name;
+        $("lib-genre").value = g.genre;
+        $("lib-platform").value = g.platforms[0] || "PC";
+        $("lib-player-id").value = "";
+        $("lib-status").value = "playing";
+        $("lib-notes").value = "";
+        $("library-form-title").textContent = "Шинэ тоглоом нэмэх";
+        $("library-form-panel").hidden = false;
+        $("library-form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+  }
+
   function renderAuthUI() {
     const user = state.session?.user || null;
     $("auth-open-btn").hidden = Boolean(user);
@@ -1060,6 +1107,7 @@
       state.config = cfg;
       state.catalog = catalogRes.games || [];
       populateGameSelects();
+      renderSupportedGames();
 
       if (!cfg.steamStatsApiConfigured) {
         $("steam-api-status-text").textContent =
