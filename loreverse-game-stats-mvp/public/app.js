@@ -1521,10 +1521,21 @@
     ["Elemental Orbs and Particles", "Элементийн бөмбөлөг болон бөөм"],
     ["This effect will be triggered even if the character is off-field.", "Дүр талбай дээр байхгүй байсан ч энэ нөлөө идэвхжинэ."]
   ];
+  // Resolve duplicate glossary entries once, then apply the longest source phrases first.
+  // This prevents short tokens such as "ATK" from breaking longer rules such as
+  // "ATK is increased by" and leaving mixed Mongolian/English sentences.
+  const genshinTranslationMap = new Map(genshinTextTranslations);
+  genshinTranslationMap.set("A Teaspoon of Transcendence", "Трансценденцийн цайны халбага");
+  const genshinTranslationRules = [...genshinTranslationMap.entries()]
+    .filter(([source, target]) => source && target)
+    .sort((a, b) => b[0].length - a[0].length);
+
   function translateGenshinText(value) {
     if (typeof value !== "string") return value;
     let translated = value;
-    for (const pair of genshinTextTranslations) translated = translated.split(pair[0]).join(pair[1]);
+    for (const [source, target] of genshinTranslationRules) {
+      translated = translated.split(source).join(target);
+    }
     return translated;
   }
 
