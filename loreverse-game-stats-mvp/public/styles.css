@@ -1591,3 +1591,21 @@ th.num {
  .community-comment-form{align-items:stretch}
  .community-comment-form button{white-space:nowrap}
 }
+
+
+/* Game catalog detail action and in-app information modal */
+.game-card-actions { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.game-card-actions .btn { min-height:34px; }
+.game-details-card { width:min(620px,100%); max-height:min(86dvh,820px); overflow:auto; }
+.game-details-card .section-header { align-items:center; }
+.game-details-card h2 { margin:0; font-size:20px; }
+.game-details-meta { display:flex; flex-wrap:wrap; gap:7px; color:var(--muted); font-size:12px; margin:0 0 16px; }
+#game-details-body section { padding:12px 0; border-top:1px solid var(--line-soft); }
+#game-details-body h4 { margin:0 0 6px; font-size:14px; }
+#game-details-body p { margin:0; color:var(--muted); line-height:1.65; font-size:13px; }
+#game-details-body .small { margin-top:14px; }
+@media (max-width:520px) {
+  .game-card-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .game-card-actions .btn { padding:8px 9px; font-size:11px; white-space:normal; }
+  .game-details-card { padding:16px; }
+}
