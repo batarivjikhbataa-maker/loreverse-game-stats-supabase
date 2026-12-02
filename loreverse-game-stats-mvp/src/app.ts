@@ -99,6 +99,39 @@ export function createApp(deps: AppDeps = {}) {
     }
   });
 
+  app.get("/public/overview.svg", async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    res.type("image/svg+xml");
+    const admin = provider.createAdminClient();
+    const unavailable = (label: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="300" viewBox="0 0 1080 300"><rect width="1080" height="300" rx="24" fill="#10172b"/><text x="540" y="125" fill="#fff" font-size="30" text-anchor="middle" font-family="Arial,sans-serif">LOREVERSE · Ерөнхий үзүүлэлт</text><text x="540" y="180" fill="#ffcc75" font-size="20" text-anchor="middle" font-family="Arial,sans-serif">${label}</text></svg>`;
+    if (!admin) return res.status(200).send(unavailable("Өгөгдлийн сангийн холболт боломжгүй"));
+    try {
+      const [profiles, library, players, verified] = await Promise.all([
+        admin.from("game_profiles").select("id", { count: "exact", head: true }),
+        admin.from("game_library").select("id", { count: "exact", head: true }),
+        admin.from("game_profiles").select("id", { count: "exact", head: true }).not("player_identifier", "is", null).neq("player_identifier", ""),
+        admin.from("game_stats").select("id", { count: "exact", head: true }).eq("verified", true)
+      ]);
+      if (profiles.error || library.error || players.error || verified.error) {
+        return res.status(200).send(unavailable("Өгөгдөл уншихад алдаа гарлаа"));
+      }
+      const items = [
+        ["НИЙТ ПРОФАЙЛ", profiles.count ?? 0],
+        ["ТОГЛООМЫН САН", library.count ?? 0],
+        ["ТОГЛОГЧИЙН ID", players.count ?? 0],
+        ["БАТАЛГААЖСАН СТАТИСТИК", verified.count ?? 0]
+      ] as const;
+      const cards = items.map(([label, value], i) => {
+        const x = 24 + i * 263;
+        return `<rect x="${x}" y="92" width="245" height="145" rx="18" fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".14"/><text x="${x + 20}" y="132" fill="#b9a8ff" font-size="13" font-weight="700" font-family="Arial,sans-serif">${label}</text><text x="${x + 20}" y="190" fill="#ffffff" font-size="42" font-weight="700" font-family="Arial,sans-serif">${Number(value).toLocaleString("en-US")}</text>`;
+      }).join("");
+      const updated = new Date().toLocaleString("mn-MN", { timeZone: "Asia/Ulaanbaatar" });
+      return res.status(200).send(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="300" viewBox="0 0 1080 300"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1020"/><stop offset="1" stop-color="#292052"/></linearGradient></defs><rect width="1080" height="300" rx="24" fill="url(#bg)"/><text x="24" y="43" fill="#b9a8ff" font-size="12" letter-spacing="3" font-weight="700" font-family="Arial,sans-serif">LOREVERSE PLATFORM DATA</text><text x="24" y="75" fill="#ffffff" font-size="25" font-weight="700" font-family="Arial,sans-serif">Платформын бодит үзүүлэлт</text>${cards}<text x="1055" y="275" text-anchor="end" fill="#aab3c8" font-size="11" font-family="Arial,sans-serif">API ONLINE · SUPABASE ONLINE · ${updated}</text></svg>`);
+    } catch {
+      return res.status(200).send(unavailable("Статистик түр хугацаанд ачааллах боломжгүй"));
+    }
+  });
+
   app.get("/public/overview-widget", (_req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     res.type("html").send(`<!doctype html>
