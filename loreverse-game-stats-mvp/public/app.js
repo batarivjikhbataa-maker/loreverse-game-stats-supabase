@@ -104,6 +104,9 @@
       mobile_legends: "https://play-lh.googleusercontent.com/D8r13ijO9c-0_1N-CP4d63mR1w6YhDuR2mBQUl27ELJAx0sKdaKtM5vCUnSLODKBVzUx7rZ9cW4Ir9jYiufsSQ=s512",
       genshin_impact: "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=s512",
       honkai_star_rail: "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=s512",
+      valorant: "https://jamdoughnut-production.s3.eu-central-1.amazonaws.com/component/1627/icon/webp-a3070b7ede4c3614b0aa1cb9707f0a91.webp",
+      league_of_legends: "https://store-images.s-microsoft.com/image/apps.18996.14127010465288187.f9de4a96-0ee4-4da3-bf66-d4132b38c599.caf661a7-e0b3-492d-b91b-63627e47283e",
+      free_fire: "https://www.infobae.com/resizer/v2/NYE5JAT7CZFWBHYLT65AHHOBUU.jpg?auth=b89ef169637b7dc1eb4ae79e3e3fa85ad195126e769e2a82fe374000f6c5e5bc&height=1200&quality=85&smart=true&width=1200",
       roblox: "https://play-lh.googleusercontent.com/QqZj22aXblAyYDxLQw-Gg0ycW0QkKhrDnwqgERZU9BMRXZnMlgXfq-94sikG5mEpt_I0lzZxcUzfLblmQgwYzUE=s512"
     };
     el.innerHTML = state.catalog.map(g => {
