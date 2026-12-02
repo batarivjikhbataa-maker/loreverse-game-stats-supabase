@@ -1006,6 +1006,30 @@
   }
 
   const genshinState = { type: "characters", items: [] };
+  const genshinBannerState = {
+    region: "Asia",
+    history: [
+      {version:"7.2",phase:"II",start:"2026-11-24T18:00:00+08:00",end:"2026-12-15T15:00:00+08:00",characters:["Zibai","Linnea"],status:"current"},
+      {version:"7.2",phase:"I",start:"2026-11-04T11:00:00+08:00",end:"2026-11-24T18:00:00+08:00",characters:["Mitya","Furina"],status:"ended"}
+    ],
+    next:[{version:"7.3",phase:"I",start:"2026-12-16T11:00:00+08:00",end:null,characters:["Anastasya","Danica"],status:"announced"}]
+  };
+  function renderGenshinBanners(){
+    const status=$("genshin-banner-status"),current=$("genshin-banner-current"),upcoming=$("genshin-banner-upcoming"),history=$("genshin-banner-history");
+    if(!status||!current||!upcoming||!history)return;
+    const zone={Asia:"Asia/Shanghai",Europe:"Europe/Berlin",America:"America/New_York"}[genshinBannerState.region];
+    const fmt=v=>v?new Intl.DateTimeFormat("mn-MN",{dateStyle:"medium",timeStyle:"short",timeZone:zone}).format(new Date(v)):"Тодорхойгүй";
+    const now=Date.now();
+    const draw=(item,label)=>'<article class="genshin-banner-card"><div class="genshin-banner-card-top"><strong>Хувилбар '+esc(item.version)+' · '+esc(item.phase)+' үе</strong><span class="genshin-banner-status">'+label+'</span></div><p class="genshin-banner-dates">'+esc(fmt(item.start))+' — '+esc(fmt(item.end))+'</p><div class="genshin-banner-featured">'+item.characters.map(name=>'<span class="genshin-banner-chip">'+esc(name)+'</span>').join("")+'</div><p class="small muted">Онцлох 5★ дүрүүд · Зэвсгийн мэдээлэл одоогоор баталгаажаагүй</p></article>';
+    const active=genshinBannerState.history.filter(x=>new Date(x.start).getTime()<=now&&new Date(x.end).getTime()>now);
+    current.innerHTML='<h4>Одоогийн баннер</h4>'+(active.length?active.map(x=>draw(x,"Идэвхтэй")).join(""):'<p class="small muted">Идэвхтэй баннер олдсонгүй.</p>');
+    upcoming.innerHTML='<h4>Дараагийн зарлагдсан баннер</h4>'+genshinBannerState.next.map(x=>draw(x,"Зарлагдсан · огноо өөрчлөгдөж болно")).join("");
+    const q=($("genshin-banner-search")?.value||"").trim().toLocaleLowerCase();
+    const rows=genshinBannerState.history.filter(x=>(x.version+" "+x.characters.join(" ")).toLocaleLowerCase().includes(q));
+    history.innerHTML=rows.map(x=>draw(x,x.status==="current"?"Одоогийн":"Дууссан")).join("")||'<p class="small muted">Тохирох баннер олдсонгүй.</p>';
+    status.textContent="Эх өгөгдөл: BannerHistory · серверийн цагийн бүс: "+genshinBannerState.region+" · архивын үе: "+genshinBannerState.history.length;
+  }
+
 
   async function loadGenshinCatalog() {
     const status = $("genshin-status");
@@ -1032,7 +1056,7 @@
     const uniqueItems = [...new Set(genshinState.items.map(item => String(item).trim()).filter(Boolean))]
       .filter(item => genshinState.type !== "characters" || !excludedCharacterAliases.has(item.toLocaleLowerCase()));
     const filtered = uniqueItems.filter(item => item.toLocaleLowerCase().includes(query));
-    const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Артефактын багц",materials:"Материал",enemies:"Дайснууд"};
+    const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Артефактын багц",materials:"Материал",enemies:"Дайснууд",banners:"Баннер"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
     // Mongolian display names for frequently shown character entries.
     // Keep the canonical English name in the secondary line for searchability.
@@ -2060,10 +2084,16 @@
         genshinState.type = btn.dataset.genshinType;
         document.querySelectorAll("[data-genshin-type]").forEach(tab => tab.classList.toggle("secondary", tab !== btn));
         $("genshin-detail-panel").hidden = true;
-        loadGenshinCatalog();
+        const isBanners = genshinState.type === "banners";
+        $("genshin-banners-panel").hidden = !isBanners;
+        $("genshin-catalog").hidden = isBanners;
+        $("genshin-search").parentElement.hidden = isBanners;
+        if (isBanners) renderGenshinBanners(); else loadGenshinCatalog();
       };
     });
     $("genshin-refresh").onclick = () => loadGenshinCatalog();
+    $("genshin-banner-region")?.addEventListener("change", event => { genshinBannerState.region = event.target.value; renderGenshinBanners(); });
+    $("genshin-banner-search")?.addEventListener("input", renderGenshinBanners);
     $("genshin-search").oninput = renderGenshinCatalog;
     $("genshin-catalog").addEventListener("click", event => {
       const button = event.target.closest("[data-genshin-slug]");
