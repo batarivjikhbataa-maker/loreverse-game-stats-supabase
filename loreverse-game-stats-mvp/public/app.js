@@ -807,7 +807,7 @@
     const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
     const imageTypes = {
-      characters: ["portrait", "icon-big", "icon", "card"],
+      characters: ["icon-big", "icon", "portrait", "card"],
       weapons: ["icon"],
       artifacts: ["flower", "plume", "sands", "goblet", "circlet", "icon"],
       materials: ["icon"],
@@ -841,9 +841,11 @@
       img.addEventListener("error", () => {
         if (next < candidates.length) {
           img.src = candidates[next++];
-        } else {
-          img.remove();
+          return;
         }
+        // Keep the card art frame consistent when every upstream image is unavailable.
+        img.hidden = true;
+        img.setAttribute("aria-hidden", "true");
       });
     });
   }
