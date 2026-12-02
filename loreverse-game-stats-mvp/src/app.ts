@@ -1,7 +1,5 @@
 import express from "express";
 import helmet from "helmet";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { createAiRouter } from "./ai.js";
 import { createCommunityRouter } from "./routes/community.js";
 import { createLibraryRouter } from "./routes/library.js";
@@ -122,12 +120,6 @@ export function createApp(deps: AppDeps = {}) {
   app.use("/api/marketplace", rateLimit(90, 60_000), createMarketplaceRouter(provider));
   app.use("/api/community", rateLimit(120, 60_000), createCommunityRouter(provider));
   app.use("/api/ai", createAiRouter(provider));
-
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const supabaseUmdPath = path.resolve(__dirname, "../node_modules/@supabase/supabase-js/dist/umd/supabase.js");
-  app.get("/vendor/supabase.js", (_req, res) => {
-    res.sendFile(supabaseUmdPath);
-  });
 
   app.use(express.static(path.resolve(__dirname, "../public")));
 
