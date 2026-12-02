@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
+
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -65,6 +65,30 @@
       const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
       let supabase = null;
       let session = null;
+
+      async function loadSupabaseLibrary() {
+        if (window.supabase?.createClient) return true;
+        const sources = [
+          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4",
+          "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/index.js"
+        ];
+        for (const src of sources) {
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement("script");
+              script.src = src;
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+            if (window.supabase?.createClient) return true;
+          } catch {
+            // Try the next trusted CDN.
+          }
+        }
+        return Boolean(window.supabase?.createClient);
+      }
 
       function showNotice(msg, type = "warn") {
         const el = $("admin-notice");
@@ -208,10 +232,11 @@
         try {
           const cfgRes = await fetch("/api/config", { cache: "no-store" });
           const cfg = await cfgRes.json();
+          const sdkLoaded = await loadSupabaseLibrary();
           if (!cfg.supabaseConfigured) {
             showNotice(cfg.configIssue || "Supabase Auth тохируулагдаагүй байна.", "warn");
-          } else if (!window.supabase?.createClient) {
-            showNotice("Supabase клиент сан (/vendor/supabase.js) ачаалагдсангүй.", "error");
+          } else if (!sdkLoaded) {
+            showNotice("Supabase нэвтрэлтийн сан CDN-үүдээс ачаалагдсангүй. Интернэт холболтоо шалгаад дахин ачаална уу.", "error");
           } else {
             supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
             const { data } = await supabase.auth.getSession();
