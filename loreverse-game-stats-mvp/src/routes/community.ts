@@ -1,55 +1,95 @@
 import express from "express";
+import { z } from "zod";
 import type { SupabaseProvider } from "../supabase.js";
+import { makeRequireSupabaseAuth } from "../supabase.js";
+
+const postSchema = z.object({
+  body: z.string().trim().min(1).max(5000),
+  gameSlug: z.string().trim().min(1).max(60).default("general"),
+  category: z.enum(["discussion","news","question","guide","fanart","event"]).default("discussion"),
+  spoilerLevel: z.enum(["none","minor","major"]).default("none")
+}).strict();
+const commentSchema = z.object({ body: z.string().trim().min(1).max(1500) }).strict();
+// Commercial posts are reserved for Marketplace; reject common direct-sale language.
+const commercialPattern = /\b(sell|selling|buy|buying|for sale|account for sale|wts|wtb)\b|зарна|зарнаа|зарж|худалдан ав|худалдаж ав|данс зар|аккаунт зар|үнэ тохир|үнэ нь|солилцоно|арилжина/i;
 
 export function createCommunityRouter(provider: SupabaseProvider) {
   const router = express.Router();
+  const requireAuth = makeRequireSupabaseAuth(provider);
 
-  router.get("/players", async (req, res, next) => {
-    if (!provider.isConfigured()) {
-      return res.json({ players: [], supabaseConfigured: false });
-    }
-    const gameId = typeof req.query.gameId === "string" ? req.query.gameId.trim().slice(0, 60) : "";
-    const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
-
+  router.get("/posts", async (_req, res, next) => {
     try {
-      const anon = provider.createAnonClient();
-      let query = anon
-        .from("game_profiles")
-        .select("id, user_id, display_name, avatar_url, game_id, game_name, player_identifier, level_rank, bio, created_at")
-        .eq("is_public", true)
-        .order("created_at", { ascending: false })
-        .limit(60);
-
-      if (gameId) query = query.eq("game_id", gameId);
-      if (search) {
-        const sanitized = search.replace(/[,()]/g, " ").trim();
-        if (sanitized) {
-          query = query.or(
-            `display_name.ilike.%${sanitized}%,player_identifier.ilike.%${sanitized}%,game_name.ilike.%${sanitized}%`
-          );
-        }
-      }
-
-      const { data, error } = await query;
+      const db = provider.createAnonClient();
+      const { data, error } = await db.from("community_posts")
+        .select("id,author_id,game_slug,category,body,spoiler_level,status,created_at")
+        .eq("status", "published").order("created_at", { ascending: false }).limit(50);
       if (error) return res.status(400).json({ error: error.message });
-      res.json({
-        players: (data ?? []).map((row: Record<string, unknown>) => ({
-          id: row.id,
-          userId: row.user_id,
-          displayName: row.display_name,
-          avatarUrl: row.avatar_url ?? "",
-          gameId: row.game_id,
-          gameName: row.game_name,
-          playerIdentifier: row.player_identifier,
-          levelRank: row.level_rank ?? "",
-          bio: row.bio ?? "",
-          createdAt: row.created_at
-        }))
-      });
-    } catch (e) {
-      next(e);
-    }
+      const rows = data ?? [];
+      const authorIds = [...new Set(rows.map((p: any) => p.author_id))];
+      const [{ data: profiles }, { data: media }, { data: comments }] = await Promise.all([
+        authorIds.length ? db.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", authorIds) : Promise.resolve({data:[]}),
+        rows.length ? db.from("community_post_media").select("id,post_id,media_url,media_type").in("post_id", rows.map((p:any)=>p.id)) : Promise.resolve({data:[]}),
+        rows.length ? db.from("community_post_comments").select("id,post_id,author_id,body,created_at").eq("status","published").in("post_id", rows.map((p:any)=>p.id)).order("created_at",{ascending:true}) : Promise.resolve({data:[]})
+      ]);
+      const profileMap = new Map((profiles ?? []).map((p:any)=>[p.user_id,p]));
+      const mediaRows = media ?? [], commentRows = comments ?? [];
+      const commentAuthors = [...new Set(commentRows.map((c:any)=>c.author_id))];
+      const { data: commentProfiles } = commentAuthors.length
+        ? await db.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", commentAuthors)
+        : { data: [] };
+      const commentProfileMap = new Map((commentProfiles ?? []).map((p:any)=>[p.user_id,p]));
+      res.json({ posts: rows.map((p:any)=>({
+        id:p.id, authorId:p.author_id, gameSlug:p.game_slug, category:p.category, body:p.body,
+        spoilerLevel:p.spoiler_level, createdAt:p.created_at,
+        author:profileMap.get(p.author_id) ?? null,
+        media:mediaRows.filter((m:any)=>m.post_id===p.id),
+        comments:commentRows.filter((c:any)=>c.post_id===p.id).map((c:any)=>({...c,author:commentProfileMap.get(c.author_id)??null}))
+      }))});
+    } catch(e) { next(e); }
   });
 
+  router.post("/posts", requireAuth, async (req,res,next) => {
+    const parsed=postSchema.safeParse(req.body);
+    if(!parsed.success) return res.status(400).json({error:"Нийтлэлийн мэдээлэл буруу байна."});
+    if(commercialPattern.test(parsed.data.body)) return res.status(400).json({error:"Худалдах, худалдан авах зар Нийгэмлэгт оруулахгүй. Marketplace ашиглана уу."});
+    try {
+      const {data,error}=await req.userDb!.from("community_posts").insert({
+        author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
+        body:parsed.data.body,spoiler_level:parsed.data.spoilerLevel,status:"published"
+      }).select("id,author_id,game_slug,category,body,spoiler_level,status,created_at").single();
+      if(error) return res.status(400).json({error:error.message});
+      res.status(201).json({post:data});
+    } catch(e){next(e);}
+  });
+
+  router.post("/posts/:postId/comments", requireAuth, async (req,res,next)=>{
+    const parsed=commentSchema.safeParse(req.body);
+    if(!parsed.success) return res.status(400).json({error:"Сэтгэгдэл 1–1500 тэмдэгт байх ёстой."});
+    if(commercialPattern.test(parsed.data.body)) return res.status(400).json({error:"Худалдааны зар, санал сэтгэгдэлд оруулахыг хориглоно."});
+    try{
+      const {data,error}=await req.userDb!.from("community_post_comments").insert({
+        post_id:req.params.postId,author_id:req.authUser!.id,body:parsed.data.body,status:"published"
+      }).select("id,post_id,author_id,body,created_at").single();
+      if(error) return res.status(400).json({error:error.message});
+      res.status(201).json({comment:data});
+    }catch(e){next(e);}
+  });
+
+  router.get("/players", async (req, res, next) => {
+    if (!provider.isConfigured()) return res.json({ players: [], supabaseConfigured: false });
+    const gameId = typeof req.query.gameId === "string" ? req.query.gameId.trim().slice(0, 60) : "";
+    const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
+    try {
+      const anon = provider.createAnonClient();
+      let query = anon.from("game_profiles")
+        .select("id,user_id,display_name,avatar_url,game_id,game_name,player_identifier,level_rank,bio,created_at")
+        .eq("is_public", true).order("created_at", { ascending: false }).limit(60);
+      if (gameId) query = query.eq("game_id", gameId);
+      if (search) { const sanitized=search.replace(/[,()]/g," ").trim(); if(sanitized) query=query.or(`display_name.ilike.%${sanitized}%,player_identifier.ilike.%${sanitized}%,game_name.ilike.%${sanitized}%`); }
+      const {data,error}=await query;
+      if(error) return res.status(400).json({error:error.message});
+      res.json({players:(data??[]).map((row:any)=>({id:row.id,userId:row.user_id,displayName:row.display_name,avatarUrl:row.avatar_url??"",gameId:row.game_id,gameName:row.game_name,playerIdentifier:row.player_identifier,levelRank:row.level_rank??"",bio:row.bio??"",createdAt:row.created_at}))});
+    }catch(e){next(e);}
+  });
   return router;
 }
