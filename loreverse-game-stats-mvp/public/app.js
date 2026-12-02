@@ -816,7 +816,7 @@
     grid.innerHTML = filtered.map(slug => {
       const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
       const candidates = (imageTypes[genshinState.type] || ["icon"]).map(imageType =>
-        "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" +
+        "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" +
         encodeURIComponent(slug) + "/" + imageType
       );
       return `<article class="genshin-card">
@@ -932,7 +932,7 @@
       sections.push('<section class="genshin-detail-section"><h4>'+esc(genshinLabel(k))+'</h4><ul class="genshin-detail-list">'+genshinObjectRows(v)+'</ul></section>');
     });
     const detailImageType = genshinState.type === "characters" ? "card" : "icon";
-    const detailImageUrl = "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/" + detailImageType;
+    const detailImageUrl = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/" + detailImageType;
     root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span><img class="genshin-detail-image" src="'+esc(detailImageUrl)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading"><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => detailImg.remove(), { once: true });
