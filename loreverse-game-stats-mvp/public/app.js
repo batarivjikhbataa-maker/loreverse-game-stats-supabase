@@ -821,7 +821,7 @@
     cv:"Дуу оруулагчид",costs:"Өсөлтийн материал",ascension:"Өсөлт",passive:"Идэвхгүй чадвар",
     effect:"Үр нөлөө",setBonus:"Багцын бонус",location:"Байршил",source:"Эх сурвалж",
     monsterType:"Мангасын төрөл",enemyType:"Дайсны төрөл",categoryType:"Ангиллын код",
-    categoryText:"Ангилал",specialNames:"Тусгай нэршил",investigation:"Судалгааны мэдээлэл",
+    categoryText:"Ангилал",specialNames:"Тусгай нэршил",investigation:"Судалгааны мэдээлэл",\n    codexSubtype:"Ангиллын дэд төрөл",monsterType:"Мангасын төрөл",enemyType:"Дайсны төрөл",rewardPreview:"Унах боломжтой шагнал",
     rewardPreview:"Унах боломжтой шагнал",reward:"Шагнал",drops:"Унах зүйлс",
     nameCard:"Нэрийн карт",type:"Төрөл",subType:"Дэд төрөл",descriptionText:"Тайлбар",
     hp:"Эрүүл мэнд",attack:"Довтолгоо",defense:"Хамгаалалт",resistance:"Эсэргүүцэл",
@@ -838,13 +838,13 @@
     MONSTER_ORDINARY:"Энгийн мангас",MONSTER_BOSS:"Босс мангас",COMMON:"Энгийн",
     ELITE:"Элит",BOSS:"Босс",EASY:"Хялбар",NORMAL:"Дунд",HARD:"Хэцүү",
     CODEX_SUBTYPE_HUMAN:"Хүн төрөлхтөн",OTHER_HUMAN_FACTIONS:"Бусад хүний бүлэглэл",
-    MONSTER_TYPE:"Мангасын төрөл",ENEMY:"Дайсан",HUMAN:"Хүн",NONE:"Байхгүй",
+    MONSTER_TYPE:"Мангасын төрөл",ENEMY:"Дайсан",HUMAN:"Хүн",NONE:"Байхгүй",\n    CODEX_SUBTYPE_ABYSS:"Ангалын мангас",CODEX_SUBTYPE_HUMAN:"Хүн төрөлхтөн",CODEX_SUBTYPE_AUTOMATON:"Автомат төхөөрөмж",CODEX_SUBTYPE_MYSTICAL_BEAST:"Домгийн араатан",CODEX_SUBTYPE_ELEMENTAL_LIFEFORM:"Элементийн амьд биет",CODEX_SUBTYPE_OTHER:"Бусад төрөл",\n    MONSTER_BOSS:"Босс мангас",MONSTER_ORDINARY:"Энгийн мангас",MONSTER_ELITE:"Элит мангас",
     ANEMO:"Анемо",GEO:"Гео",ELECTRO:"Электро",DENDRO:"Дендро",HYDRO:"Гидро",PYRO:"Пиро",CRYO:"Крио"
   };
   const genshinLabel = key => genshinFieldLabels[key] || key.replace(/([A-Z])/g," $1").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
   const genshinPretty = value => {
     if (value === null || value === undefined || value === "") return "Мэдээлэл алга";
-    if (typeof value === "string") return genshinValueLabels[value] || value.replace(/^QUALITY_/,"").replace(/^ELEMENT_/,"");
+    if (typeof value === "string") {\n      if (genshinValueLabels[value]) return genshinValueLabels[value];\n      if (/^[A-Z][A-Z0-9_]+$/.test(value)) return value.split("_").map(part => ({CODEX:"Ангилал",SUBTYPE:"дэд төрөл",ABYSS:"Ангал",HUMAN:"Хүн",AUTOMATON:"Автомат",MYSTICAL:"Домгийн",BEAST:"араатан",ELEMENTAL:"Элементийн",LIFEFORM:"амьд биет",OTHER:"бусад",MONSTER:"мангас",ORDINARY:"энгийн",ELITE:"элит",BOSS:"босс"}[part] || part.toLowerCase())).join(" ");\n      return value;\n    }
     if (typeof value === "number" || typeof value === "boolean") return String(value);
     return "";
   };
@@ -891,7 +891,7 @@
     const detailImageUrl = "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/" + detailImageType;
     root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span><img class="genshin-detail-image" src="'+esc(detailImageUrl)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading"><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
-    if (detailImg) detailImg.addEventListener("error", () => detailImg.remove(), { once: true });
+    if (detailImg) {\n      let imageIndex = 0;\n      detailImg.addEventListener("error", () => {\n        imageIndex += 1;\n        if (imageIndex < imageCandidates.length) detailImg.src = imageCandidates[imageIndex];\n        else detailImg.remove();\n      });\n    }
   }
 
   async function loadGenshinDetail(slug) {
