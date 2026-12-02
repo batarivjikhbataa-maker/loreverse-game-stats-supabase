@@ -761,6 +761,11 @@
       $("account-profile-visibility").textContent = "Нэвтрээгүй";
       return;
     }
+    const form = $("account-profile-form");
+    const editButton = $("account-profile-edit");
+    const hasProfile = Boolean(p && (p.displayName || p.username));
+    form.hidden = hasProfile;
+    editButton.hidden = !hasProfile;
     const name = p?.displayName || "";
     const avatar = safeHttps(p?.avatarUrl);
     preview.innerHTML = `
@@ -1592,6 +1597,11 @@
             $("auth-modal").hidden = true;
             renderAuthUI();
             await loadAllData();
+            if (!state.userProfile) {
+              switchSection("profiles");
+              $("account-profile-form").hidden = false;
+              $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
           } else {
             $("auth-status-msg").className = "auth-status small success";
             $("auth-status-msg").textContent = "Баталгаажуулах имэйл илгээлээ. Имэйлээ шалгаад холбоос дээр дарна уу.";
@@ -1672,6 +1682,10 @@
         $("account-profile-msg").textContent = "";
       }
     });
+    $("account-profile-edit").onclick = () => {
+      $("account-profile-form").hidden = false;
+      $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     $("account-profile-reset").onclick = () => fillAccountProfileForm();
     $("account-profile-form").onsubmit = async e => {
       e.preventDefault();
@@ -1707,7 +1721,8 @@
         state.userProfile = data.profile;
         fillAccountProfileForm();
         renderAccountProfile();
-        msg.textContent = "Үндсэн профайл амжилттай хадгалагдлаа.";
+        $("account-profile-form").hidden = true;
+        msg.textContent = "Үндсэн профайл амжилттай хадгалагдлаа. Дараа нь “Профайл засах” товчоор өөрчилж болно.";
         await loadCommunity();
       } catch (error) {
         msg.textContent = error.message || "Профайл хадгалахад алдаа гарлаа.";
