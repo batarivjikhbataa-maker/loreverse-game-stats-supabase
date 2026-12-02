@@ -42,6 +42,50 @@ async function fetchGithubFallback(path: string): Promise<unknown> {
   throw new Error("GitHub fallback энэ хүсэлтийг дэмжихгүй байна");
 }
 
+async function fetchGenshinDbFallback(path: string): Promise<unknown> {
+  const [rawPath, rawQuery = ""] = path.split("?");
+  const parts = rawPath.split("/").filter(Boolean);
+  if (parts.length < 1 || parts.length > 2 || !ALLOWED_TYPES.has(parts[0])) {
+    throw new Error("genshin-db fallback энэ хүсэлтийг дэмжихгүй байна");
+  }
+
+  const params = new URLSearchParams(rawQuery);
+  if (parts.length === 1) {
+    params.set("query", "names");
+    params.set("matchCategories", "true");
+    params.set("queryLanguages", "english");
+    params.set("resultLanguage", "english");
+  } else {
+    params.set("query", parts[1]);
+    params.set("dumpResult", "true");
+    params.set("queryLanguages", "english");
+    params.set("resultLanguage", "english");
+  }
+
+  const response = await fetch(
+    `https://genshin-db-api.vercel.app/api/v5/${encodeURIComponent(parts[0])}?${params.toString()}`,
+    { headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game-Stats/1.0" }, signal: AbortSignal.timeout(12_000) }
+  );
+  if (!response.ok) {
+    const error = new Error(`genshin-db fallback HTTP ${response.status}`);
+    (error as Error & { status?: number }).status = response.status === 404 ? 404 : 503;
+    throw error;
+  }
+  const body: unknown = await response.json();
+  if (parts.length === 1) {
+    if (!Array.isArray(body)) throw new Error("genshin-db каталогийн бүтэц буруу байна");
+    return body;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error("genshin-db дэлгэрэнгүй мэдээллийн бүтэц буруу байна");
+  }
+  const result = (body as { result?: unknown }).result;
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("genshin-db хайлтаар дэлгэрэнгүй мэдээлэл олдсонгүй");
+  }
+  return result;
+}
+
 const ALLOWED_TYPES = new Set(["characters", "weapons", "artifacts", "materials", "enemies"]);
 const SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -126,12 +170,26 @@ async function fetchJson(path: string): Promise<unknown> {
         cache.delete(oldestKey);
       }
       return fallbackBody;
-    } catch (fallbackError) {
-      const status = Number((primaryError as { status?: number }).status) || Number((fallbackError as { status?: number }).status) || 502;
-      if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
-        return cached.body;
+    } catch (githubFallbackError) {
+      try {
+        const dbBody = await fetchGenshinDbFallback(path);
+        cache.delete(path);
+        cache.set(path, { body: dbBody, expiresAt: Date.now() + CACHE_TTL_MS });
+        while (cache.size > MAX_CACHE_ENTRIES) {
+          const oldestKey = cache.keys().next().value;
+          if (oldestKey === undefined) break;
+          cache.delete(oldestKey);
+        }
+        return dbBody;
+      } catch (dbFallbackError) {
+        const status = Number((primaryError as { status?: number }).status) ||
+          Number((githubFallbackError as { status?: number }).status) ||
+          Number((dbFallbackError as { status?: number }).status) || 502;
+        if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
+          return cached.body;
+        }
+        throw primaryError;
       }
-      throw primaryError;
     }
   }
 }
@@ -143,8 +201,9 @@ export function createGenshinRouter() {
     res.setHeader("Cache-Control", "no-store");
     res.json({
       gameId: "genshin-impact",
-      source: "genshindev/api",
+      source: "community-fallback-chain",
       sourceType: "community",
+      sourceCandidates: ["genshindev/api", "genshin-db-api"],
       official: false,
       livePlayerData: false,
       cacheTtlSeconds: CACHE_TTL_MS / 1000,
@@ -166,7 +225,7 @@ export function createGenshinRouter() {
       res.json({
         gameId: "genshin-impact",
         type,
-        source: { name: "genshindev/api", url: "https://github.com/genshindev/api", kind: "community", official: false },
+        source: { name: "genshindev/api + genshin-db fallback", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
         count: data.length,
         items: data
       });
