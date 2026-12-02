@@ -269,7 +269,7 @@ export function createGenshinRouter() {
   let characterAssetsCache: { expiresAt: number; body: Record<string, { iconName: string; sideIconName: string }> } | null = null;
   router.get("/character-assets", async (req, res) => {
     const ids = String(req.query.ids || "").split(",").map(value => value.trim())
-      .filter(value => /^\\d{5,12}$/.test(value)).slice(0, 8);
+      .filter(value => /^\d{5,12}$/.test(value)).slice(0, 8);
     if (!ids.length) return res.status(400).json({ error: "Дүрийн ID шаардлагатай." });
     try {
       if (!characterAssetsCache || characterAssetsCache.expiresAt <= Date.now()) {
