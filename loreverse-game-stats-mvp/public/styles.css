@@ -987,3 +987,25 @@ th.num {
 .status-copy small{font-size:10px;line-height:1.45;color:var(--muted)}
 .tiny{font-size:10px}
 @media(max-width:700px){.dashboard-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.status-panel-heading{display:block}.status-panel-heading>span{display:block;margin-top:5px}}
+
+
+/* Genshin hub */
+.genshin-item-card { min-height: 150px; }
+.genshin-json {
+  max-height: 560px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: #080e19;
+  color: #dce5fb;
+  font: 12px/1.65 "JetBrains Mono", ui-monospace, monospace;
+}
+#genshin-type-tabs { margin: 12px 0; }
+@media (max-width: 700px) {
+  #sec-genshin .section-header { align-items: flex-start; }
+  #genshin-catalog.grid-3 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  .genshin-json { font-size: 11px; }
+}
