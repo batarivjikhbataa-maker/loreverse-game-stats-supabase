@@ -1122,45 +1122,25 @@
     }
   }
 
+  let genshinShowcaseState = { uid: "", data: null, selected: 0 };
+
   async function loadGenshinShowcase(uid) {
     const status = $("genshin-showcase-status");
     const result = $("genshin-showcase-result");
     const button = $("genshin-uid-submit");
-    status.textContent = "Enka.Network-ээс Showcase татаж байна…";
+    status.textContent = "Enka.Network-ээс тоглогчийн мэдээлэл татаж байна…";
     result.innerHTML = "";
     button.disabled = true;
     try {
       const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
-      const player = data.playerInfo || {};
       const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
       if (!avatars.length) {
-        status.textContent = "Showcase хоосон эсвэл дүрийн дэлгэрэнгүй харах тохиргоо идэвхгүй байна.";
+        status.textContent = "Showcase хоосон байна. Тоглоомын Settings → Edit Profile хэсэгт Character Showcase болон Show Character Details тохиргоог идэвхжүүлнэ үү.";
         return;
       }
-      const labels = {"1":"Суурь HP","2":"Нийт HP","4":"Суурь ATK","5":"Нийт ATK","7":"Суурь DEF","8":"Нийт DEF","20":"CRIT Rate","22":"CRIT DMG","23":"Energy Recharge","26":"Healing Bonus","27":"Incoming Healing","28":"Elemental Mastery","30":"Physical DMG","40":"Pyro DMG","41":"Electro DMG","42":"Hydro DMG","43":"Dendro DMG","44":"Anemo DMG","45":"Geo DMG","46":"Cryo DMG"};
-      const fmt = value => Number.isFinite(Number(value)) ? (Math.abs(Number(value)) < 2 && Number(value) !== 0 ? (Number(value)*100).toFixed(1)+"%" : Number(value).toLocaleString("en-US",{maximumFractionDigits:1})) : esc(value ?? "—");
-      const cards = avatars.map(avatar => {
-        const prop = Array.isArray(avatar.propMap) ? avatar.propMap.find(x => String(x.type) === "4001") : null;
-        const level = prop?.val ?? "—";
-        const stats = avatar.fightPropMap || {};
-        const shown = Object.entries(labels).filter(([id]) => stats[id] !== undefined).map(([id,label]) =>
-          '<div><span>'+label+'</span><strong>'+fmt(stats[id])+'</strong></div>').join("");
-        const equips = Array.isArray(avatar.equipList) ? avatar.equipList : [];
-        const weapon = equips.find(item => item.weapon);
-        const artifacts = equips.filter(item => item.reliquary);
-        const equipCard = item => {
-          const flat = item.flat || {};
-          const icon = typeof flat.icon === "string" ? '<img src="https://enka.network/ui/'+esc(flat.icon)+'.png" alt="" loading="lazy">' : "";
-          const name = flat.nameTextHashMap ? "Тоноглол" : "Item #"+esc(item.itemId);
-          const detail = item.weapon ? 'Lv. '+esc(item.weapon.level)+' · R'+(Number(Object.values(item.weapon.affixMap || {})[0] || 0)+1) :
-            'Lv. '+esc(item.reliquary?.level ?? "—")+' · '+esc(flat.equipType || "Artifact");
-          return '<div class="genshin-showcase-equipment">'+icon+'<span><strong>'+name+'</strong><small>'+detail+'</small></span></div>';
-        };
-        const skills = Object.values(avatar.skillLevelMap || {}).map(v => Number(v)).filter(Number.isFinite);
-        return '<article class="genshin-showcase-character"><header><strong>Дүрийн ID '+esc(avatar.avatarId)+'</strong><span>Lv. '+esc(level)+'</span></header><div class="genshin-showcase-stats">'+shown+'</div><p class="small muted">Авьяас: '+(skills.length ? skills.join(" / ") : "—")+' · Constellation: '+(avatar.talentIdList?.length || 0)+'</p><h5>Зэвсэг</h5>'+(weapon ? equipCard(weapon) : '<p class="small muted">Зэвсгийн мэдээлэл алга</p>')+'<h5>Artifact · '+artifacts.length+'/5</h5><div class="genshin-showcase-equipment-grid">'+artifacts.map(equipCard).join("")+'</div></article>';
-      }).join("");
-      result.innerHTML = '<section class="genshin-showcase-player"><div><strong>'+esc(player.nickname || "Genshin тоглогч")+'</strong><span>UID '+esc(uid)+' · World Level '+esc(player.worldLevel ?? "—")+' · Achievements '+esc(player.finishAchievementNum ?? "—")+'</span></div><strong>'+avatars.length+' дүр</strong></section><div class="genshin-showcase-grid">'+cards+'</div><p class="small muted">Эх сурвалж: Enka.Network Showcase API. Зөвхөн тоглоомын Showcase-д дэлгэрэнгүй нь нээлттэй дүрүүд татагдана.</p>';
-      status.textContent = "Амжилттай татлаа. Enka.Network-ийн TTL хугацаанд түр cache хийнэ.";
+      genshinShowcaseState = { uid, data, selected: 0 };
+      renderGenshinShowcase();
+      status.textContent = "UID " + uid + " — " + avatars.length + " дүрийн мэдээлэл амжилттай татагдлаа.";
     } catch (error) {
       status.textContent = "Мэдээлэл татсангүй: " + error.message;
     } finally {
@@ -1168,6 +1148,97 @@
     }
   }
 
+  function renderGenshinShowcase() {
+    const { uid, data, selected } = genshinShowcaseState;
+    const result = $("genshin-showcase-result");
+    if (!data || !Array.isArray(data.avatarInfoList)) return;
+    const avatars = data.avatarInfoList;
+    const avatar = avatars[selected] || avatars[0];
+    const player = data.playerInfo || {};
+    const iconUrl = path => path ? "https://enka.network/ui/" + encodeURIComponent(path) + ".png" : "";
+    const image = (path, cls, alt) => path
+      ? '<img class="' + cls + '" src="' + esc(iconUrl(path)) + '" alt="' + esc(alt || "") + '" loading="lazy" onerror="this.hidden=true">'
+      : "";
+    const level = avatar.propMap?.find(x => String(x.type) === "4001")?.val ?? "—";
+    const stats = avatar.fightPropMap || {};
+    const statRows = [
+      ["1","Max HP","hp"],["4","ATK","atk"],["7","DEF","def"],["28","Elemental Mastery","em"],
+      ["20","CRIT Rate","percent"],["22","CRIT DMG","percent"],["26","Healing Bonus","percent"],
+      ["27","Incoming Healing Bonus","percent"],["23","Energy Recharge","percent"],
+      ["30","Physical DMG Bonus","percent"],["40","Pyro DMG Bonus","percent"],["41","Electro DMG Bonus","percent"],
+      ["42","Hydro DMG Bonus","percent"],["43","Dendro DMG Bonus","percent"],["44","Anemo DMG Bonus","percent"],
+      ["45","Geo DMG Bonus","percent"],["46","Cryo DMG Bonus","percent"]
+    ];
+    const fmt = (v, mode) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "—";
+      if (mode === "percent") return (n * 100).toFixed(1) + "%";
+      return Math.round(n).toLocaleString("en-US");
+    };
+    const mainStats = statRows.filter(([id]) => stats[id] !== undefined);
+    const baseMap = {"1":"2","4":"5","7":"8"};
+    const statsHtml = mainStats.map(([id,label,mode]) => {
+      const base = baseMap[id] ? stats[baseMap[id]] : null;
+      const total = Number(stats[id]);
+      const baseValue = base !== null && base !== undefined ? Number(base) : null;
+      const bonus = baseValue !== null && Number.isFinite(baseValue) && Number.isFinite(total) ? total-baseValue : null;
+      return '<div class="enka-stat-row"><span>' + label + '</span><strong>' + fmt(stats[id],mode) +
+        (bonus !== null ? '<small>Суурь ' + fmt(baseValue,mode) + ' · +' + fmt(bonus,mode) + '</small>' : '') +
+        '</strong></div>';
+    }).join("");
+    const equips = Array.isArray(avatar.equipList) ? avatar.equipList : [];
+    const weapon = equips.find(item => item.weapon);
+    const artifacts = equips.filter(item => item.reliquary);
+    const equipIcon = item => item.flat?.icon || "";
+    const itemName = item => item.flat?.nameTextMapHash ? (item.flat.name || item.flat.setNameTextMapHash || "Тоноглол") : "Тоноглол";
+    const propNames = {FIGHT_PROP_HP:"HP",FIGHT_PROP_ATTACK:"ATK",FIGHT_PROP_DEFENSE:"DEF",FIGHT_PROP_HP_PERCENT:"HP%",FIGHT_PROP_ATTACK_PERCENT:"ATK%",FIGHT_PROP_DEFENSE_PERCENT:"DEF%",FIGHT_PROP_CRITICAL:"CRIT Rate",FIGHT_PROP_CRITICAL_HURT:"CRIT DMG",FIGHT_PROP_CHARGE_EFFICIENCY:"Energy Recharge",FIGHT_PROP_ELEMENT_MASTERY:"Elemental Mastery",FIGHT_PROP_HEAL_ADD:"Healing Bonus",FIGHT_PROP_PHYSICAL_ADD_HURT:"Physical DMG"};
+    const substatRows = item => (item.flat?.reliquarySubstats || []).map(s =>
+      '<div><span>' + esc(propNames[s.appendPropId] || s.appendPropId || "Stat") + '</span><b>' +
+      (Number(s.statValue) >= 1 ? Number(s.statValue).toFixed(0) : (Number(s.statValue)*100).toFixed(1)+"%") + '</b></div>'
+    ).join("");
+    const weaponHtml = weapon ? '<article class="enka-weapon">' + image(equipIcon(weapon),"enka-equip-icon", "Зэвсэг") +
+      '<div><b>' + esc(itemName(weapon)) + '</b><span>Lv. ' + esc(weapon.weapon?.level ?? "—") +
+      ' · Refinement ' + (Number(Object.values(weapon.weapon?.affixMap || {})[0] || 0)+1) +
+      '</span><small>Base ATK: ' + esc(weapon.flat?.weaponStats?.[0]?.statValue ?? "—") + '</small></div></article>'
+      : '<p class="muted small">Зэвсгийн мэдээлэл ирээгүй.</p>';
+    const artifactHtml = artifacts.map(item => '<article class="enka-artifact">' +
+      '<header>' + image(equipIcon(item),"enka-artifact-icon","Artifact") +
+      '<div><b>' + esc(itemName(item)) + '</b><span>Lv. ' + esc(item.reliquary?.level ?? "—") +
+      ' · ' + esc(item.flat?.equipType || "Artifact") + '</span></div></header>' +
+      '<div class="enka-mainstat"><span>' + esc(propNames[item.flat?.reliquaryMainstat?.mainPropId] || item.flat?.reliquaryMainstat?.mainPropId || "Main stat") +
+      '</span><b>' + esc(item.flat?.reliquaryMainstat?.statValue ?? "—") + '</b></div>' +
+      '<div class="enka-substats">' + substatRows(item) + '</div></article>').join("");
+    const tabs = avatars.map((item,index) => {
+      const id = item.avatarId;
+      return '<button type="button" class="enka-avatar-tab ' + (index===selected?"active":"") +
+        '" data-enka-avatar-index="' + index + '" aria-label="Дүр ' + (index+1) + '">' +
+        image("UI_AvatarIcon_"+id,"enka-avatar-icon","") + '</button>';
+    }).join("");
+    const element = avatar.skillDepotId ? "Skill Depot " + avatar.skillDepotId : "Character";
+    const skills = Object.values(avatar.skillLevelMap || {}).map(Number).filter(Number.isFinite);
+    const talents = (avatar.talentIdList || []).length;
+    result.innerHTML = '<div class="enka-shell"><div class="enka-topline"><div><b>' +
+      esc(player.nickname || "Genshin тоглогч") + '</b><span>UID ' + esc(uid) + ' · AR ' +
+      esc(player.level ?? "—") + ' · World Level ' + esc(player.worldLevel ?? "—") +
+      '</span></div><span>' + esc(player.finishAchievementNum ?? "—") + ' achievements</span></div>' +
+      '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
+      '<section class="enka-character-hero"><div class="enka-character-art">' +
+      image("UI_Gacha_AvatarImg_"+avatar.avatarId,"enka-character-image","Character artwork") +
+      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>Character #' +
+      esc(avatar.avatarId) + '</h2><b>Lv. ' + esc(level) + ' · ★★★★★</b><small>Авьяас: ' +
+      esc(skills.join(" / ") || "—") + ' · Constellation: ' + talents + '</small></div></section>' +
+      '<section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + statsHtml +
+      '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml +
+      '</section><section class="enka-section"><h3>Artifacts <small>' + artifacts.length + '/5</small></h3>' +
+      '<div class="enka-artifacts-grid">' + artifactHtml + '</div></section>' +
+      '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Дүрийн зураг болон зарим нэр Enka asset metadata-аас хамаарна.</p></div>';
+    result.querySelectorAll("[data-enka-avatar-index]").forEach(button => {
+      button.addEventListener("click", () => {
+        genshinShowcaseState.selected = Number(button.dataset.enkaAvatarIndex);
+        renderGenshinShowcase();
+      });
+    });
+  }
   function bindEvents() {
     // Keep the primary login controls responsive even if a later page widget
     // fails while the remaining event handlers are being initialized.
