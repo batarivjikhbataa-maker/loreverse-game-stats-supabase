@@ -21,7 +21,7 @@ const profileSchema = z.object({
   playerType: z.enum(["casual", "competitive", "collector", "creator"]).default("casual"),
   favoriteGameIds: z.array(z.string().trim().min(1).max(60)).max(3).default([]),
   platforms: z.array(z.enum(["pc", "mobile", "console"])).max(3).default([]),
-  socialLinks: socialLinksSchema.default({}),
+  socialLinks: socialLinksSchema.default({ discord: "", youtube: "", twitch: "", steam: "" }),
   isPublic: z.boolean().default(true)
 }).strict();
 
