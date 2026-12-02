@@ -933,6 +933,21 @@
   }
 
   function bindEvents() {
+    // Keep the primary login controls responsive even if a later page widget
+    // fails while the remaining event handlers are being initialized.
+    document.addEventListener("click", event => {
+      const trigger = event.target.closest("#auth-open-btn, #hero-login-btn");
+      if (!trigger) return;
+      event.preventDefault();
+      try {
+        openAuthModal("signin");
+      } catch (error) {
+        const modal = $("auth-modal");
+        if (modal) modal.hidden = false;
+        const status = $("auth-status-msg");
+        if (status) status.textContent = error?.message || "Нэвтрэх цонх нээгдсэнгүй. Хуудсыг дахин ачаална уу.";
+      }
+    }, true);
     document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
     });
