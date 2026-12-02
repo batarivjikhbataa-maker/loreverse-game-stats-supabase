@@ -265,6 +265,42 @@ export function createGenshinRouter() {
     }
   });
 
+  // Resolve numeric Enka avatar IDs to the actual UI asset identifiers.
+  let characterAssetsCache: { expiresAt: number; body: Record<string, { iconName: string; sideIconName: string }> } | null = null;
+  router.get("/character-assets", async (req, res) => {
+    const ids = String(req.query.ids || "").split(",").map(value => value.trim())
+      .filter(value => /^\\d{5,12}$/.test(value)).slice(0, 8);
+    if (!ids.length) return res.status(400).json({ error: "Дүрийн ID шаардлагатай." });
+    try {
+      if (!characterAssetsCache || characterAssetsCache.expiresAt <= Date.now()) {
+        const response = await fetch("https://raw.githubusercontent.com/sirilerklab/EnkaNetwork.py/master/enkanetwork/assets/data/characters.json", {
+          headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error("Enka дүрийн asset сан түр боломжгүй байна.");
+        const body: unknown = await response.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Дүрийн asset сангийн бүтэц буруу байна.");
+        const map: Record<string, { iconName: string; sideIconName: string }> = {};
+        for (const [id, value] of Object.entries(body as Record<string, unknown>)) {
+          if (!value || typeof value !== "object") continue;
+          const item = value as { iconName?: unknown; sideIconName?: unknown };
+          if (typeof item.iconName === "string" && typeof item.sideIconName === "string") {
+            map[id] = { iconName: item.iconName, sideIconName: item.sideIconName };
+          }
+        }
+        characterAssetsCache = { body: map, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+      }
+      const assets: Record<string, { iconName: string; sideIconName: string }> = {};
+      for (const id of ids) {
+        const asset = characterAssetsCache.body[id] || characterAssetsCache.body[id + "-501"] || characterAssetsCache.body[id + "-701"];
+        if (asset) assets[id] = asset;
+      }
+      res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=21600");
+      return res.json({ assets });
+    } catch {
+      return res.status(503).json({ error: "Дүрийн зургийн мэдээллийг түр татаж чадсангүй." });
+    }
+  });
+
   router.get("/status", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
