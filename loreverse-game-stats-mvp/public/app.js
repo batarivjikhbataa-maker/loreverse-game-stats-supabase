@@ -1084,35 +1084,49 @@
       if (typeof value === "object") return "";
       const raw = String(value);
       if (genshinValueLabels[raw]) return genshinValueLabels[raw];
+      if (/^\\d+$/.test(raw) && Number(raw) >= 4 && Number(raw) <= 5) return raw + " од";
       return genshinPretty(raw);
     };
-    const title = esc(data.name || data.title || slug.replace(/-/g, " "));
+    const titleText = data.name || data.title || slug.replace(/-/g, " ");
+    const title = esc(titleText);
     const description = data.description
       ? '<p class="genshin-detail-description">' + esc(data.description) + '</p>' : "";
     const fields = [
       ["Элемент", read("elementText", "element", "vision", "elementType")],
-      ["Зэвсэг", read("weaponText", "weapon", "weaponType", "weapon_type")],
-      ["Одны зэрэг", read("rarity", "quality", "qualityType")],
+      ["Зэвсгийн төрөл", read("weaponText", "weapon", "weaponType", "weapon_type")],
+      ["Ховор чанар", read("rarity", "quality", "qualityType")],
       ["Бүс нутаг", read("region", "nation")],
       ["Харьяалал", read("affiliation", "association")],
       ["Төрсөн өдөр", read("birthday")],
       ["Орд", read("constellationName", "constellation")],
-      ["Өсөлтийн үзүүлэлт", read("substatText", "substat")]
+      ["Өсөлтийн нэмэлт үзүүлэлт", read("substatText", "substat")]
     ].map(([label, value]) => {
       const text = display(value);
       return text ? '<div class="genshin-detail-field"><span>' + label +
         '</span><strong>' + esc(text) + '</strong></div>' : "";
     }).filter(Boolean);
 
+    const basicStats = read("baseStats", "stats", "base_stats");
+    let statsSection = "";
+    if (basicStats && typeof basicStats === "object" && !Array.isArray(basicStats)) {
+      const statLabels = {hp:"Суурь HP",baseHp:"Суурь HP",attack:"Суурь ATK",atk:"Суурь ATK",baseAttack:"Суурь ATK",defense:"Суурь DEF",def:"Суурь DEF",baseDefense:"Суурь DEF"};
+      const rows = Object.entries(basicStats).filter(([key,value]) =>
+        statLabels[key] && (typeof value === "number" || typeof value === "string")
+      );
+      if (rows.length) statsSection = '<section class="genshin-detail-section"><h4>Үндсэн үзүүлэлт</h4><div class="genshin-detail-overview">' +
+        rows.map(([key,value]) => '<div class="genshin-detail-field"><span>' + statLabels[key] +
+          '</span><strong>' + esc(String(value)) + '</strong></div>').join("") + '</div></section>';
+    }
+
     const sections = [];
     const costs = data.costs;
     if (costs && typeof costs === "object") {
       const materialSlug = value => String(value || "").normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const ascensionEntries = Object.entries(costs)
-        .filter(([key, items]) => /^ascend\d+$/i.test(key) && Array.isArray(items))
-        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")));
+        .filter(([key, items]) => /^ascend\\d+$/i.test(key) && Array.isArray(items))
+        .sort(([a], [b]) => Number(a.replace(/\\D/g, "")) - Number(b.replace(/\\D/g, "")));
       ascensionEntries.forEach(([key, items]) => {
         const materialCards = items.filter(item => item && typeof item === "object")
           .map(item => {
@@ -1128,7 +1142,7 @@
               '</small></span></li>';
           }).filter(Boolean);
         if (!materialCards.length) return;
-        const level = Number(key.replace(/\D/g, "")) || 0;
+        const level = Number(key.replace(/\\D/g, "")) || 0;
         sections.push('<section class="genshin-detail-section genshin-ascension"><h4>Өсөлт ' + level +
           '</h4><ul class="genshin-detail-list genshin-material-grid">' + materialCards.join("") +
           '</ul></section>');
@@ -1149,16 +1163,20 @@
 
     const detailImageUrl = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
       "/" + encodeURIComponent(slug) + "/icon-big";
+    const extraDetails = sections.length
+      ? '<details class="genshin-extra-details"><summary>Нэмэлт мэдээлэл · Өсөлтийн материал, дуу оруулагч</summary>' + sections.join("") + '</details>'
+      : "";
     root.innerHTML =
       '<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span>' +
       '<img class="genshin-detail-image" src="' + esc(detailImageUrl) + '" alt="' + title +
       '" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading">' +
       '<span class="genshin-card-type">GENSHIN IMPACT · ДҮР</span><h3>' + title +
       '</h3>' + description + '</div></div>' +
-      (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : "") +
-      sections.join("") +
+      '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
+      (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
+      '</section>' + statsSection + extraDetails +
       renderGenshinTeam(slug) +
-      '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Хоосон талбарыг таамгаар бөглөөгүй.</p>';
+      '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Зөвхөн эх сурвалжид байгаа мэдээллийг харуулна.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
       detailImg.src = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
