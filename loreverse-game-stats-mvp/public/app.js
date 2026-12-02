@@ -1314,7 +1314,7 @@
     }).join("");
     const avatarAsset = data.characterAssets?.[String(avatar.avatarId)] || {};
     const avatarIcon = avatarAsset.iconName || "";
-    const avatarName = String(avatar.avatarId) === "10000005" || String(avatar.avatarId) === "10000007" ? "Traveler" : "Genshin Character";
+    const avatarName = String(avatar.avatarId) === "10000005" || String(avatar.avatarId) === "10000007" ? "Traveler" : String(avatar.avatarId) === "10000117" ? "Manekin" : "Genshin Character";
     const gachaSuffix = avatarIcon.replace(/^UI_AvatarIcon_/, "");
     const heroImage = gachaSuffix
       ? '<img class="enka-character-image" src="' + esc(iconUrl("UI_Gacha_AvatarImg_" + gachaSuffix)) + '" alt="' + esc(avatarName) + '" loading="lazy" onerror="this.onerror=null;this.src=' + "'" + esc(iconUrl(avatarIcon)) + "'" + '">'
