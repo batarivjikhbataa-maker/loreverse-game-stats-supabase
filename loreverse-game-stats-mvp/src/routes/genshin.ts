@@ -250,43 +250,62 @@ export function createGenshinRouter() {
       return res.status(400).json({ error: "Зургийн хүсэлтийн формат буруу байна" });
     }
 
-    // GitHub's extensionless image assets are served as application/octet-stream.
-    // Treat those bytes as PNG; the upstream image endpoint remains a fallback.
-    const githubImage = `${GITHUB_RAW}/${GITHUB_REPO}/${GITHUB_BRANCH}/assets/images/${type}/${slug}/${imageType}`;
-    const apiImage = `${UPSTREAM}/${type}/${slug}/${imageType}`;
-    for (const [source, isGithub] of [[githubImage, true], [apiImage, false]] as const) {
+    // Discover the actual image variants available for each entity instead of guessing.
+    const aliases: Record<string, string[]> = {
+      "raiden-shogun": ["raiden"], "sangonomiya-kokomi": ["kokomi"],
+      "kaedehara-kazuha": ["kazuha"], "kamisato-ayaka": ["ayaka"],
+      "kamisato-ayato": ["ayato"], "kujou-sara": ["sara"],
+      "aether": ["traveler-anemo"], "lumine": ["traveler-anemo"],
+      "manekin": ["traveler-anemo"], "manekina": ["traveler-anemo"]
+    };
+    const entityIds = [...new Set([slug, ...(type === "characters" ? (aliases[slug] || []) : [])])];
+    const preferred = [imageType, "portrait", "icon-big", "icon", "card", "gacha-card", "gacha-splash"];
+    for (const entityId of entityIds) {
+      let variants = preferred;
       try {
-        const upstream = await fetch(source, {
-          headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
-          signal: AbortSignal.timeout(15_000)
+        const listResponse = await fetch(UPSTREAM + "/" + type + "/" + entityId + "/list", {
+          headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000)
         });
-        if (!upstream.ok) continue;
-        const upstreamType = (upstream.headers.get("content-type") || "").toLowerCase();
-        const acceptedType = upstreamType.startsWith("image/") || (isGithub && upstreamType.includes("application/octet-stream"));
-        if (!acceptedType) continue;
-        const bytes = await upstream.arrayBuffer();
-        if (bytes.byteLength < 8 || bytes.byteLength > 8_000_000) continue;
-        // Detect common image formats because GitHub serves extensionless assets as octet-stream.
-        const bytesView = new Uint8Array(bytes.slice(0, 12));
-        const isPng = bytesView.length >= 8 && bytesView[0] === 137 && bytesView[1] === 80 &&
-          bytesView[2] === 78 && bytesView[3] === 71 && bytesView[4] === 13 &&
-          bytesView[5] === 10 && bytesView[6] === 26 && bytesView[7] === 10;
-        const isJpeg = bytesView.length >= 3 && bytesView[0] === 255 && bytesView[1] === 216 && bytesView[2] === 255;
-        const isWebp = bytesView.length >= 12 && String.fromCharCode(...bytesView.slice(0, 4)) === "RIFF" &&
-          String.fromCharCode(...bytesView.slice(8, 12)) === "WEBP";
-        const isGif = bytesView.length >= 6 && ["GIF87a", "GIF89a"].includes(String.fromCharCode(...bytesView.slice(0, 6)));
-        const detectedType = isPng ? "image/png" : isJpeg ? "image/jpeg" : isWebp ? "image/webp" : isGif ? "image/gif" : "";
-        const contentType = upstreamType.startsWith("image/") ? upstreamType : detectedType;
-        if (!contentType) continue;
-        res.setHeader("Content-Type", contentType);
-        res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        return res.status(200).send(Buffer.from(bytes));
-      } catch {
-        // Try the next source.
+        if (listResponse.ok) {
+          const list: unknown = await listResponse.json();
+          if (Array.isArray(list) && list.every(item => typeof item === "string")) {
+            variants = [...new Set([...preferred.filter(item => list.includes(item)), ...list])];
+          }
+        }
+      } catch { /* Use fallback variants if the list endpoint is unavailable. */ }
+      for (const variant of variants) {
+        const sources: Array<[string, boolean]> = [
+          [GITHUB_RAW + "/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/assets/images/" + type + "/" + entityId + "/" + variant, true],
+          [UPSTREAM + "/" + type + "/" + entityId + "/" + variant, false]
+        ];
+        for (const [source, isGithub] of sources) {
+          try {
+            const upstream = await fetch(source, {
+              headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
+              signal: AbortSignal.timeout(10000)
+            });
+            if (!upstream.ok) continue;
+            const upstreamType = (upstream.headers.get("content-type") || "").toLowerCase();
+            if (!(upstreamType.startsWith("image/") || (isGithub && upstreamType.includes("application/octet-stream")))) continue;
+            const bytes = await upstream.arrayBuffer();
+            if (bytes.byteLength < 8 || bytes.byteLength > 8000000) continue;
+            const view = new Uint8Array(bytes.slice(0, 12));
+            const png = view.length >= 8 && view[0] === 137 && view[1] === 80 && view[2] === 78 && view[3] === 71 && view[4] === 13 && view[5] === 10 && view[6] === 26 && view[7] === 10;
+            const jpeg = view.length >= 3 && view[0] === 255 && view[1] === 216 && view[2] === 255;
+            const webp = view.length >= 12 && String.fromCharCode(...view.slice(0, 4)) === "RIFF" && String.fromCharCode(...view.slice(8, 12)) === "WEBP";
+            const gif = view.length >= 6 && ["GIF87a", "GIF89a"].includes(String.fromCharCode(...view.slice(0, 6)));
+            const detected = png ? "image/png" : jpeg ? "image/jpeg" : webp ? "image/webp" : gif ? "image/gif" : "";
+            const contentType = upstreamType.startsWith("image/") ? upstreamType : detected;
+            if (!contentType) continue;
+            res.setHeader("Content-Type", contentType);
+            res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
+            res.setHeader("X-Content-Type-Options", "nosniff");
+            return res.status(200).send(Buffer.from(bytes));
+          } catch { /* Try the next discovered variant and source. */ }
+        }
       }
     }
-    return res.status(404).json({ error: "Зургийн эх сурвалжаас хүчинтэй PNG зураг олдсонгүй" });
+    return res.status(404).json({ error: "Энэ дүрийн эх сурвалжид тохирох зураг олдсонгүй" });
   });
 
   router.get("/catalog/:type", async (req, res) => {
