@@ -253,13 +253,16 @@
             <h2>Үндсэн LOREVERSE профайл</h2>
             <p class="muted small">Marketplace болон Community-д ашиглах таны ерөнхий танилцуулга. Тоглоомын UID, rank энд хадгалагдахгүй.</p>
           </div>
-          <span id="account-profile-visibility" class="small muted">Профайл ачаалж байна…</span>
+          <div class="account-profile-heading-actions">
+            <span id="account-profile-visibility" class="small muted">Профайл ачаалж байна…</span>
+            <button id="account-profile-edit" class="btn secondary sm" type="button" hidden>Профайл засах</button>
+          </div>
         </div>
         <div id="account-profile-preview" class="account-profile-preview">
           <div class="avatar-fallback">L</div>
           <div><strong>Үндсэн профайл тохируулаагүй</strong><p class="small muted">Нэр, зураг, тоглоомын сонирхлоо нэмнэ үү.</p></div>
         </div>
-        <form id="account-profile-form" class="account-profile-form">
+        <form id="account-profile-form" class="account-profile-form" hidden>
           <div class="form-grid">
             <label>Username
               <input id="account-username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="batarivjikh">
