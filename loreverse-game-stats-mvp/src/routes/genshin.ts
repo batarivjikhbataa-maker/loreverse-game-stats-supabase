@@ -7,7 +7,7 @@ const GITHUB_REPO = "genshindev/api";
 const GITHUB_BRANCH = "mistress";
 
 async function fetchGithubFallback(path: string): Promise<unknown> {
-  const cleanPath = path.split("?")[0].replace(/^\\//, "");
+  const cleanPath = path.split("?")[0].replace(/^\//, "");
   const parts = cleanPath.split("/");
   if (parts.length === 1 && ALLOWED_TYPES.has(parts[0])) {
     const response = await fetch(`${GITHUB_API}/repos/${GITHUB_REPO}/contents/assets/data/${parts[0]}?ref=${GITHUB_BRANCH}`, {
