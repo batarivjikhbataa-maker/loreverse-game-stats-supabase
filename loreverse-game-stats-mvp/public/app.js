@@ -500,8 +500,7 @@
           $("mkt-region").value = item.serverRegion;
           $("mkt-contact").value = item.contactNote;
           $("mkt-desc").value = item.description;
-          $("mkt-images").value = (item.images || []).join("
-");
+          $("mkt-images").value = (item.images || []).join("\n");
           $("mkt-form-title").textContent = "Зар засах (дахин шалгалтад орно)";
           $("mkt-form-panel").hidden = false;
           $("mkt-form-panel").scrollIntoView({ behavior: "smooth" });
