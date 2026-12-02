@@ -512,32 +512,41 @@
   </main>
 
   <!-- SUPABASE AUTH MODAL -->
-  <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-card">
-      <div class="section-header" style="margin-bottom:10px">
-        <h2 id="auth-modal-title" style="margin:0">LOREVERSE Бүртгэл</h2>
-        <button class="btn secondary sm" type="button" id="auth-close-btn">Хаах</button>
+  <div class="modal-backdrop auth-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <section class="modal-card auth-card">
+      <div class="auth-brand">
+        <span class="auth-mark">L</span>
+        <div><strong>LOREVERSE</strong><small>Тоглоомын нэгдсэн платформ</small></div>
+        <button class="auth-close" type="button" id="auth-close-btn" aria-label="Хаах">×</button>
       </div>
-      <div class="tab-strip" role="tablist">
-        <button type="button" class="active" data-auth-mode="signin">Нэвтрэх</button>
-        <button type="button" data-auth-mode="signup">Бүртгүүлэх</button>
-        <button type="button" data-auth-mode="magic">Имэйл холбоос</button>
+      <div class="auth-intro">
+        <h2 id="auth-modal-title">Тавтай морил</h2>
+        <p id="auth-subtitle">Бүртгэлдээ нэвтэрч тоглоомын мэдээллээ нэг дор удирдаарай.</p>
       </div>
-      <form id="auth-form">
-        <label>Имэйл хаяг
-          <input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com">
-        </label>
-        <div id="auth-password-wrap" style="margin-top:10px">
-          <label>Нууц үг
-            <input id="auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="••••••••">
-          </label>
+      <div class="tab-strip auth-tabs" role="tablist" aria-label="Бүртгэлийн сонголт">
+        <button type="button" class="active" data-auth-mode="signin" role="tab" aria-selected="true">Нэвтрэх</button>
+        <button type="button" data-auth-mode="signup" role="tab" aria-selected="false">Бүртгүүлэх</button>
+      </div>
+      <form id="auth-form" class="auth-form">
+        <label for="auth-email">Имэйл хаяг</label>
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com">
+        <div id="auth-password-wrap" class="auth-password-field">
+          <label for="auth-password">Нууц үг</label>
+          <div class="auth-password-control">
+            <input id="auth-password" type="password" minlength="8" autocomplete="current-password" placeholder="Дор хаяж 8 тэмдэгт">
+            <button type="button" id="auth-password-toggle" aria-label="Нууц үг харах">Харах</button>
+          </div>
         </div>
-        <div id="auth-status-msg" class="small muted" style="margin:12px 0"></div>
-        <button class="btn" type="submit" id="auth-submit-btn" style="width:100%">Үргэлжлүүлэх</button>
+        <div class="auth-form-meta">
+          <button type="button" id="auth-magic-link" class="auth-text-btn">Нууц үггүй холбоосоор нэвтрэх</button>
+        </div>
+        <p id="auth-status-msg" class="auth-status small" role="status" aria-live="polite"></p>
+        <button class="btn auth-submit" type="submit" id="auth-submit-btn">Нэвтрэх</button>
       </form>
-      <div class="small muted" style="text-align:center;margin:14px 0">эсвэл</div>
-      <button class="btn secondary" type="button" id="google-signin-btn" style="width:100%">Google-ээр нэвтрэх</button>
-    </div>
+      <div class="auth-divider"><span>эсвэл</span></div>
+      <button class="btn secondary auth-google" type="button" id="google-signin-btn"><span aria-hidden="true">G</span> Google-ээр үргэлжлүүлэх</button>
+      <p class="auth-terms">Үргэлжлүүлснээр та LOREVERSE-ийн ашиглалтын нөхцөл болон нууцлалын бодлогыг зөвшөөрнө.</p>
+    </section>
   </div>
 
   <!-- LOREVERSE AI -->
