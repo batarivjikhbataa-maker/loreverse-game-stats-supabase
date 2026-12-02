@@ -570,26 +570,29 @@
     <section id="sec-community" class="app-section" hidden>
       <div class="section-header">
         <div>
-          <h2>LOREVERSE Тоглогчдын нийгэмлэг</h2>
-          <p class="muted small">Нийтэд харагдахаар тохируулсан тоглогчийн профайлууд</p>
+          <h2>LOREVERSE Нийгэмлэг</h2>
+          <p class="muted small">Тоглоомын хэлэлцүүлэг, мэдээ, асуулт, зөвлөгөө, fan art</p>
         </div>
       </div>
-
-      <div class="panel">
-        <div class="toolbar">
-          <label>Тоглогч хайх
-            <input id="comm-search" placeholder="Тоглогчийн нэр эсвэл ID…">
-          </label>
-          <label>Тоглоом
-            <select id="comm-filter-game">
-              <option value="">Бүх тоглоом</option>
+      <div class="community-compose panel" id="community-compose" hidden>
+        <form id="community-post-form">
+          <label for="community-post-body">Юу хуваалцах вэ?</label>
+          <textarea id="community-post-body" rows="3" maxlength="5000" placeholder="Тоглоомын туршлага, асуулт, зөвлөгөө эсвэл мэдээгээ бичнэ үү…" required></textarea>
+          <div class="community-compose-row">
+            <select id="community-post-game" aria-label="Тоглоом">
+              <option value="general">Ерөнхий</option>
             </select>
-          </label>
-          <div></div>
-          <button class="btn secondary sm" type="button" id="comm-search-btn">Шүүх</button>
-        </div>
-        <div id="community-list" class="grid-3"></div>
+            <select id="community-post-category" aria-label="Нийтлэлийн төрөл">
+              <option value="discussion">Хэлэлцүүлэг</option><option value="news">Мэдээ</option>
+              <option value="question">Асуулт</option><option value="guide">Зөвлөгөө</option>
+              <option value="fanart">Fan art</option><option value="event">Арга хэмжээ</option>
+            </select>
+            <button class="btn" type="submit" id="community-post-submit">Нийтлэх</button>
+          </div>
+          <p class="small muted">Худалдах, худалдан авах зар зөвхөн Marketplace хэсэгт нийтлэгдэнэ.</p>
+        </form>
       </div>
+      <div id="community-feed" class="community-feed"></div>
     </section>
 
     <footer class="site-footer">
