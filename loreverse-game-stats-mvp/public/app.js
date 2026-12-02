@@ -1010,6 +1010,30 @@
     $("comm-search-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message, "error"));
   }
 
+  async function ensureSupabaseSdk() {
+    if (window.supabase?.createClient) return true;
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+      "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+    ];
+    for (const src of sources) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        if (window.supabase?.createClient) return true;
+      } catch {
+        // Try the next CDN.
+      }
+    }
+    return Boolean(window.supabase?.createClient);
+  }
+
   async function init() {
     bindEvents();
     const rawHash = location.hash.replace("#", "");
@@ -1049,9 +1073,9 @@
             }).`,
           "warn"
         );
-      } else if (!window.supabase?.createClient) {
+      } else if (!(await ensureSupabaseSdk())) {
         showGlobalNotice(
-          "Supabase Auth клиент сан (/vendor/supabase.js) ачаалагдсангүй. Хуудсыг дахин ачаална уу.",
+          "Supabase Auth сан CDN-ээс ачаалагдсангүй. Интернэт холболтоо шалгаад хуудсыг дахин ачаална уу.",
           "error"
         );
       } else {
