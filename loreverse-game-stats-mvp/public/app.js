@@ -338,7 +338,7 @@
                 <div><strong>${esc(g.gameTitle)}</strong><div class="small muted">${g.gameId === "genshin_impact" ? "Genshin UID" : "Тоглогчийн ID"}: <span class="mono">${esc(g.playerIdentifier)}</span></div></div>
                 <span class="small muted">${esc(g.platform || "")}</span>
               </div>
-              ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="actions-row" style="margin-top:8px"><button class="btn sm" type="button" data-profile-showcase-uid="${esc(g.playerIdentifier)}">UID мэдээлэл харах</button></div><div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"></div>` : ""}
+              ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"><p class="small muted">Genshin UID мэдээлэл автоматаар ачаална…</p></div><div class="profile-genshin-showcase" id="profile-genshin-${esc(g.playerIdentifier)}"></div>` : ""}
             </div>`).join("")}
         </div>
       </article>` : "";
@@ -360,7 +360,7 @@
                   <span class="small muted">${g.isPublic ? "Нийтийн" : "Хувийн"}</span>
                 </div>
                 <div class="actions-row" style="margin-top:8px">
-                  ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `<button class="btn sm" type="button" data-genshin-profile-uid="${esc(g.playerIdentifier)}">Showcase харах</button>` : ""}
+                  ${g.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(g.playerIdentifier || "")) ? `` : ""}
                   <button class="btn secondary sm" type="button" data-edit-prof="${esc(g.id)}">Засах</button>
                   <button class="btn danger sm" type="button" data-del-prof="${esc(g.id)}">Устгах</button>
                 </div>
@@ -371,28 +371,26 @@
         </article>`;
     }).join("");
     el.innerHTML = savedIdsHtml + (profileCards || `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Тоглоомын санд хадгалсан ID дээрх хэсэгт харагдана.</div>`);
-    el.querySelectorAll("[data-profile-showcase-uid]").forEach(btn => {
-      btn.onclick = async () => {
-        const uid = btn.dataset.profileShowcaseUid;
-        const target = $("profile-genshin-" + uid);
-        if (!target) return;
-        target.innerHTML = '<p class="small muted">Enka.Network-ээс UID мэдээлэл татаж байна…</p>';
-        btn.disabled = true;
+    // Automatically load saved Genshin UID data inside the profile.
+    savedIds.filter(g => g.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(g.playerIdentifier || ""))).forEach(async g => {
+      const uid = String(g.playerIdentifier).trim();
+      const target = $("profile-genshin-" + uid);
+      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
+      target.dataset.loading = "true";
+      try {
+        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
+        const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+        if (!avatars.length) { target.innerHTML = "<p class=\"small muted\">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>"; return; }
         try {
-          const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
-          const avatars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
-          if (!avatars.length) { target.innerHTML = '<p class="small muted">Showcase хоосон байна. Genshin тохиргооноос Character Showcase болон Show Character Details-ийг идэвхжүүлнэ үү.</p>'; return; }
-          try {
-            const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
-            const assets = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
-            data.characterAssets = assets.assets || {};
-          } catch { data.characterAssets = {}; }
-          genshinShowcaseState = { uid, data, selected: 0 };
-          renderGenshinShowcase(target);
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        } catch (error) { target.innerHTML = '<p class="small danger-text">Мэдээлэл татсангүй: ' + esc(error.message) + '</p>'; }
-        finally { btn.disabled = false; }
-      };
+          const ids = [...new Set(avatars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+          const assets = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
+          data.characterAssets = assets.assets || {};
+        } catch { data.characterAssets = {}; }
+        genshinShowcaseState = { uid, data, selected: 0 };
+        renderGenshinShowcase(target);
+        target.dataset.loaded = "true";
+      } catch (error) { target.innerHTML = "<p class=\"small danger-text\">UID мэдээлэл татаж чадсангүй: " + esc(error.message) + "</p>"; }
+      finally { delete target.dataset.loading; }
     });
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
       btn.onclick = () => {
