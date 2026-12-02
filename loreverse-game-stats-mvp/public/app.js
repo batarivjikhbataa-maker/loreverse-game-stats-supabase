@@ -1032,8 +1032,15 @@
     const uniqueItems = [...new Set(genshinState.items.map(item => String(item).trim()).filter(Boolean))]
       .filter(item => genshinState.type !== "characters" || !excludedCharacterAliases.has(item.toLocaleLowerCase()));
     const filtered = uniqueItems.filter(item => item.toLocaleLowerCase().includes(query));
-    const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
+    const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Артефактын багц",materials:"Материал",enemies:"Дайснууд"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
+    // Mongolian display names for frequently shown character entries.
+    // Keep the canonical English name in the secondary line for searchability.
+    const characterNamesMn = {
+      "aether":"Эфир", "lumine":"Люмин", "aino":"Айно", "albedo":"Альбедо",
+      "alhaitham":"Аль-Хайтам", "aloy":"Элой", "alyosha":"Алёша",
+      "amber":"Эмбер", "arataki-itto":"Аратаки Итто", "arlecchino":"Арлекино"
+    };
     const imageTypes = {
       characters: ["icon-big", "icon", "portrait", "card"],
       weapons: ["icon"],
@@ -1058,7 +1065,10 @@
       return imageTypes.characters;
     };
     grid.innerHTML = filtered.map(slug => {
-      const title = translateGenshinText(slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
+      const canonicalTitle = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const title = genshinState.type === "characters"
+        ? (characterNamesMn[slug] || translateGenshinText(canonicalTitle))
+        : translateGenshinText(canonicalTitle);
       const imageSlug = genshinState.type === "characters" ? (characterImageAliases[slug] || slug) : slug;
       const candidates = (genshinState.type === "characters" ? characterImageTypes(slug) : (imageTypes[genshinState.type] || ["icon"])).map(imageType =>
         "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" +
@@ -1074,7 +1084,7 @@
         <div class="genshin-card-body">
           <span class="genshin-card-type">${esc(typeLabels[genshinState.type] || "Genshin Impact")}</span>
           <h3>${esc(title)}</h3>
-          <p>${esc(slug)}</p>
+          <p>${esc(genshinState.type === "characters" ? canonicalTitle : slug)}</p>
           <button class="btn secondary sm" type="button" data-genshin-slug="${esc(slug)}">Мэдээлэл харах <span aria-hidden="true">→</span></button>
         </div>
       </article>`;
