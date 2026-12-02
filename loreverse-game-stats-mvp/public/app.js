@@ -1618,7 +1618,8 @@
         if (!Array.isArray(items) || !items.length) return "";
         const cards = items.filter(item => item && typeof item === "object").map((item, index) => {
           const name = typeof item.name === "string" ? translateGenshinText(item.name) : "";
-          const unlock = typeof item.unlock === "string" ? translateGenshinText(item.unlock) : "";
+          const unlockLabels = {"Normal Attack":"Энгийн довтолгоо","Elemental Skill":"Элементийн чадвар","Elemental Burst":"Элементийн тэсрэлт","Unlocked at Ascension 1":"Өсөлтийн 1-р шатанд нээгдэнэ","Unlocked at Ascension 4":"Өсөлтийн 4-р шатанд нээгдэнэ","Unlocked Automatically":"Анхнаасаа нээлттэй"};
+          const unlock = typeof item.unlock === "string" ? (unlockLabels[item.unlock] || translateGenshinText(item.unlock)) : "";
           const copy = typeof item.description === "string" ? translateGenshinText(item.description) : "";
           const level = Number(item.level);
           const badge = kind === "constellations" ? "C" + (level || index + 1) : unlock;
