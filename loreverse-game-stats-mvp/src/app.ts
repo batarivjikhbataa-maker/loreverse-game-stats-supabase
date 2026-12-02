@@ -9,6 +9,7 @@ import { createLinksRouter } from "./routes/links.js";
 import { createMarketplaceRouter, isMarketplaceAdminConfigured } from "./routes/marketplace.js";
 import { createProfilesRouter } from "./routes/profiles.js";
 import { createStatsRouter } from "./routes/stats.js";
+import { createUserProfilesRouter } from "./routes/user-profiles.js";
 import { createEnvSteamClient, type SteamClient } from "./steam.js";
 import {
   createEnvSupabaseProvider,
@@ -197,6 +198,7 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.use("/api/profiles", rateLimit(120, 60_000), createProfilesRouter(provider));
+  app.use("/api/account-profile", rateLimit(60, 60_000), createUserProfilesRouter(provider));
   app.use("/api/library", rateLimit(120, 60_000), createLibraryRouter(provider));
   app.use("/api/links", rateLimit(60, 60_000), createLinksRouter(provider, steamClient));
   app.use("/api/stats", rateLimit(90, 60_000), createStatsRouter(provider, steamClient));
