@@ -1470,11 +1470,47 @@
       '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
       esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + '</b><small>Авьяас: ' +
       esc(skills.join(" / ") || "—") + ' · Constellation: ' + talents + '</small></div></section>' +
+    const roster = Array.isArray(player.showAvatarInfoList) ? player.showAvatarInfoList : [];
+    const rosterHtml = roster.length ? '<section class="enka-section"><h3>Showcase-д байршуулсан дүрүүд <small>' + roster.length + '</small></h3><div class="enka-roster-grid">' +
+      roster.map((item, index) => {
+        const asset = data.characterAssets?.[String(item.avatarId)] || {};
+        const name = asset.iconName ? asset.iconName.replace(/^UI_AvatarIcon_/, "").replace(/([a-z])([A-Z])/g, "$1 $2") : "Дүр " + (index + 1);
+        return '<div class="enka-roster-item">' + image(asset.sideIconName || asset.iconName, "enka-roster-icon", name) +
+          '<span><b>' + esc(name) + '</b><small>Lv. ' + esc(item.level ?? "—") +
+          (item.costumeId ? ' · Costume ' + esc(item.costumeId) : '') + '</small></span></div>';
+      }).join("") + '</div></section>' : "";
+    const playerRows = [
+      ["Тоглогчийн нэр", player.nickname], ["UID", uid], ["Signature", player.signature],
+      ["Adventure Rank", player.level], ["World Level", player.worldLevel],
+      ["Achievement", player.finishAchievementNum], ["Spiral Abyss давхарга", player.towerFloorIndex],
+      ["Spiral Abyss өрөө", player.towerLevelIndex], ["Namecard ID", player.namecardId],
+      ["Profile Picture Avatar ID", player.profilePicture?.avatarId]
+    ].filter(([, value]) => value !== undefined && value !== null && value !== "");
+    const playerHtml = '<section class="enka-section"><h3>Аккаунтын мэдээлэл</h3><div class="enka-stats-grid">' +
+      playerRows.map(([label, value]) => '<div class="enka-stat-row"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>').join("") +
+      '</div></section>';
+    const namecards = Array.isArray(player.showNameCardIdList) ? player.showNameCardIdList : [];
+    const namecardHtml = namecards.length ? '<section class="enka-section"><h3>Профайл Namecard ID</h3><div class="actions-row">' +
+      namecards.map(id => '<span class="pill">' + esc(id) + '</span>').join("") + '</div></section>' : "";
+    const rawPayload = esc(JSON.stringify(data, null, 2));
+    result.innerHTML = '<div class="enka-shell"><div class="enka-topline"><div><b>' +
+      esc(player.nickname || "Genshin тоглогч") + '</b><span>UID ' + esc(uid) + ' · AR ' +
+      esc(player.level ?? "—") + ' · World Level ' + esc(player.worldLevel ?? "—") +
+      '</span></div><span>' + esc(player.finishAchievementNum ?? "—") + ' achievements</span></div>' +
+      playerHtml + rosterHtml + namecardHtml +
+      '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
+      '<section class="enka-character-hero"><div class="enka-character-art">' +
+      heroImage +
+      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
+      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + '</b><small>Авьяасын түвшин: ' +
+      esc(skills.join(" / ") || "—") + ' · Нээгдсэн constellation: ' + talents + ' · Friendship: ' +
+      esc(avatar.fetterInfo?.expLevel ?? "—") + '</small></div></section>' +
       '<section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + statsHtml +
       '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml +
       '</section><section class="enka-section"><h3>Artifacts <small>' + artifacts.length + '/5</small></h3>' +
       '<div class="enka-artifacts-grid">' + artifactHtml + '</div></section>' +
-      '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Дүрийн зураг болон зарим нэр Enka asset metadata-аас хамаарна.</p></div>';
+      '<details class="enka-section"><summary>Enka-аас ирсэн бүх түүхий өгөгдөл</summary><pre class="genshin-json">' + rawPayload + '</pre></details>' +
+      '<p class="small muted enka-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын Showcase-д нийтэд нээлттэй мэдээлэл. Энэ нь бүх эзэмшдэг дүр, inventory, газрын зураг, Resin, Wish History-г агуулдаггүй. Бусад өгөгдлийг тусдаа эх сурвалжаар холбох шаардлагатай.</p></div>';
     result.querySelectorAll("[data-enka-avatar-index]").forEach(button => {
       button.addEventListener("click", () => {
         showcaseState.selected = Number(button.dataset.enkaAvatarIndex);
