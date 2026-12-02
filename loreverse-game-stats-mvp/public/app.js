@@ -792,8 +792,12 @@
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
     grid.innerHTML = filtered.map(slug => {
       const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const imageUrl = "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/icon";
       return `<article class="genshin-card">
-        <div class="genshin-card-art genshin-art-${esc(genshinState.type)}"><span>${typeMarks[genshinState.type] || "✦"}</span></div>
+        <div class="genshin-card-art genshin-art-${esc(genshinState.type)}">
+          <span class="genshin-card-fallback">${typeMarks[genshinState.type] || "✦"}</span>
+          <img class="genshin-card-image" src="${esc(imageUrl)}" alt="${esc(title)}" loading="lazy" referrerpolicy="no-referrer">
+        </div>
         <div class="genshin-card-body">
           <span class="genshin-card-type">${esc(typeLabels[genshinState.type] || "Genshin Impact")}</span>
           <h3>${esc(title)}</h3>
@@ -802,6 +806,9 @@
         </div>
       </article>`;
     }).join("") || '<div class="empty-box">Хайлтад тохирох мэдээлэл олдсонгүй.</div>';
+    grid.querySelectorAll(".genshin-card-image").forEach(img => {
+      img.addEventListener("error", () => img.remove(), { once: true });
+    });
   }
 
   const genshinFieldLabels = {
@@ -869,7 +876,11 @@
       if(k==="stats"||k==="upgrade") return;
       sections.push('<section class="genshin-detail-section"><h4>'+esc(genshinLabel(k))+'</h4><ul class="genshin-detail-list">'+genshinObjectRows(v)+'</ul></section>');
     });
-    root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-emblem">✦</div><div><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
+    const detailImageType = genshinState.type === "characters" ? "card" : "icon";
+    const detailImageUrl = "https://genshin.jmp.blue/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/" + detailImageType;
+    root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span><img class="genshin-detail-image" src="'+esc(detailImageUrl)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading"><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
+    const detailImg = root.querySelector(".genshin-detail-image");
+    if (detailImg) detailImg.addEventListener("error", () => detailImg.remove(), { once: true });
   }
 
   async function loadGenshinDetail(slug) {
