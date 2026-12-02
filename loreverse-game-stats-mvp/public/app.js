@@ -1058,9 +1058,9 @@
     root.innerHTML =
       '<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span>' +
       '<img class="genshin-detail-image" src="' + esc(detailImageUrl) + '" alt="' + title +
-      '" loading="lazy" referrerpolicy="no-referrer"><div class="genshin-detail-heading">' +
+      '" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading">' +
       '<span class="genshin-card-type">GENSHIN IMPACT · ДҮР</span><h3>' + title +
-      '</h3>' + description + '</div></div></div>' +
+      '</h3>' + description + '</div></div>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : "") +
       sections.join("") +
       renderGenshinTeam(slug) +
