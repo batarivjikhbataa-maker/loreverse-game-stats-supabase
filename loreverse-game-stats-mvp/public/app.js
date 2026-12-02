@@ -2142,6 +2142,43 @@
         if (status) status.textContent = error?.message || "Нэвтрэх цонх нээгдсэнгүй. Хуудсыг дахин ачаална уу.";
       }
     }, true);
+    // Capture login submission before any later page initializer can interfere.
+    $("auth-form")?.addEventListener("submit", async event => {
+      if (state.authMode !== "signin") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const status = $("auth-status-msg");
+      const button = $("auth-submit-btn");
+      const email = $("auth-email")?.value.trim();
+      const password = $("auth-password")?.value || "";
+      if (!email || !password) {
+        if (status) status.textContent = "Имэйл болон нууц үгээ бүрэн оруулна уу.";
+        return;
+      }
+      if (!state.supabase) {
+        if (status) status.textContent = "Нэвтрэлтийн систем ачаалж дуусаагүй байна. Хуудсыг дахин ачаалаад оролдоно уу.";
+        return;
+      }
+      if (button) button.disabled = true;
+      if (status) { status.className = "auth-status small"; status.textContent = "Нэвтрэх хүсэлт илгээж байна…"; }
+      try {
+        const { data, error } = await state.supabase.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        state.session = data.session;
+        $("auth-modal").hidden = true;
+        renderAuthUI();
+        await loadAllData();
+      } catch (error) {
+        const message = error?.message || "Нэвтрэхэд алдаа гарлаа.";
+        if (status) {
+          status.className = "auth-status small error";
+          status.textContent = /invalid login credentials/i.test(message) ? "Имэйл эсвэл нууц үг буруу байна." :
+            /failed to fetch|networkerror|load failed|timeout/i.test(message) ? "Сервертэй холбогдож чадсангүй. Интернэтээ шалгаад дахин оролдоно уу." : message;
+        }
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }, true);
     document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
     });
