@@ -62,44 +62,50 @@
 
       <div class="kpi-grid">
         <article class="kpi-card">
-          <div class="kpi-label">Тоглоомын сан</div>
+          <div class="kpi-label">Миний тоглоомууд</div>
           <div class="kpi-value tabular" id="kpi-library">0</div>
-          <div class="kpi-sub">Бүртгэсэн нийт тоглоом</div>
+          <div class="kpi-sub">Тоглоомын санд бүртгэсэн</div>
+          <button class="text-link" type="button" data-goto="library">Сандаа очих →</button>
         </article>
         <article class="kpi-card">
           <div class="kpi-label">Тоглоомын профайл</div>
           <div class="kpi-value tabular" id="kpi-profiles">0</div>
-          <div class="kpi-sub">Идэвхтэй тоглогчийн профайл</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Нийт тоглосон цаг</div>
-          <div class="kpi-value tabular" id="kpi-hours">0.0 ц</div>
-          <div class="kpi-sub" id="kpi-stats-breakdown">Баталгаажсан: 0 · Гараар: 0</div>
+          <div class="kpi-sub">Холбосон тоглогчийн профайл</div>
+          <button class="text-link" type="button" data-goto="profiles">Профайл үзэх →</button>
         </article>
         <article class="kpi-card">
           <div class="kpi-label">Миний зарууд</div>
           <div class="kpi-value tabular" id="kpi-listings">0</div>
-          <div class="kpi-sub">Game Marketplace бүртгэл</div>
+          <div class="kpi-sub">Marketplace дахь зарууд</div>
+          <button class="text-link" type="button" data-goto="marketplace">Заруудаа үзэх →</button>
         </article>
       </div>
 
-      <article class="panel dashboard-status-panel">
-        <div class="status-panel-heading"><div><h3>Систем ба бүртгэлийн төлөв</h3><p class="muted small">Таны бүртгэл болон LOREVERSE үйлчилгээний бодит холболтын мэдээлэл</p></div><span id="dash-status-updated" class="muted tiny">Шалгаж байна…</span></div>
-        <div id="dash-status-grid" class="dashboard-status-grid">
-          <div class="status-item"><span class="status-dot pending"></span><span>Төлөв шалгаж байна…</span></div>
+      <div class="dashboard-welcome-grid">
+        <article class="panel dashboard-start-panel">
+          <div class="kicker">ЭХЛЭХЭД БЭЛЭН ҮҮ?</div>
+          <h3>Өөрийн gaming профайлаа бүрдүүл.</h3>
+          <p class="muted small">Тоглоомоо сандаа нэмээд, тоглоом тус бүрийн ID болон профайлаа холбо. Тоглосон цаг, rank, achievement зэрэг дэлгэрэнгүй үзүүлэлтээ профайл дотроос харна.</p>
+          <div class="actions-row">
+            <button class="btn sm" type="button" data-goto="profiles">Профайл үүсгэх</button>
+            <button class="btn secondary sm" type="button" data-goto="library">Тоглоом нэмэх</button>
+          </div>
+        </article>
+        <article class="panel dashboard-shortcuts">
+          <h3>LOREVERSE боломжууд</h3>
+          <button class="shortcut-row" type="button" data-goto="genshin"><span class="shortcut-icon">✦</span><span><strong>Genshin Impact</strong><small>UID Showcase болон дүрийн build</small></span><span class="shortcut-arrow">→</span></button>
+          <button class="shortcut-row" type="button" data-goto="marketplace"><span class="shortcut-icon">◇</span><span><strong>Marketplace</strong><small>Тоглоомын зар, худалдаа</small></span><span class="shortcut-arrow">→</span></button>
+          <button class="shortcut-row" type="button" data-goto="community"><span class="shortcut-icon">◎</span><span><strong>Нийгэмлэг</strong><small>Тоглогчидтой холбогдох</small></span><span class="shortcut-arrow">→</span></button>
+        </article>
+      </div>
+
+      <article class="panel dashboard-recent-panel">
+        <div class="section-header">
+          <div><h3>Сүүлийн нэмсэн тоглоомууд</h3><p class="muted small">Таны тоглоомын сангийн сүүлийн бүртгэлүүд</p></div>
+          <button class="btn secondary sm" type="button" data-goto="library">Бүх тоглоом →</button>
         </div>
+        <div id="dash-recent-library" class="small muted">Нэвтэрсний дараа таны тоглоомын сан энд харагдана.</div>
       </article>
-
-      <div class="grid-2">
-        <article class="panel">
-          <h3>Сүүлийн тоглоомууд</h3>
-          <div id="dash-recent-library" class="small muted">Нэвтэрсний дараа таны тоглоомын сан энд харагдана.</div>
-        </article>
-        <article class="panel">
-          <h3>Сүүлийн статистик</h3>
-          <div id="dash-recent-stats" class="small muted">Тоглоом бүрийн баталгаажсан болон гараар оруулсан статистик энд гарна.</div>
-        </article>
-      </div>
     </section>
 
     <!-- GENSHIN IMPACT GAME HUB -->
