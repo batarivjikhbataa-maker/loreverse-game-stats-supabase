@@ -805,64 +805,71 @@
   }
 
   const genshinFieldLabels = {
-    name: "Нэр", title: "Цол", element: "Элемент", vision: "Элемент", weapon: "Зэвсгийн төрөл",
-    weapon_type: "Зэвсгийн төрөл", rarity: "Од", region: "Бүс нутаг", nation: "Улс",
-    affiliation: "Харьяалал", birthday: "Төрсөн өдөр", description: "Тайлбар",
-    constellation: "Одон орны орд", constellation_name: "Одон орны орд",
-    ascension_stat: "Өсөлтийн нэмэлт үзүүлэлт", role: "Үүрэг", base_attack: "Суурь довтолгоо",
-    base_defense: "Суурь хамгаалалт", base_hp: "Суурь HP", effect: "Үр нөлөө",
-    set_bonus: "Багцын бонус", location: "Байршил", source: "Эх сурвалж",
-    type: "Төрөл", rarity_type: "Ховор чанар", passive: "Идэвхгүй чадвар"
+    name:"Нэр",title:"Цол",description:"Тайлбар",element:"Элемент",vision:"Элемент",weapon:"Зэвсэг",
+    weaponType:"Зэвсгийн төрөл",weapon_type:"Зэвсгийн төрөл",rarity:"Одны зэрэг",region:"Бүс нутаг",
+    nation:"Улс",affiliation:"Харьяалал",birthday:"Төрсөн өдөр",constellation:"Орд",
+    constellationName:"Ордны нэр",substat:"Өсөлтийн үзүүлэлт",substatText:"Өсөлтийн үзүүлэлт",
+    association:"Харьяалал",associationType:"Харьяаллын төрөл",bodyType:"Биеийн төрөл",gender:"Хүйс",
+    qualityType:"Ховор чанар",elementType:"Элемент",elementText:"Элементийн нэр",weaponText:"Зэвсэг",
+    cv:"Дуу оруулагчид",costs:"Өсөлтийн материал",ascension:"Өсөлт",passive:"Идэвхгүй чадвар",
+    effect:"Үр нөлөө",setBonus:"Багцын бонус",location:"Байршил",source:"Эх сурвалж"
   };
-
-  function genshinLabel(key) {
-    return genshinFieldLabels[key] || key.replace(/_/g, " ").replace(/\\b\\w/g, c => c.toUpperCase());
+  const genshinValueLabels = {
+    MALE:"Эрэгтэй",FEMALE:"Эмэгтэй",BOY:"Хүү",GIRL:"Охин",LADY:"Эмэгтэй",MALE_ADULT:"Насанд хүрсэн эрэгтэй",
+    FEMALE_ADULT:"Насанд хүрсэн эмэгтэй",WEAPON_SWORD_ONE_HAND:"Нэг гарт сэлэм",
+    WEAPON_CLAYMORE:"Хүнд сэлэм",WEAPON_BOW:"Нум",WEAPON_POLE:"Жад",WEAPON_CATALYST:"Катализатор",
+    ELEMENT_NONE:"Элементгүй",ELEMENT_FIRE:"Пиро",ELEMENT_WATER:"Гидро",ELEMENT_ICE:"Крио",
+    ELEMENT_ELEC:"Электро",ELEMENT_WIND:"Анемо",ELEMENT_ROCK:"Гео",ELEMENT_GRASS:"Дендро",
+    QUALITY_ORANGE:"5 од",QUALITY_PURPLE:"4 од",FIGHT_PROP_ATTACK_PERCENT:"Довтолгоо (%)",
+    ASSOC_MAINACTOR:"Гол дүр",ASSOC_MONDSTADT:"Мондштадт",ASSOC_LIYUE:"Ли Юэ",ASSOC_INAZUMA:"Иназүма"
+  };
+  const genshinLabel = key => genshinFieldLabels[key] || key.replace(/([A-Z])/g," $1").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+  const genshinPretty = value => {
+    if (value === null || value === undefined || value === "") return "Мэдээлэл алга";
+    if (typeof value === "string") return genshinValueLabels[value] || value.replace(/^QUALITY_/,"").replace(/^ELEMENT_/,"");
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    return "";
+  };
+  function genshinObjectRows(value) {
+    if (Array.isArray(value)) return value.map(item => {
+      if (!item || typeof item !== "object") return '<li>'+esc(genshinPretty(item))+'</li>';
+      const parts = Object.entries(item).filter(([k])=>!/(id|icon|image|url|filename)/i.test(k))
+        .map(([k,v])=>'<span><b>'+esc(genshinLabel(k))+':</b> '+esc(genshinPretty(v))+'</span>');
+      return '<li class="genshin-material-row">'+parts.join(" · ")+'</li>';
+    }).join("");
+    if (value && typeof value === "object") return Object.entries(value)
+      .filter(([k])=>!/(id|icon|image|url|filename)/i.test(k))
+      .map(([k,v])=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(v) || (Array.isArray(v)?"":JSON.stringify(v)))+'</strong></div>').join("");
+    return '<li>'+esc(genshinPretty(value))+'</li>';
   }
-
-  function genshinValue(value, depth = 0) {
-    if (value === null || value === undefined || value === "") return '<span class="muted">Мэдээлэл алга</span>';
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return esc(value);
-    if (Array.isArray(value)) {
-      if (!value.length) return '<span class="muted">Мэдээлэл алга</span>';
-      if (depth >= 2) return esc(value.map(x => typeof x === "object" ? JSON.stringify(x) : String(x)).join(", "));
-      return '<ul class="genshin-detail-list">' + value.map(item => '<li>' + genshinValue(item, depth + 1) + '</li>').join("") + '</ul>';
-    }
-    if (typeof value === "object") {
-      const entries = Object.entries(value).filter(([key]) => !/(image|icon|portrait|card|banner|url)/i.test(key));
-      if (!entries.length) return '<span class="muted">Нэмэлт мэдээлэл байхгүй</span>';
-      if (depth >= 2) return '<code>' + esc(JSON.stringify(value)) + '</code>';
-      return '<dl class="genshin-detail-dl">' + entries.map(([key, val]) =>
-        '<div><dt>' + esc(genshinLabel(key)) + '</dt><dd>' + genshinValue(val, depth + 1) + '</dd></div>'
-      ).join("") + '</dl>';
-    }
-    return esc(value);
-  }
-
   function renderGenshinDetail(data, slug) {
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-      $("genshin-detail-json").innerHTML = '<p class="muted">Дэлгэрэнгүй мэдээлэл олдсонгүй.</p>';
-      return;
+    const root=$("genshin-detail-json");
+    if (!data || typeof data!=="object" || Array.isArray(data)) {
+      root.innerHTML='<p class="muted">Дэлгэрэнгүй мэдээлэл олдсонгүй.</p>'; return;
     }
-    const preferred = ["name", "title", "description", "element", "vision", "weapon", "weapon_type", "rarity", "region", "nation", "affiliation", "birthday", "constellation", "constellation_name", "ascension_stat"];
-    const keys = Object.keys(data).filter(key => !/(image|icon|portrait|card|banner|url)/i.test(key));
-    const ordered = [...preferred.filter(key => keys.includes(key)), ...keys.filter(key => !preferred.includes(key))];
-    const scalar = ordered.filter(key => data[key] === null || ["string", "number", "boolean"].includes(typeof data[key]));
-    const complex = ordered.filter(key => data[key] !== null && (Array.isArray(data[key]) || typeof data[key] === "object"));
-    const heading = esc(data.name || data.title || slug.replace(/-/g, " "));
-    $("genshin-detail-title").textContent = heading;
-    const summaryKeys = scalar.filter(key => ["element","vision","weapon","weapon_type","rarity","region","nation","affiliation","birthday","base_hp","base_attack","base_defense"].includes(key));
-    const otherKeys = scalar.filter(key => !["name","title","description"].includes(key) && !summaryKeys.includes(key));
-    const description = data.description ? '<p class="genshin-detail-description">' + genshinValue(data.description) + '</p>' : "";
-    $("genshin-detail-json").innerHTML =
-      '<div class="genshin-detail-hero"><div class="genshin-detail-emblem">✦</div><div><span class="genshin-card-type">GENSHIN IMPACT · ' + esc(genshinState.type) + '</span><h3>' + heading + '</h3>' + description + '</div></div>' +
-      (summaryKeys.length ? '<div class="genshin-detail-overview">' + summaryKeys.map(key =>
-        '<div class="genshin-detail-field"><span>' + esc(genshinLabel(key)) + '</span><strong>' + genshinValue(data[key]) + '</strong></div>'
-      ).join("") + '</div>' : '') +
-      otherKeys.map(key => '<div class="genshin-detail-field genshin-detail-extra"><span>' + esc(genshinLabel(key)) + '</span><strong>' + genshinValue(data[key]) + '</strong></div>').join("") +
-      complex.map(key =>
-        '<section class="genshin-detail-section"><h4>' + esc(genshinLabel(key)) + '</h4>' + genshinValue(data[key]) + '</section>'
-      ).join("") +
-      '<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. Зарим талбар дутуу эсвэл англи хэлээр байж болно.</p>';
+    const hiddenKeys=/^(id|filename|images?|icon|url|version|rarityType|qualityType|elementType|weaponType|bodyType|gender|associationType|substatType)$/i;
+    const title=esc(data.name||data.title||slug.replace(/-/g," "));
+    const summaryKeys=["elementText","weaponText","rarity","region","affiliation","birthday","substatText"].filter(k=>data[k]!==undefined);
+    const description=data.description?'<p class="genshin-detail-description">'+esc(data.description)+'</p>':"";
+    const overview=summaryKeys.map(k=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(data[k]))+'</strong></div>').join("");
+    const sections=[];
+    const costs=data.costs;
+    if (costs && typeof costs==="object") {
+      const levels=Object.entries(costs).filter(([k,v])=>/^ascend\d+$/i.test(k)&&Array.isArray(v));
+      if(levels.length) sections.push('<section class="genshin-detail-section"><h4>Өсөлтийн материал</h4>'+levels.map(([level,items])=>'<div class="genshin-ascension"><b>'+esc(level.replace(/([A-Z])/g," $1").replace("ascend","Өсөлт "))+'</b><ul>'+genshinObjectRows(items)+'</ul></div>').join("")+'</section>');
+    }
+    const cv=data.cv;
+    if(cv&&typeof cv==="object") sections.push('<section class="genshin-detail-section"><h4>Дуу оруулагчид</h4><div class="genshin-detail-overview">'+Object.entries(cv).map(([lang,name])=>'<div class="genshin-detail-field"><span>'+esc(({english:"Англи",chinese:"Хятад",japanese:"Япон",korean:"Солонгос"})[lang]||lang)+'</span><strong>'+esc(name)+'</strong></div>').join("")+'</div></section>');
+    const skip=new Set(["name","title","description","costs","cv",...summaryKeys]);
+    const extra=Object.entries(data).filter(([k,v])=>!skip.has(k)&&!hiddenKeys.test(k)&&!/(id|icon|image|portrait|card|banner|url|filename)/i.test(k)&&v!==null&&v!=="");
+    const basics=extra.filter(([,v])=>typeof v!=="object");
+    const nested=extra.filter(([,v])=>typeof v==="object");
+    if(basics.length) sections.push('<section class="genshin-detail-section"><h4>Нэмэлт мэдээлэл</h4><div class="genshin-detail-overview">'+basics.map(([k,v])=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(v))+'</strong></div>').join("")+'</div></section>');
+    nested.forEach(([k,v])=>{
+      if(k==="stats"||k==="upgrade") return;
+      sections.push('<section class="genshin-detail-section"><h4>'+esc(genshinLabel(k))+'</h4><ul class="genshin-detail-list">'+genshinObjectRows(v)+'</ul></section>');
+    });
+    root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-emblem">✦</div><div><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
   }
 
   async function loadGenshinDetail(slug) {
