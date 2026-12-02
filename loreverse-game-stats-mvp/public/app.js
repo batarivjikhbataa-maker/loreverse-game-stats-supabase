@@ -672,7 +672,7 @@
     // Public Showcase is fetched only for public game_profiles returned by the API.
     // Each card owns its own selection state so multiple players cannot overwrite one another.
     await Promise.all(state.community.map(async p => {
-      if (p.gameId !== "genshin_impact" || !/^\\d{9,10}$/.test(String(p.playerIdentifier || ""))) return;
+      if (p.gameId !== "genshin_impact" || !/^\d{9,10}$/.test(String(p.playerIdentifier || ""))) return;
       const target = el.querySelector('[data-public-genshin="' + CSS.escape(String(p.id)) + '"]');
       if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
       target.dataset.loading = "true";
@@ -685,7 +685,7 @@
           target.dataset.loaded = "true";
           return;
         }
-        const ids = [...new Set(chars.map(item => String(item.avatarId || "")).filter(id => /^\\d{5,12}$/.test(id)))];
+        const ids = [...new Set(chars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
         let assets = {};
         if (ids.length) {
           const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
