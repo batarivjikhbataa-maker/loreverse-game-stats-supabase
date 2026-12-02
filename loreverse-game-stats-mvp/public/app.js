@@ -1089,18 +1089,50 @@
     };
     const titleText = data.name || data.title || slug.replace(/-/g, " ");
     const title = esc(titleText);
-    const description = data.description
-      ? '<p class="genshin-detail-description">' + esc(data.description) + '</p>' : "";
-    const fields = [
-      ["Элемент", read("elementText", "element", "vision", "elementType")],
-      ["Зэвсгийн төрөл", read("weaponText", "weapon", "weaponType", "weapon_type")],
-      ["Ховор чанар", read("rarity", "quality", "qualityType")],
-      ["Бүс нутаг", read("region", "nation")],
-      ["Харьяалал", read("affiliation", "association")],
-      ["Төрсөн өдөр", read("birthday")],
-      ["Орд", read("constellationName", "constellation")],
-      ["Өсөлтийн нэмэлт үзүүлэлт", read("substatText", "substat")]
-    ].map(([label, value]) => {
+    const descriptionText = read("description", "desc", "passiveDesc", "effect");
+    const description = descriptionText && typeof descriptionText === "string"
+      ? '<p class="genshin-detail-description">' + esc(descriptionText) + '</p>' : "";
+    const detailFieldsByType = {
+      characters: [
+        ["Элемент", read("elementText", "element", "vision", "elementType")],
+        ["Зэвсгийн төрөл", read("weaponText", "weapon", "weaponType", "weapon_type")],
+        ["Ховор чанар", read("rarity", "quality", "qualityType")],
+        ["Бүс нутаг", read("region", "nation")],
+        ["Харьяалал", read("affiliation", "association")],
+        ["Төрсөн өдөр", read("birthday")],
+        ["Орд", read("constellationName", "constellation")],
+        ["Өсөлтийн нэмэлт үзүүлэлт", read("substatText", "substat")]
+      ],
+      weapons: [
+        ["Зэвсгийн төрөл", read("type", "weaponType", "weapon_type")],
+        ["Ховор чанар", read("rarity", "rank", "quality")],
+        ["Суурь ATK", read("baseAttack", "baseAtk", "atk")],
+        ["Нэмэлт үзүүлэлт", read("subStat", "substat", "secondaryStat")],
+        ["Идэвх", read("passiveName", "passive", "effectName")],
+        ["Идэвхийн тайлбар", read("passiveDesc", "effect", "description")]
+      ],
+      artifacts: [
+        ["Ховор чанар", read("maxRarity", "rarity", "quality")],
+        ["2 хэсгийн бонус", read("2pc", "twoPieceBonus")],
+        ["4 хэсгийн бонус", read("4pc", "fourPieceBonus")],
+        ["Тайлбар", read("description", "desc")]
+      ],
+      materials: [
+        ["Ховор чанар", read("rarity", "rank", "quality")],
+        ["Материалын төрөл", read("type", "category")],
+        ["Эх сурвалж", read("source", "sources")],
+        ["Байршил", read("location", "locations")],
+        ["Тайлбар", read("description", "desc")]
+      ],
+      enemies: [
+        ["Дайсны төрөл", read("type", "enemyType", "monsterType")],
+        ["Бүлэг", read("family", "category", "faction")],
+        ["Байршил", read("location", "region")],
+        ["Тайлбар", read("description", "desc")]
+      ]
+    };
+    const detailFields = detailFieldsByType[genshinState.type] || detailFieldsByType.characters;
+    const fields = detailFields.map(([label, value]) => {
       const text = display(value);
       return text ? '<div class="genshin-detail-field"><span>' + label +
         '</span><strong>' + esc(text) + '</strong></div>' : "";
@@ -1170,12 +1202,12 @@
       '<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span>' +
       '<img class="genshin-detail-image" src="' + esc(detailImageUrl) + '" alt="' + title +
       '" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading">' +
-      '<span class="genshin-card-type">GENSHIN IMPACT · ДҮР</span><h3>' + title +
+      '<span class="genshin-card-type">GENSHIN IMPACT · ' + esc(({characters:"ДҮР",weapons:"ЗЭВСЭГ",artifacts:"ARTIFACT",materials:"МАТЕРИАЛ",enemies:"ДАЙСАН"})[genshinState.type] || "МЭДЭЭЛЭЛ") + '</span><h3>' + title +
       '</h3>' + description + '</div></div>' +
       '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
       '</section>' + statsSection + extraDetails +
-      renderGenshinTeam(slug) +
+      (genshinState.type === "characters" ? renderGenshinTeam(slug) : "") +
       '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Зөвхөн эх сурвалжид байгаа мэдээллийг харуулна.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
