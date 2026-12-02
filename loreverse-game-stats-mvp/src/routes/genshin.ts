@@ -266,12 +266,17 @@ export function createGenshinRouter() {
         if (!acceptedType) continue;
         const bytes = await upstream.arrayBuffer();
         if (bytes.byteLength < 8 || bytes.byteLength > 8_000_000) continue;
-        // Verify the PNG signature before returning extensionless GitHub assets.
-        const signature = new Uint8Array(bytes.slice(0, 8));
-        const isPng = signature.length === 8 && signature[0] === 137 && signature[1] === 80 &&
-          signature[2] === 78 && signature[3] === 71 && signature[4] === 13 &&
-          signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
-        const contentType = upstreamType.startsWith("image/") ? upstreamType : (isPng ? "image/png" : "");
+        // Detect common image formats because GitHub serves extensionless assets as octet-stream.
+        const bytesView = new Uint8Array(bytes.slice(0, 12));
+        const isPng = bytesView.length >= 8 && bytesView[0] === 137 && bytesView[1] === 80 &&
+          bytesView[2] === 78 && bytesView[3] === 71 && bytesView[4] === 13 &&
+          bytesView[5] === 10 && bytesView[6] === 26 && bytesView[7] === 10;
+        const isJpeg = bytesView.length >= 3 && bytesView[0] === 255 && bytesView[1] === 216 && bytesView[2] === 255;
+        const isWebp = bytesView.length >= 12 && String.fromCharCode(...bytesView.slice(0, 4)) === "RIFF" &&
+          String.fromCharCode(...bytesView.slice(8, 12)) === "WEBP";
+        const isGif = bytesView.length >= 6 && ["GIF87a", "GIF89a"].includes(String.fromCharCode(...bytesView.slice(0, 6)));
+        const detectedType = isPng ? "image/png" : isJpeg ? "image/jpeg" : isWebp ? "image/webp" : isGif ? "image/gif" : "";
+        const contentType = upstreamType.startsWith("image/") ? upstreamType : detectedType;
         if (!contentType) continue;
         res.setHeader("Content-Type", contentType);
         res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
