@@ -1226,13 +1226,23 @@
       ' · Refinement ' + (Number(Object.values(weapon.weapon?.affixMap || {})[0] || 0)+1) +
       '</span><small>Base ATK: ' + esc(weapon.flat?.weaponStats?.[0]?.statValue ?? "—") + '</small></div></article>'
       : '<p class="muted small">Зэвсгийн мэдээлэл ирээгүй.</p>';
-    const artifactHtml = artifacts.map(item => '<article class="enka-artifact">' +
-      '<header>' + image(equipIcon(item),"enka-artifact-icon","Artifact") +
-      '<div><b>' + esc(itemName(item)) + '</b><span>Lv. ' + esc(item.reliquary?.level ?? "—") +
-      ' · ' + esc(item.flat?.equipType || "Artifact") + '</span></div></header>' +
+    const artifactSlots = {
+      EQUIP_BRACER: "Flower of Life",
+      EQUIP_NECKLACE: "Plume of Death",
+      EQUIP_SHOES: "Sands of Eon",
+      EQUIP_RING: "Goblet of Eonothem",
+      EQUIP_DRESS: "Circlet of Logos"
+    };
+    const artifactHtml = artifacts.map(item => {
+      const slotName = artifactSlots[item.flat?.equipType] || "Artifact";
+      return '<article class="enka-artifact">' +
+      '<header>' + image(equipIcon(item),"enka-artifact-icon",slotName) +
+      '<div><b>' + esc(slotName) + '</b><span>Lv. ' + esc(item.reliquary?.level ?? "—") +
+      ' · Artifact</span></div></header>' +
       '<div class="enka-mainstat"><span>' + esc(propNames[item.flat?.reliquaryMainstat?.mainPropId] || item.flat?.reliquaryMainstat?.mainPropId || "Main stat") +
       '</span><b>' + esc(item.flat?.reliquaryMainstat?.statValue ?? "—") + '</b></div>' +
-      '<div class="enka-substats">' + substatRows(item) + '</div></article>').join("");
+      '<div class="enka-substats">' + substatRows(item) + '</div></article>';
+    }).join("");
     const tabs = avatars.map((item,index) => {
       const asset = data.characterAssets?.[String(item.avatarId)] || {};
       const iconPath = asset.sideIconName || asset.iconName || "";
