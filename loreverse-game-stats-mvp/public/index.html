@@ -655,7 +655,7 @@
         <button type="button" class="active" data-auth-mode="signin" role="tab" aria-selected="true">Нэвтрэх</button>
         <button type="button" data-auth-mode="signup" role="tab" aria-selected="false">Бүртгүүлэх</button>
       </div>
-      <form id="auth-form" class="auth-form">
+      <form id="auth-form" class="auth-form" onsubmit="return false;">
         <label for="auth-email">Имэйл хаяг</label>
         <input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com">
         <div id="auth-password-wrap" class="auth-password-field">
@@ -741,7 +741,7 @@
       }
     }, true);
   </script>
-  <script src="/app.js?v=authfix4" defer></script>
+  <script src="/app.js?v=authfix5" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
