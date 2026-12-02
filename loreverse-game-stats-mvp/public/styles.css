@@ -1688,3 +1688,16 @@ th.num {
 @media (max-width: 380px) {
   #genshin-catalog.grid-3 { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+
+/* Genshin artifact set detail */
+.genshin-artifact-pieces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.genshin-artifact-piece{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 6px;border:1px solid var(--line-soft);border-radius:12px;background:rgba(255,255,255,.02);text-align:center}
+.genshin-artifact-piece-image{width:100%;aspect-ratio:1/1;display:grid;place-items:center;border-radius:10px;background:rgba(190,160,105,.10);overflow:hidden}
+.genshin-artifact-piece-image img{width:100%;height:100%;object-fit:contain;padding:5px}
+.genshin-artifact-piece strong{font-size:12px}
+.genshin-artifact-piece span{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.genshin-artifact-bonus{padding:12px;margin:8px 0;border:1px solid var(--line-soft);border-radius:12px;background:rgba(255,255,255,.02)}
+.genshin-artifact-bonus h5{margin:0 0 6px;font-size:13px}
+.genshin-artifact-bonus p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+@media(max-width:560px){.genshin-artifact-pieces{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.genshin-artifact-piece{padding:7px 4px}.genshin-artifact-piece strong{font-size:11px}}
