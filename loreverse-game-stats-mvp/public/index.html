@@ -51,7 +51,7 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын хянах самбар</h2>
-          <p class="muted small">Таны LOREVERSE Game платформын нэгдсэн төлөв</p>
+          <p class="muted small">Таны LOREVERSE тоглоомын платформын нэгдсэн төлөв</p>
         </div>
         <div class="actions-row">
           <button class="btn sm" type="button" data-goto="library">+ Тоглоом нэмэх</button>
@@ -75,7 +75,7 @@
         <article class="kpi-card">
           <div class="kpi-label">Миний зарууд</div>
           <div class="kpi-value tabular" id="kpi-listings">0</div>
-          <div class="kpi-sub">Marketplace дахь зарууд</div>
+          <div class="kpi-sub">Зах зээл дэх зарууд</div>
           <button class="text-link" type="button" data-goto="marketplace">Заруудаа үзэх →</button>
         </article>
       </div>
@@ -83,7 +83,7 @@
       <div class="dashboard-welcome-grid">
         <article class="panel dashboard-start-panel">
           <div class="kicker">ЭХЛЭХЭД БЭЛЭН ҮҮ?</div>
-          <h3>Өөрийн gaming профайлаа бүрдүүл.</h3>
+          <h3>Тоглоомын профайлаа бүрдүүл.</h3>
           <p class="muted small">Тоглоомоо сандаа нэмээд, тоглоом тус бүрийн ID болон профайлаа холбо. Тоглосон цаг, rank, achievement зэрэг дэлгэрэнгүй үзүүлэлтээ профайл дотроос харна.</p>
           <div class="actions-row">
             <button class="btn sm" type="button" data-goto="profiles">Профайл үүсгэх</button>
@@ -91,8 +91,8 @@
           </div>
         </article>
         <article class="panel dashboard-shortcuts">
-          <h3>LOREVERSE боломжууд</h3>
-          <button class="shortcut-row" type="button" data-goto="genshin"><span class="shortcut-icon">✦</span><span><strong>Genshin Impact</strong><small>UID Showcase болон дүрийн build</small></span><span class="shortcut-arrow">→</span></button>
+          <h3>LOREVERSE-ийн боломжууд</h3>
+          <button class="shortcut-row" type="button" data-goto="genshin"><span class="shortcut-icon">✦</span><span><strong>Genshin Impact</strong><small>UID-аар дүрийн үзүүлэн болон тоноглолын мэдээлэл</small></span><span class="shortcut-arrow">→</span></button>
           <button class="shortcut-row" type="button" data-goto="marketplace"><span class="shortcut-icon">◇</span><span><strong>Marketplace</strong><small>Тоглоомын зар, худалдаа</small></span><span class="shortcut-arrow">→</span></button>
           <button class="shortcut-row" type="button" data-goto="community"><span class="shortcut-icon">◎</span><span><strong>Нийгэмлэг</strong><small>Тоглогчидтой холбогдох</small></span><span class="shortcut-arrow">→</span></button>
         </article>
@@ -112,9 +112,9 @@
       <div class="section-header">
         <div>
           <h2>Genshin Impact — тоглоомын мэдээллийн сан</h2>
-          <p class="muted small">Дүр, зэвсэг, Artifact, материал болон дайсны мэдээллийг LOREVERSE дотроос үзнэ.</p>
+          <p class="muted small">Дүр, зэвсэг, артефакт, материал болон дайсны мэдээллийг LOREVERSE дотроос үзнэ.</p>
         </div>
-        <span class="catalog-count">Эх сурвалж: community API · Албан ёсны биш</span>
+        <span class="catalog-count">Эх сурвалж: олон нийтийн API · Албан ёсны эх сурвалж биш</span>
       </div>
       <article class="panel">
         <div class="section-header">
@@ -141,7 +141,7 @@
         </div>
         <pre id="genshin-detail-json" class="genshin-json"></pre>
       </article>
-      <p class="small muted">Өгөгдлийн эх сурвалж: genshindev/api (community project). Энэ мэдээлэл HoYoverse-ийн албан ёсны API эсвэл баталгаажсан тоглогчийн статистик биш. Зураг, текстийг дахин түгээх эрх тусад нь шалгагдана.</p>
+      <p class="small muted">Өгөгдлийн эх сурвалж: genshindev/api (олон нийтийн төсөл). Энэ мэдээлэл нь HoYoverse-ийн албан ёсны API-аас авсан эсвэл баталгаажсан тоглогчийн статистик биш. Зураг, текстийг дахин түгээх эрх тусад нь шалгагдана.</p>
     </section>
 
     <!-- 2. GAME LIBRARY -->
@@ -173,7 +173,7 @@
                 <option value="">Өөр тоглоом гараар бичих</option>
               </select>
             </label>
-            <label>Тоглоомын ID (slug)
+            <label>Тоглоомын таних код
               <input name="gameId" id="lib-game-id" required maxlength="60" placeholder="жишээ: valorant">
             </label>
             <label>Тоглоомын нэр
@@ -191,7 +191,7 @@
                 <option value="Web">Web</option>
               </select>
             </label>
-            <label>Тоглогчийн ID / Tag
+            <label>Тоглогчийн ID / нэрийн тэмдэглэгээ
               <input name="playerIdentifier" id="lib-player-id" maxlength="80" placeholder="Player#MN01 эсвэл SteamID64">
             </label>
             <label>Төлөв
@@ -250,7 +250,7 @@
         <div class="section-header">
           <div>
             <h2>Үндсэн LOREVERSE профайл</h2>
-            <p class="muted small">Marketplace болон Community-д ашиглах таны ерөнхий танилцуулга. Тоглоомын UID, rank энд хадгалагдахгүй.</p>
+            <p class="muted small">Зах зээл болон нийгэмлэгт ашиглах таны ерөнхий танилцуулга. Тоглоомын UID, rank энд хадгалагдахгүй.</p>
           </div>
           <div class="account-profile-heading-actions">
             <span id="account-profile-visibility" class="small muted">Профайл ачаалж байна…</span>
@@ -275,13 +275,13 @@
             </label>
             <label>Тоглогчийн төрөл
               <select id="account-player-type">
-                <option value="casual">Casual — Чөлөөт тоглогч</option>
-                <option value="competitive">Competitive — Өрсөлдөөнт тоглогч</option>
-                <option value="collector">Collector — Цуглуулагч</option>
-                <option value="creator">Creator — Контент бүтээгч</option>
+                <option value="casual">Энгийн — Чөлөөт тоглогч</option>
+                <option value="competitive">Өрсөлдөөнт — Эрэмбийн тоглогч</option>
+                <option value="collector">Цуглуулагч — Тоглоомын зүйлс цуглуулагч</option>
+                <option value="creator">Бүтээгч — Контент бүтээгч</option>
               </select>
             </label>
-            <label>Профайл зурагны HTTPS URL
+            <label>Профайл зургийн HTTPS холбоос
               <input id="account-avatar-url" type="url" maxlength="1000" placeholder="https://...">
             </label>
             <label>Эсвэл профайл зураг оруулах
@@ -301,7 +301,7 @@
               <label><input type="checkbox" name="account-platform" value="mobile"> Mobile</label>
               <label><input type="checkbox" name="account-platform" value="console"> Console</label>
             </fieldset>
-            <label>Discord нэр
+            <label>Discord хэрэглэгчийн нэр
               <input id="account-discord" maxlength="120" placeholder="username эсвэл invite холбоос">
             </label>
             <label>YouTube холбоос
@@ -330,7 +330,7 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын профайл</h2>
-          <p class="muted small">Нэг LOREVERSE профайлдаа олон тоглоомын ID, түвшин болон rank нэмээд хамтад нь удирдана</p>
+          <p class="muted small">Нэг LOREVERSE профайлдаа олон тоглоомын ID, түвшин болон зэрэглэл нэмээд хамтад нь удирдана</p>
         </div>
         <button class="btn sm" type="button" id="toggle-profile-form">+ Профайл үүсгэх</button>
       </div>
@@ -352,10 +352,10 @@
             <label id="prof-player-id-label">Тоглогчийн ID / Genshin UID
               <input id="prof-player-id" required maxlength="80" placeholder="Genshin UID: 9–10 оронтой тоо; бусад тоглоомын ID">
             </label>
-            <label>Түвшин / Rank
+            <label>Түвшин / зэрэглэл
               <input id="prof-level-rank" maxlength="60" placeholder="Mythic Glory / Radiant / Level 85">
             </label>
-            <label>Avatar зураг (HTTPS URL)
+            <label>Профайл зураг (HTTPS холбоос)
               <input id="prof-avatar-url" type="url" maxlength="1000" placeholder="https://...">
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
@@ -389,14 +389,14 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын статистик</h2>
-          <p class="muted small">Зөвхөн албан ёсны API-тай тоглоомоос баталгаажсан өгөгдөл татна; бусад тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна</p>
+          <p class="muted small">Зөвхөн албан ёсны API-тай тоглоомоос баталгаажсан өгөгдөл татна. Бусад тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна.</p>
         </div>
       </div>
 
       <div class="grid-2">
         <article class="panel">
           <h3>Гараар статистик оруулах</h3>
-          <p class="muted small">API байхгүй тоглоомд хэрэглэгч өөрөө мэдээллээ оруулна. Энэ төрлийн бүртгэл нь “Баталгаажаагүй” тэмдэглэгээтэй хадгалагдана.</p>
+          <p class="muted small">Албан ёсны API байхгүй тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна. Энэ төрлийн бүртгэл нь “Баталгаажаагүй” тэмдэглэгээтэй хадгалагдана.</p>
           <form id="manual-stats-form">
             <div class="form-grid">
               <label>Тоглоом
@@ -414,7 +414,7 @@
               <label>Хожлын тоо
                 <input id="stat-wins" type="number" min="0" max="1000000" placeholder="175">
               </label>
-              <label>Rank / Түвшин
+              <label>Зэрэглэл / түвшин
                 <input id="stat-rank" maxlength="60" placeholder="Ascendant II">
               </label>
               <label>Нэмэлт үзүүлэлтийн нэр
@@ -430,23 +430,23 @@
         </article>
 
         <article class="panel">
-          <h3>Албан ёсны API татах (Steam Web API)</h3>
+          <h3>Албан ёсны API-аас мэдээлэл татах (Steam Web API)</h3>
           <p class="muted small" id="steam-api-status-text">
             Зөвхөн CS2, Dota 2 болон Steam жагсаалтад зориулсан албан ёсны Steam Web API холболт. Баталгаажаагүй Steam ID-аар статистик татахгүй — эхлээд эзэмшлээ сонголтоор баталгаажуулна уу.
           </p>
           <div class="notice" id="steam-link-box">
-            <div class="small" id="steam-link-status">Steam эзэмшил баталгаажаагүй байна (Сонголтоор).</div>
+            <div class="small" id="steam-link-status">Steam аккаунтын эзэмшил баталгаажаагүй байна (заавал биш).</div>
             <div class="actions-row" style="margin-top:10px">
-              <button class="btn secondary sm" id="steam-link-btn" type="button">Steam эзэмшил баталгаажуулах</button>
+              <button class="btn secondary sm" id="steam-link-btn" type="button">Steam аккаунтын эзэмшлийг баталгаажуулах</button>
               <button class="btn danger sm" id="steam-unlink-btn" type="button" hidden>Холболт салгах</button>
             </div>
           </div>
           <form id="steam-sync-form">
-            <label>Steam API дэмждэг тоглоом
+            <label>Steam API дэмждэг тоглоомууд
               <select id="steam-sync-game">
                 <option value="cs2">Counter-Strike 2</option>
                 <option value="dota2">Dota 2</option>
-                <option value="steam">Steam бүх тоглоомын нийлбэр</option>
+                <option value="steam">Steam-ийн бүх тоглоомын нийлбэр</option>
               </select>
             </label>
             <div id="steam-sync-msg" class="small muted" style="margin:10px 0"></div>
@@ -488,7 +488,7 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын аккаунт зах зээл</h2>
-          <p class="muted small">Supabase Auth UUID-ээр баталгаажсан зар оруулалт · Админ шалгалттай · Одоо байгаа хүснэгтээс тусдаа шинэ зах зээл</p>
+          <p class="muted small">Supabase Auth хэрэглэгчийн ID-аар баталгаажсан зар оруулалт · Админы хяналттай · Одоо байгаа хүснэгтээс тусдаа зах зээл</p>
         </div>
         <div class="actions-row">
           <button class="btn gold sm" type="button" id="toggle-mkt-form">+ Зар оруулах</button>
@@ -514,7 +514,7 @@
             <label class="wide">Зарын гарчиг
               <input id="mkt-title" minlength="8" maxlength="90" required placeholder="VALORANT аккаунт — 5 skin, Diamond rank">
             </label>
-            <label>Түвшин / Rank
+            <label>Түвшин / зэрэглэл
               <input id="mkt-level" maxlength="50" placeholder="Diamond II">
             </label>
             <label>Сервер / Бүс
@@ -526,7 +526,7 @@
             <label class="wide">Тайлбар
               <textarea id="mkt-desc" minlength="30" maxlength="3000" required placeholder="Аккаунтын үзүүлэлт, skin, rank болон бусад дэлгэрэнгүй мэдээлэл…"></textarea>
             </label>
-            <label>Зургийн URL (нэг мөрөнд нэг HTTPS URL)
+            <label>Зургийн холбоос (мөр бүрд нэг HTTPS холбоос)
               <textarea id="mkt-images" placeholder="https://..."></textarea>
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
@@ -571,7 +571,7 @@
       <div class="section-header">
         <div>
           <h2>LOREVERSE Нийгэмлэг</h2>
-          <p class="muted small">Тоглоомын хэлэлцүүлэг, мэдээ, асуулт, зөвлөгөө, fan art</p>
+          <p class="muted small">Тоглоомын хэлэлцүүлэг, мэдээ, асуулт, зөвлөгөө, фэн бүтээл</p>
         </div>
       </div>
       <div class="community-compose panel" id="community-compose" hidden>
@@ -589,7 +589,7 @@
             </select>
             <button class="btn" type="submit" id="community-post-submit">Нийтлэх</button>
           </div>
-          <p class="small muted">Худалдах, худалдан авах зар зөвхөн Marketplace хэсэгт нийтлэгдэнэ.</p>
+          <p class="small muted">Худалдах, худалдан авах зар зөвхөн Зах зээлийн хэсэгт нийтлэгдэнэ.</p>
         </form>
       </div>
       <div id="community-feed" class="community-feed"></div>
