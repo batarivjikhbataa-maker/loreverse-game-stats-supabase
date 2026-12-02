@@ -813,11 +813,30 @@
       materials: ["icon"],
       enemies: ["icon"]
     };
+    // Display names and catalogue slugs do not always match the upstream image folder IDs.
+    const characterImageAliases = {
+      "raiden-shogun": "raiden",
+      "sangonomiya-kokomi": "kokomi",
+      "kaedehara-kazuha": "kazuha",
+      "kamisato-ayaka": "ayaka",
+      "kamisato-ayato": "ayato",
+      "kujou-sara": "sara",
+      "aether": "traveler-anemo",
+      "lumine": "traveler-anemo",
+      "manekin": "traveler-anemo",
+      "manekina": "traveler-anemo"
+    };
+    const characterImageTypes = slug => {
+      if (slug === "aether" || slug === "manekin") return ["icon-big-aether", "icon-big", "portraitm", "portrait", "card"];
+      if (slug === "lumine" || slug === "manekina") return ["icon-big-lumine", "icon-big", "portraitf", "portrait", "card"];
+      return imageTypes.characters;
+    };
     grid.innerHTML = filtered.map(slug => {
       const title = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-      const candidates = (imageTypes[genshinState.type] || ["icon"]).map(imageType =>
+      const imageSlug = genshinState.type === "characters" ? (characterImageAliases[slug] || slug) : slug;
+      const candidates = (genshinState.type === "characters" ? characterImageTypes(slug) : (imageTypes[genshinState.type] || ["icon"])).map(imageType =>
         "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" +
-        encodeURIComponent(slug) + "/" + imageType
+        encodeURIComponent(imageSlug) + "/" + imageType
       );
       return `<article class="genshin-card">
         <div class="genshin-card-art genshin-art-${esc(genshinState.type)}">
