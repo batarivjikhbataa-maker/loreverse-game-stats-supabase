@@ -1529,7 +1529,7 @@
     };
     const titleText = data.name || data.title || slug.replace(/-/g, " ");
     const title = esc(translateGenshinText(titleText));
-    const descriptionText = read("description", "desc", "passiveDesc", "effect");
+    const descriptionText = genshinState.type === "weapons" ? read("description", "desc") : read("description", "desc", "passiveDesc", "effect");
     const description = descriptionText && typeof descriptionText === "string"
       ? '<p class="genshin-detail-description">' + esc(translateGenshinText(descriptionText)) + '</p>' : "";
     const detailFieldsByType = {
@@ -1549,7 +1549,8 @@
         ["Суурь ATK (өгөгдлийн үндсэн утга)", read("baseAtkValue", "baseAttack", "baseAtk", "atk")],
         ["Нэмэлт үзүүлэлтийн төрөл", read("mainStatText", "subStat", "substat", "secondaryStat")],
         ["Нэмэлт үзүүлэлтийн суурь утга", read("baseStatText")],
-        ["Идэвхийн нэр", read("effectName", "passiveName", "passive")]
+        ["Идэвхийн нэр", read("effectName", "passiveName", "passive")],
+        ["Идэвхийн тайлбар", read("passiveDesc", "effect")]
       ],
       artifacts: [
         ["Ховор чанар", read("maxRarity", "rarity", "quality")],
