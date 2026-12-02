@@ -1371,15 +1371,6 @@
         loadGenshinCatalog();
       };
     });
-    $("genshin-uid-form").onsubmit = event => {
-      event.preventDefault();
-      const uid = $("genshin-uid").value.trim();
-      if (!/^\d{9,10}$/.test(uid)) {
-        $("genshin-showcase-status").textContent = "9–10 оронтой зөв UID оруулна уу.";
-        return;
-      }
-      loadGenshinShowcase(uid);
-    };
     $("genshin-refresh").onclick = () => loadGenshinCatalog();
     $("genshin-search").oninput = renderGenshinCatalog;
     $("genshin-catalog").addEventListener("click", event => {
