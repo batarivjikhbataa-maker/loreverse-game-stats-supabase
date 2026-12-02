@@ -807,7 +807,7 @@
     const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
     const imageTypes = {
-      characters: ["card", "portrait", "icon"],
+      characters: ["icon", "portrait", "gacha-splash", "card"],
       weapons: ["icon"],
       artifacts: ["flower", "plume", "sands", "goblet", "circlet", "icon"],
       materials: ["icon"],
