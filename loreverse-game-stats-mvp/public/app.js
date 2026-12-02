@@ -663,7 +663,7 @@
             </div>
             <div class="small muted" style="margin-top:10px">ID: <span class="mono">${esc(p.playerIdentifier)}</span></div>
             ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
-            ${p.gameId === "genshin_impact" && /^\\d{9,10}$/.test(String(p.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-public-genshin="${esc(p.id)}"><p class="small muted">Нийтийн Genshin Showcase ачаалж байна…</p></div>` : ""}
+            ${p.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(p.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-public-genshin="${esc(p.id)}"><p class="small muted">Нийтийн Genshin Showcase ачаалж байна…</p></div>` : ""}
           </div>
         </article>`;
       })
@@ -671,7 +671,7 @@
 
     // Public showcase is loaded only from game_profiles rows explicitly marked is_public=true.
     for (const p of state.community) {
-      if (p.gameId !== "genshin_impact" || !/^\\d{9,10}$/.test(String(p.playerIdentifier || ""))) continue;
+      if (p.gameId !== "genshin_impact" || !/^\d{9,10}$/.test(String(p.playerIdentifier || ""))) continue;
       const target = el.querySelector('[data-public-genshin="' + CSS.escape(String(p.id)) + '"]');
       if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") continue;
       target.dataset.loading = "true";
