@@ -1026,9 +1026,17 @@
         uniqueMaterials.set(key, { name: key, count: Math.max(previous?.count || 0, count) });
       });
       if (uniqueMaterials.size) {
-        sections.push('<section class="genshin-detail-section"><h4>Дүрийн өсөлтийн материал</h4><ul class="genshin-detail-list">' +
-          [...uniqueMaterials.values()].map(item => '<li>' + esc(item.name) +
-          (item.count ? ' · ' + esc(String(item.count)) : '') + '</li>').join("") +
+        const materialSlug = value => String(value || "").normalize("NFKD")
+          .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        sections.push('<section class="genshin-detail-section"><h4>Дүрийн өсөлтийн материал</h4><ul class="genshin-detail-list genshin-material-grid">' +
+          [...uniqueMaterials.values()].map(item => {
+            const slugName = materialSlug(item.name);
+            const imageUrl = "/api/games/genshin/image/materials/" + encodeURIComponent(slugName) + "/icon";
+            return '<li class="genshin-material-card"><img class="genshin-material-icon" src="' + esc(imageUrl) +
+              '" alt="" loading="lazy" data-material-icon><span class="genshin-material-copy"><strong>' + esc(item.name) +
+              '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || 0)) + '</small></span></li>';
+          }).join("") +
           '</ul></section>');
       }
     }
@@ -1062,6 +1070,12 @@
       detailImg.src = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
         "/" + encodeURIComponent(slug) + "/icon";
     }, { once: true });
+    root.querySelectorAll("[data-material-icon]").forEach(img => {
+      img.addEventListener("error", () => {
+        img.hidden = true;
+        img.closest(".genshin-material-card")?.classList.add("no-material-image");
+      }, { once: true });
+    });
   }
 
   async function loadGenshinDetail(slug) {
