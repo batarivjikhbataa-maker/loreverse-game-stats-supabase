@@ -1526,3 +1526,38 @@ th.num {
     transform:scale(1.12);
   }
 }
+
+
+/* Correct character framing: show the complete model without clipping */
+.enka-premium .enka-selected-panel .enka-character-art{
+  height:360px;
+  min-height:360px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  overflow:hidden;
+}
+.enka-premium .enka-selected-panel .enka-character-art .enka-character-image{
+  display:block;
+  height:100%;
+  width:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  object-position:center bottom;
+  transform:none;
+  filter:drop-shadow(0 12px 24px rgba(0,0,0,.3));
+}
+@media(max-width:560px){
+  .enka-premium .enka-selected-panel .enka-character-art{
+    height:310px;
+    min-height:310px;
+  }
+  .enka-premium .enka-selected-panel .enka-character-art .enka-character-image{
+    height:100%;
+    width:100%;
+    max-width:100%;
+    max-height:100%;
+    transform:none;
+  }
+}
