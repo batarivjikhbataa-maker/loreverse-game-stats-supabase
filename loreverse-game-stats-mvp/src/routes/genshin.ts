@@ -228,6 +228,43 @@ async function fetchJson(path: string): Promise<unknown> {
 export function createGenshinRouter() {
   const router = express.Router();
 
+  // Public Genshin showcase lookup. Fetch only the UID explicitly submitted by the visitor.
+  const showcaseCache = new Map<string, { expiresAt: number; body: unknown }>();
+  router.get("/showcase/:uid", async (req, res) => {
+    const uid = String(req.params.uid || "");
+    if (!/^\d{9,10}$/.test(uid)) return res.status(400).json({ error: "UID нь 9–10 оронтой тоо байх ёстой." });
+    const cached = showcaseCache.get(uid);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader("Cache-Control", "private, max-age=60");
+      return res.json(cached.body);
+    }
+    try {
+      const upstream = await fetch("https://enka.network/api/uid/" + encodeURIComponent(uid) + "/", {
+        headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game-Stats/1.0 (Genshin showcase lookup)" },
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (!upstream.ok) {
+        const status = upstream.status === 400 ? 400 : upstream.status === 404 ? 404 :
+          upstream.status === 429 ? 429 : upstream.status === 424 ? 503 : 502;
+        const message = upstream.status === 404
+          ? "UID олдсонгүй эсвэл Character Showcase нээлттэй биш байна."
+          : upstream.status === 429 ? "Enka.Network хүсэлтийн хязгаарт хүрсэн. Дараа дахин оролдоно уу."
+          : upstream.status === 424 ? "Genshin Impact шинэчлэл/засварын улмаас өгөгдөл түр боломжгүй байна."
+          : "Enka.Network-ээс мэдээлэл татаж чадсангүй.";
+        return res.status(status).json({ error: message });
+      }
+      const body: unknown = await upstream.json();
+      if (!body || typeof body !== "object" || Array.isArray(body)) return res.status(502).json({ error: "Showcase өгөгдлийн бүтэц буруу байна." });
+      const ttl = Math.max(60, Math.min(Number((body as { ttl?: number }).ttl) || 300, 3600));
+      showcaseCache.set(uid, { body, expiresAt: Date.now() + ttl * 1000 });
+      while (showcaseCache.size > 100) showcaseCache.delete(showcaseCache.keys().next().value!);
+      res.setHeader("Cache-Control", "private, max-age=60");
+      return res.json(body);
+    } catch {
+      return res.status(502).json({ error: "Showcase үйлчилгээтэй холбогдож чадсангүй. Дараа дахин оролдоно уу." });
+    }
+  });
+
   router.get("/status", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
