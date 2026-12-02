@@ -928,37 +928,96 @@
     return '<li>'+esc(genshinPretty(value))+'</li>';
   }
   function renderGenshinDetail(data, slug) {
-    const root=$("genshin-detail-json");
-    if (!data || typeof data!=="object" || Array.isArray(data)) {
-      root.innerHTML='<p class="muted">Дэлгэрэнгүй мэдээлэл олдсонгүй.</p>'; return;
+    const root = $("genshin-detail-json");
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      root.innerHTML = '<p class="muted">Дэлгэрэнгүй мэдээлэл олдсонгүй.</p>';
+      return;
     }
-    const hiddenKeys=/^(id|filename|images?|icon|url|version|rarityType|qualityType|elementType|weaponType|bodyType|gender|associationType|substatType)$/i;
-    const title=esc(data.name||data.title||slug.replace(/-/g," "));
-    const summaryKeys=["elementText","weaponText","rarity","region","affiliation","birthday","substatText"].filter(k=>data[k]!==undefined);
-    const description=data.description?'<p class="genshin-detail-description">'+esc(data.description)+'</p>':"";
-    const overview=summaryKeys.map(k=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(data[k]))+'</strong></div>').join("");
-    const sections=[];
-    const costs=data.costs;
-    if (costs && typeof costs==="object") {
-      const levels=Object.entries(costs).filter(([k,v])=>/^ascend\d+$/i.test(k)&&Array.isArray(v));
-      if(levels.length) sections.push('<section class="genshin-detail-section"><h4>Өсөлтийн материал</h4>'+levels.map(([level,items])=>'<div class="genshin-ascension"><b>'+esc(level.replace(/([A-Z])/g," $1").replace("ascend","Өсөлт "))+'</b><ul>'+genshinObjectRows(items)+'</ul></div>').join("")+'</section>');
+
+    const read = (...keys) => {
+      for (const key of keys) {
+        const value = data[key];
+        if (value !== undefined && value !== null && value !== "") return value;
+      }
+      return null;
+    };
+    const display = value => {
+      if (value === null || value === undefined || value === "") return "";
+      if (typeof value === "object") return "";
+      const raw = String(value);
+      if (genshinValueLabels[raw]) return genshinValueLabels[raw];
+      return genshinPretty(raw);
+    };
+    const title = esc(data.name || data.title || slug.replace(/-/g, " "));
+    const description = data.description
+      ? '<p class="genshin-detail-description">' + esc(data.description) + '</p>' : "";
+    const fields = [
+      ["Элемент", read("elementText", "element", "vision", "elementType")],
+      ["Зэвсэг", read("weaponText", "weapon", "weaponType", "weapon_type")],
+      ["Одны зэрэг", read("rarity", "quality", "qualityType")],
+      ["Бүс нутаг", read("region", "nation")],
+      ["Харьяалал", read("affiliation", "association")],
+      ["Төрсөн өдөр", read("birthday")],
+      ["Орд", read("constellationName", "constellation")],
+      ["Өсөлтийн үзүүлэлт", read("substatText", "substat")]
+    ].map(([label, value]) => {
+      const text = display(value);
+      return text ? '<div class="genshin-detail-field"><span>' + label +
+        '</span><strong>' + esc(text) + '</strong></div>' : "";
+    }).filter(Boolean);
+
+    const sections = [];
+    const costs = data.costs;
+    if (costs && typeof costs === "object") {
+      const allMaterials = Object.entries(costs)
+        .filter(([key, items]) => /^ascend\\d+$/i.test(key) && Array.isArray(items))
+        .flatMap(([, items]) => items);
+      const uniqueMaterials = new Map();
+      allMaterials.forEach(item => {
+        if (!item || typeof item !== "object") return;
+        const name = item.name || item.item || item.id;
+        if (!name) return;
+        const key = String(name);
+        const count = Number(item.count || item.amount || 0);
+        const previous = uniqueMaterials.get(key);
+        uniqueMaterials.set(key, { name: key, count: Math.max(previous?.count || 0, count) });
+      });
+      if (uniqueMaterials.size) {
+        sections.push('<section class="genshin-detail-section"><h4>Дүрийн өсөлтийн материал</h4><ul class="genshin-detail-list">' +
+          [...uniqueMaterials.values()].map(item => '<li>' + esc(item.name) +
+          (item.count ? ' · ' + esc(String(item.count)) : '') + '</li>').join("") +
+          '</ul></section>');
+      }
     }
-    const cv=data.cv;
-    if(cv&&typeof cv==="object") sections.push('<section class="genshin-detail-section"><h4>Дуу оруулагчид</h4><div class="genshin-detail-overview">'+Object.entries(cv).map(([lang,name])=>'<div class="genshin-detail-field"><span>'+esc(({english:"Англи",chinese:"Хятад",japanese:"Япон",korean:"Солонгос"})[lang]||lang)+'</span><strong>'+esc(name)+'</strong></div>').join("")+'</div></section>');
-    const skip=new Set(["name","title","description","costs","cv",...summaryKeys]);
-    const extra=Object.entries(data).filter(([k,v])=>!skip.has(k)&&!hiddenKeys.test(k)&&!/(id|icon|image|portrait|card|banner|url|filename)/i.test(k)&&v!==null&&v!=="");
-    const basics=extra.filter(([,v])=>typeof v!=="object");
-    const nested=extra.filter(([,v])=>typeof v==="object");
-    if(basics.length) sections.push('<section class="genshin-detail-section"><h4>Нэмэлт мэдээлэл</h4><div class="genshin-detail-overview">'+basics.map(([k,v])=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(v))+'</strong></div>').join("")+'</div></section>');
-    nested.forEach(([k,v])=>{
-      if(k==="stats"||k==="upgrade") return;
-      sections.push('<section class="genshin-detail-section"><h4>'+esc(genshinLabel(k))+'</h4><ul class="genshin-detail-list">'+genshinObjectRows(v)+'</ul></section>');
-    });
-    const detailImageType = genshinState.type === "characters" ? "card" : "icon";
-    const detailImageUrl = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug) + "/" + detailImageType;
-    root.innerHTML='<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span><img class="genshin-detail-image" src="'+esc(detailImageUrl)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading"><span class="genshin-card-type">GENSHIN IMPACT · '+esc(genshinState.type)+'</span><h3>'+title+'</h3>'+description+'</div></div>'+(overview?'<div class="genshin-detail-overview">'+overview+'</div>':"")+sections.join("")+'<p class="small muted genshin-source-note">Community эх сурвалжийн өгөгдөл. HoYoverse-ийн албан ёсны баталгаажуулсан мэдээлэл биш.</p>';
+
+    const cv = data.cv;
+    if (cv && typeof cv === "object") {
+      const names = Object.entries(cv).filter(([, name]) => typeof name === "string" && name.trim());
+      if (names.length) {
+        const languageNames = { english:"Англи", chinese:"Хятад", japanese:"Япон", korean:"Солонгос" };
+        sections.push('<section class="genshin-detail-section"><h4>Дуу оруулагчид</h4><div class="genshin-detail-overview">' +
+          names.map(([language, name]) => '<div class="genshin-detail-field"><span>' +
+          esc(languageNames[language] || language) + '</span><strong>' + esc(name) +
+          '</strong></div>').join("") + '</div></section>');
+      }
+    }
+
+    const detailImageUrl = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
+      "/" + encodeURIComponent(slug) + "/icon-big";
+    root.innerHTML =
+      '<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span>' +
+      '<img class="genshin-detail-image" src="' + esc(detailImageUrl) + '" alt="' + title +
+      '" loading="lazy" referrerpolicy="no-referrer"><div class="genshin-detail-heading">' +
+      '<span class="genshin-card-type">GENSHIN IMPACT · ДҮР</span><h3>' + title +
+      '</h3>' + description + '</div></div></div>' +
+      (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : "") +
+      sections.join("") +
+      '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Хоосон талбарыг таамгаар бөглөөгүй.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
-    if (detailImg) detailImg.addEventListener("error", () => detailImg.remove(), { once: true });
+    if (detailImg) detailImg.addEventListener("error", () => {
+      detailImg.src = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
+        "/" + encodeURIComponent(slug) + "/icon";
+    }, { once: true });
   }
 
   async function loadGenshinDetail(slug) {
