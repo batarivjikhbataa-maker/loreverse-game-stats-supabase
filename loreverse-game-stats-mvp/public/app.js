@@ -209,7 +209,7 @@
       const owned = state.library.some(x => x.gameId === g.id);
       const apiLabel = g.officialApiActive ? "Steam API холболт идэвхтэй" : (g.hasOfficialApi ? "Steam API боломжтой · түлхүүрийн тохиргоо шаардлагатай" : "Гараар оруулсан мэдээлэл · баталгаажаагүй");
       return `<article class="game-catalog-card">
-        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} постер" loading="lazy" onerror="this.remove()">` : ""}</div>
+        <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img class="game-cover-backdrop" src="${coverImages[g.id]}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img class="game-cover-poster" src="${coverImages[g.id]}" alt="${esc(g.name)} тоглоомын зураг" loading="lazy" onerror="this.remove()">` : ""}<span class="game-cover-fallback">${esc(g.name)}</span></div>
         <div class="game-catalog-info">
           <h4>${esc(g.name)}</h4>
           <div class="meta-line"><span>${esc(g.genre)}</span><span>·</span><span>${esc(g.platforms.join(", "))}</span></div>
