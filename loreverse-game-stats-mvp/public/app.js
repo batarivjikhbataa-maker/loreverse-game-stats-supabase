@@ -744,6 +744,9 @@
   }
 
   async function loadAllData() {
+    // Render the dashboard immediately; optional account/community requests must not
+    // keep the initial system-status panel stuck on its static loading placeholder.
+    renderDashboard();
     await Promise.allSettled([loadLibrary(), loadProfiles(), loadStats(), loadLinks(), loadMarketplace(), loadCommunity()]);
     renderDashboard();
   }
