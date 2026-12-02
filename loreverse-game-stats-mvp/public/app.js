@@ -196,7 +196,7 @@
     const coverImages = {
       cs2: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_hero.jpg",
       dota2: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_hero.jpg",
-      pubg_mobile: "https://cdn.cloudflare.steamstatic.com/steam/apps/578080/library_hero.jpg",
+      pubg_mobile: "https://esports.pubgmobile.com/share.jpg?v=20260604",
       mobile_legends: "https://play-lh.googleusercontent.com/D8r13ijO9c-0_1N-CP4d63mR1w6YhDuR2mBQUl27ELJAx0sKdaKtM5vCUnSLODKBVzUx7rZ9cW4Ir9jYiufsSQ=s512",
       genshin_impact: "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=s512",
       honkai_star_rail: "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=s512",
