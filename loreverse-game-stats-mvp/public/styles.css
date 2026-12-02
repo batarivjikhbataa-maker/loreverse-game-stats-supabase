@@ -918,3 +918,54 @@ th.num {
   .section-header > .actions-row .btn { flex: 1 1 auto; }
   .site-footer { flex-direction: column; }
 }
+
+/* Supported game catalog */
+.catalog-heading {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin:18px 0 12px;
+}
+.catalog-heading h3 { margin:0 0 4px; }
+.catalog-count {
+  color:var(--muted); font-size:12px; white-space:nowrap;
+  border:1px solid var(--line-soft); border-radius:999px; padding:5px 9px;
+}
+.game-catalog-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+  margin-bottom:20px;
+}
+.game-catalog-card {
+  display:flex; flex-direction:column; min-width:0; overflow:hidden;
+  border:1px solid var(--line-soft); border-radius:14px;
+  background:var(--panel, rgba(20,27,43,.85));
+}
+.game-cover {
+  min-height:105px; display:grid; place-items:center; overflow:hidden;
+  background:linear-gradient(135deg,#252c50,#171b30 60%,#34245a);
+}
+.game-cover span {
+  font-weight:800; font-size:26px; letter-spacing:.08em;
+  color:#d9d2ff; text-shadow:0 3px 18px rgba(0,0,0,.35);
+}
+.game-cover-dota2 { background:linear-gradient(135deg,#542f2a,#171820 70%,#8c5739); }
+.game-cover-pubg_mobile { background:linear-gradient(135deg,#76512c,#1b202a 70%,#b78c42); }
+.game-cover-mobile_legends { background:linear-gradient(135deg,#244f79,#151c38 70%,#7657a5); }
+.game-cover-valorant { background:linear-gradient(135deg,#7a2938,#211c2c 70%,#b64d60); }
+.game-cover-league_of_legends { background:linear-gradient(135deg,#315c73,#182638 70%,#9c7a3c); }
+.game-cover-genshin_impact { background:linear-gradient(135deg,#367c83,#1c2c43 70%,#b8a16b); }
+.game-cover-honkai_star_rail { background:linear-gradient(135deg,#51427b,#171d37 70%,#a66b9a); }
+.game-cover-free_fire { background:linear-gradient(135deg,#80502d,#241b1b 70%,#c28c40); }
+.game-cover-roblox { background:linear-gradient(135deg,#454c58,#1b202b 70%,#777f8d); }
+.game-catalog-info { padding:12px; display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+.game-catalog-info h4 { margin:0; font-size:14px; line-height:1.35; }
+.game-catalog-info p { margin:0; }
+.game-catalog-info .btn { margin-top:3px; }
+@media(max-width:900px) {
+  .game-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+  .game-catalog-grid { grid-template-columns:minmax(0,1fr); }
+  .game-catalog-card { flex-direction:row; min-height:112px; }
+  .game-cover { width:108px; min-width:108px; min-height:112px; }
+  .game-cover span { font-size:20px; }
+  .game-catalog-info { justify-content:center; padding:10px; }
+}
