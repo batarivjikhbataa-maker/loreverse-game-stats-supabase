@@ -93,16 +93,66 @@
   }
 
   const gameDetails = {
-    cs2: { overview:"Counter-Strike 2 бол багийн тактикийн FPS тоглоом. Terrorist болон Counter-Terrorist багууд раунд тутам зорилгоо биелүүлэхээр өрсөлдөнө.", maps:"Dust II, Mirage, Inferno, Nuke, Ancient, Anubis, Overpass", modes:"Competitive, Premier, Casual, Deathmatch, Arms Race", data:"Steam профайл болон боломжтой Steam статистиктай холбож болно." },
-    dota2: { overview:"Dota 2 бол таван тоглогчтой хоёр баг Ancient-ийг устгах зорилгоор өрсөлддөг MOBA тоглоом.", maps:"Нэг үндсэн 5v5 газрын зураг; улирал, тоглоомын горимоос хамааран өөрчлөлт орно.", modes:"All Pick, Turbo, Ranked, Ability Draft болон бусад горим", data:"Баатар, тоглолт, MMR болон Steam-ээр авах боломжтой статистик." },
-    pubg_mobile: { overview:"PUBG MOBILE бол олон тоглогч нэг талбарт бууж, амьд үлдэх Battle Royale тоглоом.", maps:"Erangel, Miramar, Sanhok, Vikendi, Livik (горим, хувилбараас хамаарна)", modes:"Classic, Ranked, Arena болон улирлын тусгай горимууд", data:"Тоглогчийн ID, сервер болон гараар баталгаажуулсан үзүүлэлт." },
-    mobile_legends: { overview:"Mobile Legends: Bang Bang бол таван тоглогчтой хоёр багийн MOBA тоглоом.", maps:"The Land of Dawn — үндсэн 5v5 талбар.", modes:"Ranked, Classic, Brawl болон тусгай горимууд", data:"Тоглогчийн ID, сервер, rank болон гараар оруулсан статистик." },
-    valorant: { overview:"VALORANT бол тусгай чадвартай Agent-ууд оролцдог 5v5 тактикийн FPS тоглоом.", maps:"Ascent, Bind, Haven, Split, Lotus, Sunset болон идэвхтэй map pool-ийн бусад газрын зураг.", modes:"Competitive, Unrated, Swiftplay, Spike Rush, Deathmatch", data:"Riot аккаунтын нууц үг шаардахгүй; баталгаатай нийтийн API боломж хязгаарлагдмал." },
-    league_of_legends: { overview:"League of Legends бол хоёр баг Nexus-ийг устгах зорилгоор өрсөлддөг MOBA тоглоом.", maps:"Summoner's Rift, Howling Abyss (ARAM) болон тусгай горимын талбарууд.", modes:"Ranked Solo/Duo, Flex, Normal, ARAM болон улирлын горимууд", data:"Riot ID болон бүсийн мэдээлэл; статистикийн холболт тусдаа тохиргоо шаарддаг." },
-    genshin_impact: { overview:"Genshin Impact бол Teyvat ертөнцөд өрнөх нээлттэй ертөнцийн action RPG. Дүрүүд, элемент, зэвсэг, artifact болон багийн зохиомж чухал.", maps:"Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan болон нээгдсэн бусад бүс.", modes:"Story, Exploration, Domains, Spiral Abyss, Events", data:"UID-аар нээлттэй Character Showcase-ийн дүр, build мэдээллийг татаж болно. Бүх аккаунтын дата биш." },
-    honkai_star_rail: { overview:"Honkai: Star Rail бол ээлжит тулаант RPG бөгөөд Trailblazer Astral Express-ээр олон ертөнцөөр аялна.", maps:"Herta Space Station, Jarilo-VI, Xianzhou Luofu, Penacony болон дараагийн аяллын бүсүүд.", modes:"Story, Simulated Universe, Forgotten Hall, Pure Fiction, Apocalyptic Shadow", data:"Нээлттэй профайл болон тоглогчийн оруулсан мэдээллээс хамаарна." },
-    free_fire: { overview:"Garena Free Fire бол богино хугацааны Battle Royale болон багийн тулаант горимтой mobile shooter.", maps:"Bermuda, Purgatory, Kalahari, Alpine, NeXTerra (горим, улирлаас хамаарна).", modes:"Battle Royale, Clash Squad болон тусгай горимууд", data:"Тоглогчийн ID, бүс болон гараар баталгаажуулсан статистик." },
-    roblox: { overview:"Roblox бол хэрэглэгчдийн бүтээсэн олон төрлийн туршлага, тоглоомыг нэг платформд нэгтгэсэн орчин.", maps:"Нэгдсэн ганц газрын зураг байхгүй. Experience бүр өөрийн map болон ертөнцтэй.", modes:"Experience бүрийн дүрэм, тоглолтын төрөл өөр.", data:"Roblox хэрэглэгчийн нэр эсвэл ID; experience тус бүрийн мэдээлэл тусдаа." }
+    cs2: {
+      overview:"Counter-Strike 2 (CS2) нь Counter-Terrorist болон Terrorist гэсэн хоёр баг раунд тутамд тактикийн зорилго биелүүлдэг 5v5 буудлагын тоглоом. Гол зорилго нь бөмбөг байрлуулах/саармагжуулах эсвэл эсрэг багийг устгах.",
+      maps:"Dust II, Mirage, Inferno, Nuke, Ancient, Anubis, Overpass зэрэг газрын зураг. Active Duty map pool нь Premier болон тэмцээний улирлаас шалтгаалан өөрчлөгдөнө.",
+      modes:"Premier, Competitive, Casual, Deathmatch, Wingman, Arms Race болон сургалтын горимууд.",
+      data:"Баталгаажуулсан Steam бүртгэл холбосон үед Steam Web API-аас CS2 эзэмшил болон боломжтой тоглосон цагийг татна. Rank, match history, inventory зэрэг бүх үзүүлэлт Steam API-аас шууд баталгаатай ирэхгүй."
+    },
+    dota2: {
+      overview:"Dota 2 нь 5 тоглогчтой хоёр баг Ancient-ийг устгахын төлөө өрсөлддөг MOBA тоглоом. Тоглогч Hero сонгож, lane, jungle, item build болон багийн тулаанаар давуу тал бий болгоно.",
+      maps:"Үндсэн талбар нь гурван lane, jungle бүс, хоёр багийн base болон Roshan pit бүхий Dota 2 газрын зураг. Terrain болон улирлын event-ээс харагдах орчин өөрчлөгдөж болно.",
+      modes:"Ranked All Pick, All Pick, Turbo, Ability Draft, Captains Mode, Random Draft болон event горимууд.",
+      data:"Steam-ээр баталгаажуулсан тоглосон цагийг авах боломжтой. Match, MMR, win rate болон тоглогчийн дэлгэрэнгүй үзүүлэлтэд OpenDota/STRATZ зэрэг тусдаа эх сурвалж, public match тохиргоо эсвэл нэмэлт холболт шаардлагатай; одоогоор бүгдийг автоматаар баталгаажуулдаггүй."
+    },
+    pubg_mobile: {
+      overview:"PUBG MOBILE нь тоглогчид аралд бууж зэвсэг, хэрэгсэл цуглуулан аюулгүй бүс хумигдах явцад амьд үлдэх Battle Royale тоглоом. Solo, Duo, Squad багийн сонголттой.",
+      maps:"Erangel, Miramar, Sanhok, Vikendi, Livik болон event/тусгай горимын газрын зургууд. Газрын зургийн сонголт нь шинэчлэлт, matchmaking болон горимоос хамаарна.",
+      modes:"Classic Ranked, Unranked, Arena, Team Deathmatch, Payload болон улирлын тусгай горимууд. Зарим горим бүс, хувилбараар ялгаатай.",
+      data:"Тоглогчийн Character ID болон серверийн бүсийг бүртгэнэ. Нийтийн албан ёсны API холбогдоогүй тул rank, match, K/D, win rate зэрэг статистикийг хэрэглэгч өөрөө оруулж, LOREVERSE дээр баталгаажаагүй гэж тэмдэглэнэ."
+    },
+    mobile_legends: {
+      overview:"Mobile Legends: Bang Bang (MLBB) нь таван тоглогчтой хоёр баг turret-үүдийг устган өрсөлдөгчийн base-ийг эзлэх зорилготой mobile MOBA тоглоом. Role, lane, hero сонголт болон багийн зохицол чухал.",
+      maps:"The Land of Dawn — үндсэн 5v5 талбар. Classic болон Ranked горимын үндсэн lane бүтэц нь EXP Lane, Mid Lane, Gold Lane, Jungle болон Roaming бүстэй.",
+      modes:"Ranked, Classic, Brawl, VS AI, Custom болон хугацаатай Arcade/event горимууд.",
+      data:"Тоглогчийн ID, серверийн дугаар, rank болон улирлын үзүүлэлтийг бүртгэх талбарууд бий. Одоогоор албан ёсны нийтийн статистикийн API холбогдоогүй; гараар оруулсан мэдээлэл баталгаажаагүй байна."
+    },
+    genshin_impact: {
+      overview:"Genshin Impact нь Teyvat ертөнцөд өрнөх нээлттэй ертөнцийн action RPG. Долоон элементийн урвал, дөрвөн дүрийн баг, зэвсэг, artifact build болон exploration нь тоглолтын үндсэн хэсэг.",
+      maps:"Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan болон нээгдсэн бусад бүс. Бүс бүр Statue of The Seven, teleport waypoint, domain, boss болон цуглуулах зүйлстэй.",
+      modes:"Үндсэн Story/Archon Quest, World Quest, Exploration, Domains, Trounce Domains, Spiral Abyss, Imaginarium Theater болон хугацаатай Event-үүд.",
+      data:"Enka.Network төрлийн олон нийтийн үйлчилгээ UID-аар нээлттэй Character Showcase-д байршуулсан дүрүүдийн build, зэвсэг, artifact, үндсэн үзүүлэлтийг харуулж чадна. Нууцлагдсан дүр, бүх inventory, нэвтрэх шаардлагатай өгөгдөл болон тоглосон нийт цагийг бүрэн татах боломжгүй. Энэ нь HoYoverse-ийн албан ёсны API биш."
+    },
+    valorant: {
+      overview:"VALORANT нь Agent бүр өөрийн чадвартай 5v5 тактикийн FPS тоглоом. Нэг баг Spike байрлуулах, нөгөө баг хамгаалах эсвэл Spike-г саармагжуулах зорилготой.",
+      maps:"Ascent, Bind, Haven, Split, Lotus, Sunset, Icebox, Breeze, Abyss зэрэг газрын зураг. Competitive map pool улирал, Act-аар солигддог тул жагсаалт байнга шинэчлэгдэх шаардлагатай.",
+      modes:"Competitive, Unrated, Swiftplay, Spike Rush, Deathmatch, Team Deathmatch болон Premier.",
+      data:"Riot Developer API-д Content, Match, Ranked болон VALORANT Status endpoint-үүд бий. Гэхдээ production ашиглалт API key, зөвшөөрөл, бүсийн тохиргоо шаарддаг. Одоогийн LOREVERSE хувилбарт тоглогчийн match/rank sync холбогдоогүй; гараар оруулсан өгөгдөл баталгаажаагүй."
+    },
+    league_of_legends: {
+      overview:"League of Legends (LoL) нь хоёр баг Nexus-ийг устгах зорилгоор lane, jungle болон objective дээр өрсөлддөг 5v5 MOBA тоглоом. Champion-ийн сонголт, item build, vision болон багийн тулаан чухал.",
+      maps:"Summoner's Rift нь үндсэн 5v5 газрын зураг; Howling Abyss нь ARAM-ийн нэг lane талбар. Event болон тусгай горимууд өөр газрын зураг ашиглаж болно.",
+      modes:"Ranked Solo/Duo, Ranked Flex, Normal Draft/Blind, ARAM болон хугацаатай тусгай горимууд.",
+      data:"Riot ID болон бүсийн мэдээллийг профайлд бүртгэж болно. Riot Developer API-аар Match, League, Summoner мэдээлэл авах боломжтой боловч API key болон бүсийн тохиргоо шаарддаг. Одоогоор LOREVERSE-д шууд sync холбогдоогүй."
+    },
+    honkai_star_rail: {
+      overview:"Honkai: Star Rail нь ээлжит тулаант (turn-based) RPG. Trailblazer Astral Express-тэй хамт олон ертөнцөөр аялж, Path, элемент, багийн зохиомж болон relic build ашиглан тулалдана.",
+      maps:"Herta Space Station, Jarilo-VI, Xianzhou Luofu, Penacony болон дараагийн аяллын бүсүүд. Бүс тус бүр exploration area, domain болон story instance-тай.",
+      modes:"Trailblaze Mission, Simulated Universe, Divergent Universe, Memory of Chaos, Pure Fiction, Apocalyptic Shadow болон event сорилтууд.",
+      data:"Нээлттэй тоглогчийн профайл/character showcase-ийн боломж болон хэрэглэгчийн оруулсан мэдээллээс хамаарна. Одоогоор HoYoverse-ийн албан ёсны нийтийн профайл статистикийн API шууд холбогдоогүй тул бүх дүр, relic, тоглолтын түүхийг автоматаар баталгаажуулж чадахгүй."
+    },
+    free_fire: {
+      overview:"Garena Free Fire нь богино хугацааны Battle Royale тоглолтод олон тоглогч газрын зурагт бууж зэвсэг, хэрэгсэл цуглуулан хамгийн сүүлд амьд үлдэхийг зорьдог mobile shooter.",
+      maps:"Bermuda, Purgatory, Kalahari, Alpine, NeXTerra болон улирал/event-ээр нэмэгддэг тусгай талбарууд. Map сонголт горимоос хамаарч өөрчлөгдөнө.",
+      modes:"Battle Royale, Clash Squad, Ranked болон хугацаатай event горимууд. Ranked түвшин, дүр, pet, loadout зэрэг нь улирлаар шинэчлэгддэг.",
+      data:"Тоглогчийн UID болон бүсийг бүртгэнэ. Нийтийн албан ёсны статистикийн API холбогдоогүй тул rank, K/D, win rate, match count зэрэг мэдээллийг хэрэглэгч өөрөө оруулна; автоматаар баталгаажсан гэж үзэхгүй."
+    },
+    roblox: {
+      overview:"Roblox нь хэрэглэгчид өөрсдөө experience бүтээж, нийтэлж, бусадтай тоглодог олон төрлийн тоглоомын платформ. Нэг тоглоом биш тул жанр, дүрэм, газрын зураг, статистик нь experience бүрээр ялгаатай.",
+      maps:"Roblox-д бүх experience-д нийтлэг нэг газрын зураг байхгүй. Brookhaven, Blox Fruits, Adopt Me! зэрэг experience тус бүр өөр ертөнц, map, дүрэмтэй.",
+      modes:"Experience-ээс хамаарч Roleplay, Adventure, Simulator, Obby, Tycoon, Survival, FPS зэрэг олон төрөлтэй.",
+      data:"Roblox хэрэглэгчийн нэр/ID болон тодорхой experience-ийн ID-г ялгаж бүртгэх шаардлагатай. Нэг хэрэглэгчийн бүх Roblox experience-ийн статистикийг нэг API-аар бүрэн нэгтгэх боломжгүй; одоогоор LOREVERSE-д тоглоом тус бүрийн автомат статистик sync холбогдоогүй."
+    }
   };
 
   function showGameDetails(gameId) {
@@ -157,7 +207,7 @@
     };
     el.innerHTML = state.catalog.map(g => {
       const owned = state.library.some(x => x.gameId === g.id);
-      const apiLabel = g.hasOfficialApi ? "Steam API боломжтой" : "Гараар мэдээлэл оруулна";
+      const apiLabel = g.officialApiActive ? "Steam API холболт идэвхтэй" : (g.hasOfficialApi ? "Steam API боломжтой · түлхүүрийн тохиргоо шаардлагатай" : "Гараар оруулсан мэдээлэл · баталгаажаагүй");
       return `<article class="game-catalog-card">
         <div class="game-cover game-cover-${esc(g.id)}">${coverImages[g.id] ? `<img src="${coverImages[g.id]}" alt="${esc(g.name)} постер" loading="lazy" onerror="this.remove()">` : ""}</div>
         <div class="game-catalog-info">
