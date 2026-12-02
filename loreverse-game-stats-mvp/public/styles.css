@@ -1071,3 +1071,34 @@ th.num {
   .genshin-detail-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .genshin-detail-dl > div { grid-template-columns: 1fr; gap: 3px; }
 }
+
+
+/* Genshin visual catalogue refresh */
+#sec-genshin > .panel { padding: clamp(16px, 3vw, 26px); }
+#sec-genshin .catalog-count { display:inline-flex; align-items:center; border:1px solid var(--line-soft); border-radius:999px; padding:7px 11px; font-size:11px; }
+#genshin-type-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+#genshin-type-tabs .btn { border-radius:999px; }
+#genshin-search { min-height:46px; }
+#genshin-status { margin:12px 0 16px; }
+#genshin-catalog.grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.genshin-card { min-width:0; overflow:hidden; border:1px solid var(--line-soft); border-radius:16px; background:var(--panel,rgba(255,255,255,.025)); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.genshin-card:hover { transform:translateY(-3px); border-color:rgba(124,164,255,.5); box-shadow:0 12px 28px rgba(0,0,0,.16); }
+.genshin-card-art { height:112px; display:grid; place-items:center; background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.18),transparent 45%),linear-gradient(135deg,#253d59,#172033 70%,#806a48); }
+.genshin-card-art span { display:grid; place-items:center; width:58px; height:58px; border:1px solid rgba(255,255,255,.35); border-radius:50%; color:#f4dfaa; font-size:27px; background:rgba(7,14,25,.35); }
+.genshin-art-weapons { background:linear-gradient(135deg,#4c3c2c,#1d2738 75%,#9a7445); }
+.genshin-art-artifacts { background:linear-gradient(135deg,#51426b,#20283d 75%,#9a8052); }
+.genshin-art-materials { background:linear-gradient(135deg,#285a58,#1d293a 75%,#718e78); }
+.genshin-art-enemies { background:linear-gradient(135deg,#633b43,#202638 75%,#9a625b); }
+.genshin-card-body { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:15px; }
+.genshin-card-type { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.genshin-card-body h3 { margin:0; font-size:16px; line-height:1.35; overflow-wrap:anywhere; }
+.genshin-card-body p { margin:0 0 4px; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.genshin-card-body .btn { margin-top:auto; }
+.genshin-detail-hero { display:flex; align-items:flex-start; gap:16px; padding:18px; border:1px solid var(--line-soft); border-radius:16px; background:linear-gradient(120deg,rgba(84,119,164,.15),rgba(151,121,75,.08)); }
+.genshin-detail-emblem { flex:0 0 54px; width:54px; height:54px; display:grid; place-items:center; border-radius:15px; background:rgba(190,160,105,.16); color:#d9bd83; font-size:28px; }
+.genshin-detail-hero h3 { margin:5px 0 0; font-size:clamp(20px,3vw,28px); }
+.genshin-detail-description { margin:8px 0 0; color:var(--muted); line-height:1.65; font-size:13px; }
+.genshin-detail-extra { display:inline-block; vertical-align:top; width:calc(33.333% - 8px); margin:5px 4px; }
+.genshin-source-note { margin-top:18px; }
+@media(max-width:900px) { #genshin-catalog.grid-3 { grid-template-columns:repeat(2,minmax(0,1fr)); } .genshin-detail-extra { width:calc(50% - 10px); } }
+@media(max-width:560px) { #genshin-catalog.grid-3 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .genshin-card-art { height:82px; } .genshin-card-body { padding:11px; gap:6px; } .genshin-card-body h3 { font-size:13px; } .genshin-card-body .btn { width:100%; padding-inline:8px; font-size:11px; } .genshin-detail-overview { grid-template-columns:repeat(2,minmax(0,1fr)); } .genshin-detail-extra { width:100%; margin:5px 0; } .genshin-detail-hero { padding:13px; gap:11px; } .genshin-detail-emblem { width:44px; height:44px; flex-basis:44px; } }
