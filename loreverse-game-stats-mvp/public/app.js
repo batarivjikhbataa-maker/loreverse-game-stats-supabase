@@ -566,8 +566,7 @@
               <input name="reason" minlength="5" maxlength="500" required placeholder="Мэдээлэх шалтгаан…">
               <button class="btn danger sm" type="submit" style="margin-top:6px;width:100%">Илгээх</button>
             </form>
-          </div>
-        </article>`;
+          </div>        </article>`;
       })
       .join("");
 
@@ -927,6 +926,50 @@
       .map(([k,v])=>'<div class="genshin-detail-field"><span>'+esc(genshinLabel(k))+'</span><strong>'+esc(genshinPretty(v) || (Array.isArray(v)?"":JSON.stringify(v)))+'</strong></div>').join("");
     return '<li>'+esc(genshinPretty(value))+'</li>';
   }
+  // Curated team presets; these are recommendations, not API-verified rankings.
+  const genshinTeamSuggestions = {
+    "alhaitham":["Quickbloom",["nahida","xingqiu","kuki-shinobu"],"Дендро + Гидро + Электро урвал нь талбайн гэмтлийг тогтвортой дэмжинэ."],
+    "hu-tao":["Vaporize",["xingqiu","yelan","zhongli"],"Давхар Гидро Ууршилтыг тогтвортой өгч, Zhongli хамгаална."],
+    "neuvillette":["Hypercarry",["furina","kazuha","baizhu"],"Furina өсгөлт, Kazuha элементийн дэмжлэг, Baizhu эдгэрэлт өгнө."],
+    "arlecchino":["Vaporize",["xingqiu","bennett","kazuha"],"Гидро Ууршилт, Bennett-ийн өсгөлт, Kazuha-ийн бүлэглэлт."],
+    "raiden-shogun":["Raiden National",["xiangling","xingqiu","bennett"],"Энерги, Ууршилт болон Bennett-ийн өсгөлтийг хослуулна."],
+    "raiden":["Raiden National",["xiangling","xingqiu","bennett"],"Энерги, Ууршилт болон Bennett-ийн өсгөлтийг хослуулна."],
+    "navia":["Geo / Crystallize",["furina","bennett","zhongli"],"Кристалл урвал болон Geo хамгаалалтыг ашиглана."],
+    "nilou":["Bloom",["nahida","sangonomiya-kokomi","dendro-traveler"],"Nilou-ийн Цэцэглэлтийн урвалыг Дендро, Гидро дүрүүдээр идэвхжүүлнэ."],
+    "ganyu":["Melt",["xiangling","bennett","zhongli"],"Пиро Melt урвал үүсгэж, Zhongli хамгаалалт өгнө."],
+    "xiao":["Anemo Hypercarry",["faruzan","bennett","zhongli"],"Faruzan Анемо гэмтлийг, Bennett довтолгоог өсгөнө."],
+    "clorinde":["Aggravate",["nahida","fischl","zhongli"],"Дендро + Электро нь Хурцатгах урвалыг тогтвортой үүсгэнэ."],
+    "wriothesley":["Freeze",["furina","shenhe","charlotte"],"Гидро-Крио хөлдөөх урвал болон Крио өсгөлт."],
+    "tartaglia":["International",["xiangling","bennett","kazuha"],"Гидро-Пиро Ууршилт, Bennett-ийн өсгөлт, Kazuha-ийн бүлэглэлт."],
+    "childe":["International",["xiangling","bennett","kazuha"],"Гидро-Пиро Ууршилт, Bennett-ийн өсгөлт, Kazuha-ийн бүлэглэлт."],
+    "wanderer":["Anemo Hypercarry",["faruzan","bennett","zhongli"],"Faruzan Анемо гэмтлийг өсгөж, Zhongli хамгаална."],
+    "kamisato-ayaka":["Freeze",["furina","shenhe","sangonomiya-kokomi"],"Гидро-Крио хөлдөөх урвал болон Shenhe-ийн дэмжлэг."],
+    "ayaka":["Freeze",["furina","shenhe","sangonomiya-kokomi"],"Гидро-Крио хөлдөөх урвал болон Shenhe-ийн дэмжлэг."],
+    "kamisato-ayato":["Hyperbloom",["nahida","kuki-shinobu","kazuha"],"Гидро + Дендро + Электро урвалыг ашиглана."],
+    "yoimiya":["Vaporize",["xingqiu","yelan","zhongli"],"Гидро дүрүүд Ууршилтыг дэмжиж, Zhongli хамгаална."],
+    "arataki-itto":["Mono Geo",["gorou","albedo","zhongli"],"Gorou Geo багийг өсгөж, Albedo нэмэлт гэмтэл өгнө."],
+    "itto":["Mono Geo",["gorou","albedo","zhongli"],"Gorou Geo багийг өсгөж, Albedo нэмэлт гэмтэл өгнө."],
+    "nahida":["Quickbloom",["xingqiu","kuki-shinobu","alhaitham"],"Дендро + Гидро + Электро урвалуудыг хослуулна."],
+    "furina":["Neuvillette Core",["neuvillette","kazuha","baizhu"],"Neuvillette үндсэн гэмтэл, Kazuha өсгөлт, Baizhu эдгэрэлт өгнө."],
+    "bennett":["Raiden National",["raiden-shogun","xiangling","xingqiu"],"Bennett-ийн өсгөлт, эдгэрэлт National багийг дэмжинэ."],
+    "xiangling":["International",["tartaglia","bennett","kazuha"],"Гидро-Пиро Ууршилтын үндсэн баг."],
+    "xingqiu":["National",["xiangling","bennett","raiden-shogun"],"Гидро хэрэглээ нь Пиро Ууршилтыг тогтвортой болгоно."],
+    "fischl":["Aggravate",["nahida","clorinde","zhongli"],"Электро-Дендро Quicken урвал Fischl-ийн гаднах гэмтлийг ашиглана."],
+    "kuki-shinobu":["Hyperbloom",["nahida","xingqiu","alhaitham"],"Kuki-ийн Электро Дендро цөмийг Hyperbloom болгохын зэрэгцээ эдгээнэ."],
+    "chasca":["Elemental Mix",["furina","bennett","ororon"],"Олон элементийн дэмжлэг Chasca-ийн механиктай нийцнэ."]
+  };
+  function renderGenshinTeam(slug) {
+    const preset = genshinTeamSuggestions[slug];
+    if (!preset) return '<section class="genshin-detail-section"><h4>Таарах баг</h4><p class="small muted">Энэ дүрд зориулсан багийн санал одоогоор бэлтгэгдээгүй байна. Баталгаагүй багийг автоматаар зохиож харуулахгүй.</p></section>';
+    const title = value => String(value).split("-").map(x => x.charAt(0).toUpperCase()+x.slice(1)).join(" ");
+    const cards = [slug,...preset[1]].map((member,i) => {
+      const name = title(member);
+      const src = "/api/games/genshin/image/characters/"+encodeURIComponent(member)+"/icon";
+      return '<div class="genshin-team-member"><img src="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy"><strong>'+esc(name)+'</strong><span>'+(i===0?"Сонгосон дүр":"Багийн гишүүн")+'</span></div>';
+    }).join("");
+    return '<section class="genshin-detail-section genshin-team-section"><h4>Таарах баг · '+esc(preset[0])+'</h4><p class="small muted">'+esc(preset[2])+'</p><div class="genshin-team-grid">'+cards+'</div><p class="small muted">Санал болгосон хувилбар. Зэвсэг, artifact, constellation болон тоглох хэв маягаас хамаарч өөрчилж болно.</p></section>';
+  }
+
   function renderGenshinDetail(data, slug) {
     const root = $("genshin-detail-json");
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -1012,6 +1055,7 @@
       '</h3>' + description + '</div></div></div>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : "") +
       sections.join("") +
+      renderGenshinTeam(slug) +
       '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Хоосон талбарыг таамгаар бөглөөгүй.</p>';
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
