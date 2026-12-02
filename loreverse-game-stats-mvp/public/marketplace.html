@@ -145,7 +145,7 @@
     </div>
   </div>
 
-  <script src="/vendor/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
   <script src="/storage-helper.js"></script>
   <script>
     (() => {
@@ -318,7 +318,7 @@
             "warn"
           );
         } else if (!window.supabase?.createClient) {
-          notice("Supabase клиент сан (/vendor/supabase.js) ачаалагдсангүй.", "error");
+          notice("Supabase SDK CDN-ээс ачаалагдсангүй. Интернэт холболтоо шалгаж, хуудсыг дахин ачаална уу.", "error");
         } else {
           supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
           const { data } = await supabase.auth.getSession();
