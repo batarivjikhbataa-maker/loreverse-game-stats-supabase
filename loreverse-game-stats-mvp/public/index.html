@@ -8,15 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=minimal1">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#dashboard" data-nav="dashboard">LOREVERSE <span>GAME</span></a>
       <nav class="nav-links" aria-label="Үндсэн цэс">
-        <button class="nav-btn active" type="button" data-section="dashboard">Хянах самбар</button>
-        <button class="nav-btn" type="button" data-section="library">Тоглоомын сан</button>
+        <button class="nav-btn active" type="button" data-section="dashboard">Нүүр</button>
+        <button class="nav-btn" type="button" data-section="games">Тоглоомууд</button>
+        <button class="nav-btn" type="button" data-section="library">Сан</button>
         <button class="nav-btn" type="button" data-section="profiles">Профайл</button>
         <button class="nav-btn" type="button" data-section="stats">Статистик</button>
         <button class="nav-btn" type="button" data-section="marketplace">Зах зээл</button>
@@ -24,8 +25,25 @@
       </nav>
       <div class="nav-actions">
         <span class="user-email-label" id="nav-user-email" hidden></span>
+        <button class="btn secondary sm" type="button" id="settings-open-btn">Тохиргоо</button>
         <button class="btn sm" type="button" id="auth-open-btn">Нэвтрэх</button>
         <button class="btn secondary sm" type="button" id="auth-logout-btn" hidden>Гарах</button>
+        <button class="menu-toggle" type="button" id="nav-drawer-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer">Цэс</button>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobile-nav-drawer" hidden>
+      <div class="mobile-drawer-links" role="navigation" aria-label="Гар утасны цэс">
+        <button class="nav-btn active" type="button" data-section="dashboard">Нүүр</button>
+        <button class="nav-btn" type="button" data-section="games">Тоглоомын каталог</button>
+        <button class="nav-btn" type="button" data-section="library">Тоглоомын сан</button>
+        <button class="nav-btn" type="button" data-section="profiles">Профайл</button>
+        <button class="nav-btn" type="button" data-section="stats">Статистик</button>
+        <button class="nav-btn" type="button" data-section="marketplace">Зах зээл</button>
+        <button class="nav-btn" type="button" data-section="community">Нийгэмлэг</button>
+      </div>
+      <div class="mobile-drawer-footer">
+        <span class="small muted" id="mobile-drawer-user">Зочин горим</span>
+        <button class="btn secondary sm" type="button" id="mobile-settings-btn">Тохиргоо</button>
       </div>
     </div>
   </header>
@@ -34,15 +52,45 @@
     <div id="global-notice" class="notice" hidden></div>
 
     <section class="hero" id="hero-banner">
-      <div class="kicker">ТАНЫ ТОГЛООМЫН НЭГДСЭН ОРЧИН</div>
-      <h1>Бүх тоглоомоо нэг дор удирд.</h1>
-      <p class="lead">
-        Нэг бүртгэлээр тоглоомын профайл, сан, статистик болон зах зээлээ удирдаарай.
-      </p>
-      <div class="actions-row">
-        <button class="btn" type="button" id="hero-login-btn">Нэвтрэх</button>
-        <button class="btn secondary" type="button" data-goto="marketplace">Зах зээл</button>
-        <button class="btn secondary" type="button" data-goto="community">Нийгэмлэг</button>
+      <div class="hero-split">
+        <div class="hero-copy">
+          <div class="kicker">LOREVERSE GAME PLATFORM</div>
+          <div class="hero-auth-badge" id="hero-auth-badge" hidden></div>
+          <h1>Тоглоомын ертөнцөө LOREVERSE бүртгэлээр нэгтгэ.</h1>
+          <p class="lead">
+            Өөрийн LOREVERSE бүртгэлээр нэвтэрч олон тоглоомын профайл, тоглоомын сан,
+            баталгаажсан болон гараар хөтөлдөг статистик, аккаунтын зах зээл, нийгэмлэгийг нэг цэгээс удирдана уу.
+          </p>
+          <div class="actions-row">
+            <button class="btn" type="button" id="hero-login-btn">LOREVERSE бүртгэлээр нэвтрэх</button>
+            <button class="btn secondary" type="button" data-goto="games">Тоглоомын каталог</button>
+            <button class="btn secondary" type="button" data-goto="marketplace">Зах зээл харах</button>
+          </div>
+        </div>
+        <article class="featured-banner">
+          <img
+            class="featured-banner-img"
+            src="/images/genshin-banner.jpg"
+            alt="Genshin Impact — Онцлох тоглоом"
+            referrerpolicy="no-referrer"
+            data-fallback-text="Genshin Impact"
+          >
+          <div class="featured-banner-scrim">
+            <div class="meta-line">
+              <span>Онцлох тоглоом</span>
+              <span aria-hidden="true">·</span>
+              <span>Action RPG</span>
+              <span aria-hidden="true">·</span>
+              <span>PC / Mobile / Console</span>
+            </div>
+            <h2>Genshin Impact</h2>
+            <p>
+              Genshin Impact профайл, хувийн тоглоомын сан, гараар бүртгэх статистик болон
+              баталгаажсан аккаунт зах зээлийн заруудыг нэг хуудсаас харах боломжтой.
+            </p>
+            <button class="btn sm" type="button" id="featured-genshin-btn">Дэлгэрэнгүй үзэх</button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -51,7 +99,7 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын хянах самбар</h2>
-          <p class="muted small">Таны LOREVERSE тоглоомын платформын нэгдсэн төлөв</p>
+          <p class="muted small">Таны LOREVERSE Game платформын нэгдсэн төлөв ба үндсэн хэсгүүд</p>
         </div>
         <div class="actions-row">
           <button class="btn sm" type="button" data-goto="library">+ Тоглоом нэмэх</button>
@@ -61,114 +109,92 @@
 
       <div class="kpi-grid">
         <article class="kpi-card">
-          <div class="kpi-label">Миний тоглоомууд</div>
+          <div class="kpi-label">Тоглоомын сан</div>
           <div class="kpi-value tabular" id="kpi-library">0</div>
-          <div class="kpi-sub">Тоглоомын санд бүртгэсэн</div>
-          <button class="text-link" type="button" data-goto="library">Сандаа очих →</button>
+          <div class="kpi-sub">Бүртгэсэн нийт тоглоом</div>
         </article>
         <article class="kpi-card">
           <div class="kpi-label">Тоглоомын профайл</div>
           <div class="kpi-value tabular" id="kpi-profiles">0</div>
-          <div class="kpi-sub">Холбосон тоглогчийн профайл</div>
-          <button class="text-link" type="button" data-goto="profiles">Профайл үзэх →</button>
+          <div class="kpi-sub">Идэвхтэй тоглогчийн профайл</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">Нийт тоглосон цаг</div>
+          <div class="kpi-value tabular" id="kpi-hours">0.0 ц</div>
+          <div class="kpi-sub" id="kpi-stats-breakdown">Баталгаажсан: 0 · Гараар: 0</div>
         </article>
         <article class="kpi-card">
           <div class="kpi-label">Миний зарууд</div>
           <div class="kpi-value tabular" id="kpi-listings">0</div>
-          <div class="kpi-sub">Зах зээл дэх зарууд</div>
-          <button class="text-link" type="button" data-goto="marketplace">Заруудаа үзэх →</button>
+          <div class="kpi-sub">Game Marketplace бүртгэл</div>
         </article>
       </div>
 
-      <div class="dashboard-welcome-grid">
-        <article class="panel dashboard-start-panel">
-          <div class="kicker">ЭХЛЭХЭД БЭЛЭН ҮҮ?</div>
-          <h3>Тоглоомын профайлаа бүрдүүл.</h3>
-          <p class="muted small">Тоглоомоо сандаа нэмээд, тоглоом тус бүрийн ID болон профайлаа холбо. Тоглосон цаг, rank, achievement зэрэг дэлгэрэнгүй үзүүлэлтээ профайл дотроос харна.</p>
-          <div class="actions-row">
-            <button class="btn sm" type="button" data-goto="profiles">Профайл үүсгэх</button>
-            <button class="btn secondary sm" type="button" data-goto="library">Тоглоом нэмэх</button>
+      <div class="grid-2">
+        <article class="panel">
+          <div class="section-header">
+            <h3>Сүүлийн тоглоомууд</h3>
+            <button class="btn subtle sm" type="button" data-goto="library">Бүгдийг харах</button>
           </div>
+          <div id="dash-recent-library" class="small muted">Нэвтэрсний дараа таны тоглоомын сан энд харагдана.</div>
         </article>
-        <article class="panel dashboard-shortcuts">
-          <h3>LOREVERSE-ийн боломжууд</h3>
-          <button class="shortcut-row" type="button" data-goto="genshin"><span class="shortcut-icon">✦</span><span><strong>Genshin Impact</strong><small>UID-аар дүрийн үзүүлэн болон тоноглолын мэдээлэл</small></span><span class="shortcut-arrow">→</span></button>
-          <button class="shortcut-row" type="button" data-goto="marketplace"><span class="shortcut-icon">◇</span><span><strong>Marketplace</strong><small>Тоглоомын зар, худалдаа</small></span><span class="shortcut-arrow">→</span></button>
-          <button class="shortcut-row" type="button" data-goto="community"><span class="shortcut-icon">◎</span><span><strong>Нийгэмлэг</strong><small>Тоглогчидтой холбогдох</small></span><span class="shortcut-arrow">→</span></button>
+        <article class="panel">
+          <div class="section-header">
+            <h3>Сүүлийн статистик</h3>
+            <button class="btn subtle sm" type="button" data-goto="stats">Статистик нээх</button>
+          </div>
+          <div id="dash-recent-stats" class="small muted">Тоглоом бүрийн баталгаажсан болон гараар оруулсан статистик энд гарна.</div>
         </article>
       </div>
 
-      <article class="panel dashboard-recent-panel">
+      <article class="panel">
         <div class="section-header">
-          <div><h3>Сүүлийн нэмсэн тоглоомууд</h3><p class="muted small">Таны тоглоомын сангийн сүүлийн бүртгэлүүд</p></div>
-          <button class="btn secondary sm" type="button" data-goto="library">Бүх тоглоом →</button>
+          <div>
+            <h3>Дэмжигдсэн тоглоомын каталог</h3>
+            <p class="muted small">Платформд бүртгэлтэй тоглоомуудаас сонгож дэлгэрэнгүй мэдээлэл харна уу</p>
+          </div>
+          <button class="btn secondary sm" type="button" data-goto="games">Бүх тоглоомыг үзэх</button>
         </div>
-        <div id="dash-recent-library" class="small muted">Нэвтэрсний дараа таны тоглоомын сан энд харагдана.</div>
+        <div id="dash-catalog-preview" class="grid-3"></div>
       </article>
     </section>
 
-    <!-- GENSHIN IMPACT GAME HUB -->
-    <section id="sec-genshin" class="app-section" hidden>
+    <!-- 1b. GAME CATALOG & DETAIL HUB -->
+    <section id="sec-games" class="app-section" hidden>
       <div class="section-header">
         <div>
-          <h2>Genshin Impact — тоглоомын мэдээллийн сан</h2>
-          <p class="muted small">Дүр, зэвсэг, артефакт, материал болон дайсны мэдээллийг LOREVERSE дотроос үзнэ.</p>
+          <h2>Тоглоомын каталог</h2>
+          <p class="muted small">Платформын дэмждэг тоглоомууд, албан ёсны API статус болон тоглоомын дэлгэрэнгүй самбар</p>
         </div>
-        <span class="catalog-count">Эх сурвалж: олон нийтийн API · Албан ёсны эх сурвалж биш</span>
       </div>
+
+      <article class="panel" id="game-detail-panel" hidden></article>
+
       <article class="panel">
-        <div class="section-header">
-          <div><h3>Каталогийн төрөл</h3><p class="muted small">Одоогоор эхний хувилбар англи эх өгөгдөлтэй.</p></div>
-          <button class="btn secondary sm" type="button" id="genshin-refresh">Шинэчлэх</button>
+        <div class="toolbar">
+          <label>Тоглоом хайх
+            <input id="games-search" placeholder="Тоглоомын нэр эсвэл төрөл…">
+          </label>
+          <label>Платформ
+            <select id="games-filter-platform">
+              <option value="">Бүх платформ</option>
+              <option value="PC">PC</option>
+              <option value="Mobile">Mobile</option>
+              <option value="Console">Console</option>
+              <option value="Cross-Platform">Cross-Platform</option>
+            </select>
+          </label>
+          <label>Статистик төрөл
+            <select id="games-filter-api">
+              <option value="">Бүгд</option>
+              <option value="steam">Албан ёсны Steam API</option>
+              <option value="manual">Гараар бүртгэх</option>
+            </select>
+          </label>
+          <button class="btn secondary sm" type="button" id="games-reset-btn">Цэвэрлэх</button>
         </div>
-        <div class="actions-row" id="genshin-type-tabs">
-          <button class="btn sm" type="button" data-genshin-type="characters">Дүрүүд</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="weapons">Зэвсэг</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="artifacts">Artifact</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="materials">Материал</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="enemies">Дайснууд</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="banners">Баннер</button>
-          <button class="btn secondary sm" type="button" data-genshin-type="tier-list">Tier List</button>
-        </div>
-        <section id="genshin-banners-panel" class="genshin-banners-panel" hidden>
-          <div class="section-header"><div><h3>Баннерын хуваарь</h3><p class="muted small">Одоогийн, дараагийн зарлагдсан болон өмнөх баннерууд.</p></div>
-            <label class="genshin-server-label">Серверийн бүс<select id="genshin-banner-region"><option value="Asia">Asia · UTC+8</option><option value="Europe">Europe · UTC+1</option><option value="America">America · UTC−5</option></select></label>
-          </div>
-          <p id="genshin-banner-status" class="small muted" aria-live="polite"></p>
-          <div id="genshin-banner-current" class="genshin-banner-group"></div>
-          <div id="genshin-banner-upcoming" class="genshin-banner-group"></div>
-          <div class="section-header"><h3>Өмнөх баннерууд</h3><input id="genshin-banner-search" type="search" placeholder="Дүр эсвэл хувилбараар хайх"></div>
-          <div id="genshin-banner-history" class="genshin-banner-history"></div>
-          <p class="small muted">Олон нийтийн архивын мэдээлэл. Албан ёсны баталгаагүй таамгийг тусад нь тэмдэглэнэ. Баннерын зураг болон зэвсгийн дэлгэрэнгүй эх сурвалж баталгаажаагүй үед харуулахгүй.</p>
-        </section>
-        <section id="genshin-tier-panel" class="genshin-tier-panel" hidden>
-          <div class="section-header"><div><h3>Дүрүүдийн Tier List</h3><p class="muted small">Prydwen-ийн үнэлгээний ангилал · хувилбарын snapshot</p></div>
-            <a class="btn secondary sm" href="https://www.prydwen.gg/genshin-impact/tier-list" target="_blank" rel="noopener noreferrer">Prydwen эх сурвалж</a>
-          </div>
-          <p class="small muted" id="genshin-tier-source">Өгөгдлийн хувилбар болон хамрах хүрээг ачаалж байна…</p>
-          <div class="genshin-tier-filters">
-            <label>Дүр хайх<input id="genshin-tier-search" type="search" placeholder="Дүрийн нэр"></label>
-            <label>Одны зэрэг<select id="genshin-tier-rarity"><option value="">Бүгд</option><option value="5">5★</option><option value="4">4★</option></select></label>
-            <label>Үүрэг<select id="genshin-tier-role"><option value="">Бүх үүрэг</option><option value="dps">Талбарын гол DPS</option><option value="sub">Дэмжих довтлогч</option><option value="support">Дэмжлэг / хамгаалалт</option></select></label>
-            <label>Үнэлгээ<select id="genshin-tier-rank"><option value="">Бүх түвшин</option><option>T0</option><option>T0.5</option></select></label>
-          </div>
-          <div id="genshin-tier-results" class="genshin-tier-results"></div>
-          <p class="small muted">Тайлбар: Tier нь тухайн эх сурвалжийн үнэлгээ бөгөөд дүрийн хүчийг бүх баг, тоглогч, контентод ижил гэж батлахгүй. Constellation (C0/C1/C6) болон багийн нөхцөл чухал. Энэ эхний холболтод зөвхөн баталгаажуулсан 7.2-ийн дээд ангиллын бичлэгүүдийг харуулна; бүрэн жагсаалт гэж үзэж болохгүй.</p>
-        </section>
-        <label style="margin-top:14px">Каталогоос хайх
-          <input id="genshin-search" type="search" placeholder="Жишээ: albedo">
-        </label>
-        <p id="genshin-status" class="small muted" aria-live="polite">Каталог ачаалж байна…</p>
-        <div id="genshin-catalog" class="grid-3"></div>
+        <div id="games-catalog-list" class="grid-3"></div>
       </article>
-      <article class="panel" id="genshin-detail-panel" hidden>
-        <div class="section-header">
-          <h3 id="genshin-detail-title">Дэлгэрэнгүй</h3>
-          <button class="btn secondary sm" type="button" id="genshin-detail-close">Хаах</button>
-        </div>
-        <pre id="genshin-detail-json" class="genshin-json"></pre>
-      </article>
-      <p class="small muted">Өгөгдлийн эх сурвалж: genshindev/api (олон нийтийн төсөл). Энэ мэдээлэл нь HoYoverse-ийн албан ёсны API-аас авсан эсвэл баталгаажсан тоглогчийн статистик биш. Зураг, текстийг дахин түгээх эрх тусад нь шалгагдана.</p>
     </section>
 
     <!-- 2. GAME LIBRARY -->
@@ -181,15 +207,6 @@
         <button class="btn sm" type="button" id="toggle-library-form">+ Тоглоом нэмэх</button>
       </div>
 
-      <div class="catalog-heading">
-        <div>
-          <h3>Дэмждэг тоглоомууд</h3>
-          <p class="muted small">Каталогийн тоглоомоос сонгоод өөрийн санд нэмнэ үү.</p>
-        </div>
-        <span class="catalog-count" id="catalog-count">0 тоглоом</span>
-      </div>
-      <div id="supported-games" class="game-catalog-grid"></div>
-
       <article class="panel" id="library-form-panel" hidden>
         <h3 id="library-form-title">Шинэ тоглоом нэмэх</h3>
         <form id="library-form">
@@ -200,7 +217,7 @@
                 <option value="">Өөр тоглоом гараар бичих</option>
               </select>
             </label>
-            <label>Тоглоомын таних код
+            <label>Тоглоомын ID (slug)
               <input name="gameId" id="lib-game-id" required maxlength="60" placeholder="жишээ: valorant">
             </label>
             <label>Тоглоомын нэр
@@ -218,7 +235,7 @@
                 <option value="Web">Web</option>
               </select>
             </label>
-            <label>Тоглогчийн ID / нэрийн тэмдэглэгээ
+            <label>Тоглогчийн ID / Tag
               <input name="playerIdentifier" id="lib-player-id" maxlength="80" placeholder="Player#MN01 эсвэл SteamID64">
             </label>
             <label>Төлөв
@@ -273,91 +290,10 @@
 
     <!-- 3. GAME PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
-      <article class="panel account-profile-panel">
-        <div class="section-header">
-          <div>
-            <h2>Үндсэн LOREVERSE профайл</h2>
-            <p class="muted small">Зах зээл болон нийгэмлэгт ашиглах таны ерөнхий танилцуулга. Тоглоомын UID, rank энд хадгалагдахгүй.</p>
-          </div>
-          <div class="account-profile-heading-actions">
-            <span id="account-profile-visibility" class="small muted">Профайл ачаалж байна…</span>
-            <button id="account-profile-edit" class="btn secondary sm" type="button" hidden>Профайл засах</button>
-          </div>
-        </div>
-        <div id="account-profile-preview" class="account-profile-preview">
-          <div class="avatar-fallback">L</div>
-          <div><strong>Үндсэн профайл тохируулаагүй</strong><p class="small muted">Нэр, зураг, тоглоомын сонирхлоо нэмнэ үү.</p></div>
-        </div>
-        <form id="account-profile-form" class="account-profile-form" hidden>
-          <div class="form-grid">
-            <label>Username
-              <input id="account-username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="batarivjikh">
-              <small class="muted">3–24 тэмдэгт, латин үсэг, тоо, доогуур зураас.</small>
-            </label>
-            <label>Харагдах нэр
-              <input id="account-display-name" required minlength="2" maxlength="60" placeholder="Таны нэр">
-            </label>
-            <label>Байршил
-              <input id="account-country" maxlength="80" placeholder="Монгол улс">
-            </label>
-            <label>Тоглогчийн төрөл
-              <select id="account-player-type">
-                <option value="casual">Энгийн — Чөлөөт тоглогч</option>
-                <option value="competitive">Өрсөлдөөнт — Эрэмбийн тоглогч</option>
-                <option value="collector">Цуглуулагч — Тоглоомын зүйлс цуглуулагч</option>
-                <option value="creator">Бүтээгч — Контент бүтээгч</option>
-              </select>
-            </label>
-            <label>Профайл зургийн HTTPS холбоос
-              <input id="account-avatar-url" type="url" maxlength="1000" placeholder="https://...">
-            </label>
-            <label>Эсвэл профайл зураг оруулах
-              <input id="account-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
-            </label>
-            <label class="wide">Өөрийн тухай
-              <textarea id="account-bio" maxlength="400" rows="3" placeholder="Тоглодог тоглоом, сонирхол, зорилго…"></textarea>
-            </label>
-            <div class="wide account-favorites-field">
-              <div class="account-field-label">Дуртай тоглоомууд <span>(3 хүртэл)</span></div>
-              <div id="account-favorite-games" class="account-favorite-games" role="group" aria-describedby="account-games-help"></div>
-              <small id="account-games-help" class="muted">Дуртай 3 хүртэл тоглоомоо дарж сонгоно.</small>
-            </div>
-            <fieldset class="wide account-platforms">
-              <legend>Тоглодог платформ</legend>
-              <label><input type="checkbox" name="account-platform" value="pc"> PC</label>
-              <label><input type="checkbox" name="account-platform" value="mobile"> Mobile</label>
-              <label><input type="checkbox" name="account-platform" value="console"> Console</label>
-            </fieldset>
-            <label>Discord хэрэглэгчийн нэр
-              <input id="account-discord" maxlength="120" placeholder="username эсвэл invite холбоос">
-            </label>
-            <label>YouTube холбоос
-              <input id="account-youtube" type="url" maxlength="300" placeholder="https://youtube.com/@...">
-            </label>
-            <label>Twitch холбоос
-              <input id="account-twitch" type="url" maxlength="300" placeholder="https://twitch.tv/...">
-            </label>
-            <label>Steam холбоос
-              <input id="account-steam" type="url" maxlength="300" placeholder="https://steamcommunity.com/...">
-            </label>
-            <label class="wide">Үндсэн профайлын харагдах байдал
-              <select id="account-is-public">
-                <option value="true">Нээлттэй — нийтийн профайлд харагдана</option>
-                <option value="false">Нууц — зөвхөн өөрт харагдана</option>
-              </select>
-            </label>
-          </div>
-          <div id="account-profile-msg" class="small muted" role="status" aria-live="polite"></div>
-          <div class="actions-row">
-            <button class="btn sm" type="submit" id="account-profile-save">Үндсэн профайл хадгалах</button>
-            <button class="btn secondary sm" type="button" id="account-profile-reset">Өөрчлөлтийг буцаах</button>
-          </div>
-        </form>
-      </article>
       <div class="section-header">
         <div>
           <h2>Тоглоомын профайл</h2>
-          <p class="muted small">Нэг LOREVERSE профайлдаа олон тоглоомын ID, түвшин болон зэрэглэл нэмээд хамтад нь удирдана</p>
+          <p class="muted small">Нэг LOREVERSE бүртгэл дотор олон тоглоомын профайл үүсгэж удирдана</p>
         </div>
         <button class="btn sm" type="button" id="toggle-profile-form">+ Профайл үүсгэх</button>
       </div>
@@ -376,25 +312,24 @@
             <label>Тоглоомын нэр
               <input id="prof-game-name" required maxlength="80" placeholder="Жишээ: Mobile Legends">
             </label>
-            <label id="prof-player-id-label">Тоглогчийн ID / Genshin UID
-              <input id="prof-player-id" required maxlength="80" placeholder="Genshin UID: 9–10 оронтой тоо; бусад тоглоомын ID">
+            <label>Тоглогчийн ID
+              <input id="prof-player-id" required maxlength="80" placeholder="Жишээ: 12345678 (Server 3012)">
             </label>
-            <label>Түвшин / зэрэглэл
+            <label>Түвшин / Rank
               <input id="prof-level-rank" maxlength="60" placeholder="Mythic Glory / Radiant / Level 85">
             </label>
-            <label>Профайл зураг (HTTPS холбоос)
+            <label>Avatar зураг (HTTPS URL)
               <input id="prof-avatar-url" type="url" maxlength="1000" placeholder="https://...">
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
               <input id="prof-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
               <button class="btn secondary sm" type="button" id="prof-avatar-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
             </label>
-            <label>Энэ тоглоомын профайлын харагдах тохиргоо
+            <label>Харагдах тохиргоо
               <select id="prof-is-public">
-                <option value="true">Нээлттэй — нийгэмлэгт харагдана</option>
-                <option value="false">Нууц — зөвхөн надад харагдана</option>
+                <option value="true">Нийтийн нийгэмлэгт харуулна</option>
+                <option value="false">Зөвхөн надад харагдана</option>
               </select>
-              <small class="muted">Тохиргоо зөвхөн сонгосон тоглоомын профайлд үйлчилнэ.</small>
             </label>
             <label class="wide">Танилцуулга
               <textarea id="prof-bio" maxlength="400" placeholder="Тоглодог үүрэг, баг хайж байгаа эсэх…"></textarea>
@@ -416,14 +351,14 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын статистик</h2>
-          <p class="muted small">Зөвхөн албан ёсны API-тай тоглоомоос баталгаажсан өгөгдөл татна. Бусад тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна.</p>
+          <p class="muted small">Зөвхөн албан ёсны API-тай тоглоомоос баталгаажсан өгөгдөл татна; бусад тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна</p>
         </div>
       </div>
 
       <div class="grid-2">
         <article class="panel">
           <h3>Гараар статистик оруулах</h3>
-          <p class="muted small">Албан ёсны API байхгүй тоглоомын мэдээллийг хэрэглэгч өөрөө оруулна. Энэ төрлийн бүртгэл нь “Баталгаажаагүй” тэмдэглэгээтэй хадгалагдана.</p>
+          <p class="muted small">API байхгүй тоглоомд хэрэглэгч өөрөө мэдээллээ оруулна. Энэ төрлийн бүртгэл нь “Баталгаажаагүй” тэмдэглэгээтэй хадгалагдана.</p>
           <form id="manual-stats-form">
             <div class="form-grid">
               <label>Тоглоом
@@ -441,7 +376,7 @@
               <label>Хожлын тоо
                 <input id="stat-wins" type="number" min="0" max="1000000" placeholder="175">
               </label>
-              <label>Зэрэглэл / түвшин
+              <label>Rank / Түвшин
                 <input id="stat-rank" maxlength="60" placeholder="Ascendant II">
               </label>
               <label>Нэмэлт үзүүлэлтийн нэр
@@ -457,23 +392,23 @@
         </article>
 
         <article class="panel">
-          <h3>Албан ёсны API-аас мэдээлэл татах (Steam Web API)</h3>
+          <h3>Албан ёсны API татах (Steam Web API)</h3>
           <p class="muted small" id="steam-api-status-text">
             Зөвхөн CS2, Dota 2 болон Steam жагсаалтад зориулсан албан ёсны Steam Web API холболт. Баталгаажаагүй Steam ID-аар статистик татахгүй — эхлээд эзэмшлээ сонголтоор баталгаажуулна уу.
           </p>
           <div class="notice" id="steam-link-box">
-            <div class="small" id="steam-link-status">Steam аккаунтын эзэмшил баталгаажаагүй байна (заавал биш).</div>
+            <div class="small" id="steam-link-status">Steam эзэмшил баталгаажаагүй байна (Сонголтоор).</div>
             <div class="actions-row" style="margin-top:10px">
-              <button class="btn secondary sm" id="steam-link-btn" type="button">Steam аккаунтын эзэмшлийг баталгаажуулах</button>
+              <button class="btn secondary sm" id="steam-link-btn" type="button">Steam эзэмшил баталгаажуулах</button>
               <button class="btn danger sm" id="steam-unlink-btn" type="button" hidden>Холболт салгах</button>
             </div>
           </div>
           <form id="steam-sync-form">
-            <label>Steam API дэмждэг тоглоомууд
+            <label>Steam API дэмждэг тоглоом
               <select id="steam-sync-game">
                 <option value="cs2">Counter-Strike 2</option>
                 <option value="dota2">Dota 2</option>
-                <option value="steam">Steam-ийн бүх тоглоомын нийлбэр</option>
+                <option value="steam">Steam бүх тоглоомын нийлбэр</option>
               </select>
             </label>
             <div id="steam-sync-msg" class="small muted" style="margin:10px 0"></div>
@@ -515,10 +450,10 @@
       <div class="section-header">
         <div>
           <h2>Тоглоомын аккаунт зах зээл</h2>
-          <p class="muted small">Supabase Auth хэрэглэгчийн ID-аар баталгаажсан зар оруулалт · Админы хяналттай · Одоо байгаа хүснэгтээс тусдаа зах зээл</p>
+          <p class="muted small">Supabase Auth UUID-ээр баталгаажсан зар оруулалт · Админ шалгалттай</p>
         </div>
         <div class="actions-row">
-          <button class="btn gold sm" type="button" id="toggle-mkt-form">+ Зар оруулах</button>
+          <button class="btn sm" type="button" id="toggle-mkt-form">+ Зар оруулах</button>
           <a class="btn secondary sm" href="/marketplace.html">Бүрэн дэлгэцээр</a>
           <a class="btn secondary sm" href="/marketplace-admin.html">Админ самбар</a>
         </div>
@@ -541,7 +476,7 @@
             <label class="wide">Зарын гарчиг
               <input id="mkt-title" minlength="8" maxlength="90" required placeholder="VALORANT аккаунт — 5 skin, Diamond rank">
             </label>
-            <label>Түвшин / зэрэглэл
+            <label>Түвшин / Rank
               <input id="mkt-level" maxlength="50" placeholder="Diamond II">
             </label>
             <label>Сервер / Бүс
@@ -553,7 +488,7 @@
             <label class="wide">Тайлбар
               <textarea id="mkt-desc" minlength="30" maxlength="3000" required placeholder="Аккаунтын үзүүлэлт, skin, rank болон бусад дэлгэрэнгүй мэдээлэл…"></textarea>
             </label>
-            <label>Зургийн холбоос (мөр бүрд нэг HTTPS холбоос)
+            <label>Зургийн URL (нэг мөрөнд нэг HTTPS URL)
               <textarea id="mkt-images" placeholder="https://..."></textarea>
             </label>
             <label>Эсвэл зураг оруулах (Supabase Storage)
@@ -563,7 +498,7 @@
           </div>
           <div id="mkt-form-msg" class="small muted" style="margin:10px 0"></div>
           <div class="actions-row">
-            <button class="btn gold sm" type="submit">Шалгуулахаар хадгалах</button>
+            <button class="btn sm" type="submit">Шалгуулахаар хадгалах</button>
             <button class="btn secondary sm" type="button" id="cancel-mkt-form">Болих</button>
           </div>
         </form>
@@ -590,6 +525,7 @@
           <button class="btn secondary sm" type="button" id="mkt-search-btn">Хайх</button>
         </div>
         <div id="mkt-public-list" class="grid-3"></div>
+        <div id="mkt-pagination" class="pagination-bar" hidden></div>
       </div>
     </section>
 
@@ -597,84 +533,75 @@
     <section id="sec-community" class="app-section" hidden>
       <div class="section-header">
         <div>
-          <h2>LOREVERSE Нийгэмлэг</h2>
-          <p class="muted small">Тоглоомын хэлэлцүүлэг, мэдээ, асуулт, зөвлөгөө, фэн бүтээл</p>
+          <h2>LOREVERSE Тоглогчдын нийгэмлэг</h2>
+          <p class="muted small">Нийтэд харагдахаар тохируулсан тоглогчийн профайлууд</p>
         </div>
       </div>
-      <div class="community-compose panel" id="community-compose" hidden>
-        <form id="community-post-form">
-          <label for="community-post-body">Юу хуваалцах вэ?</label>
-          <textarea id="community-post-body" rows="3" maxlength="5000" placeholder="Тоглоомын туршлага, асуулт, зөвлөгөө эсвэл мэдээгээ бичнэ үү…" required></textarea>
-          <div class="community-compose-row">
-            <select id="community-post-game" aria-label="Тоглоом">
-              <option value="general">Ерөнхий</option>
+
+      <div class="panel">
+        <div class="toolbar-3">
+          <label>Тоглогч хайх
+            <input id="comm-search" placeholder="Тоглогчийн нэр эсвэл ID…">
+          </label>
+          <label>Тоглоом
+            <select id="comm-filter-game">
+              <option value="">Бүх тоглоом</option>
             </select>
-            <select id="community-post-category" aria-label="Нийтлэлийн төрөл">
-              <option value="discussion">Хэлэлцүүлэг</option><option value="news">Мэдээ</option>
-              <option value="question">Асуулт</option><option value="guide">Зөвлөгөө</option>
-              <option value="fanart">Fan art</option><option value="event">Арга хэмжээ</option>
-            </select>
-            <button class="btn" type="submit" id="community-post-submit">Нийтлэх</button>
-          </div>
-          <p class="small muted">Худалдах, худалдан авах зар зөвхөн Зах зээлийн хэсэгт нийтлэгдэнэ.</p>
-        </form>
+          </label>
+          <button class="btn secondary sm" type="button" id="comm-search-btn">Шүүх</button>
+        </div>
+        <div id="community-list" class="grid-3"></div>
       </div>
-      <div id="community-feed" class="community-feed"></div>
     </section>
 
     <footer class="site-footer">
-      <span>LOREVERSE GAME · Тоглоомын нэгдсэн платформ</span>
-      <span>Нууц үг болон Steam Guard кодыг хэзээ ч бүү хуваалц.</span>
+      <span>LOREVERSE GAME · Minimal Gaming Platform</span>
+      <span>Нууц үг болон баталгаажуулалтын кодыг хэзээ ч бүү хуваалц.</span>
     </footer>
   </main>
 
-  <!-- GAME DETAILS MODAL -->
-  <div class="modal-backdrop game-details-backdrop" id="game-details-modal" hidden role="dialog" aria-modal="true" aria-labelledby="game-details-title">
-    <section class="modal-card game-details-card">
-      <div class="section-header">
-        <h2 id="game-details-title">Тоглоомын мэдээлэл</h2>
-        <button class="auth-close" type="button" id="game-details-close" aria-label="Хаах">×</button>
+  <!-- SUPABASE AUTH MODAL -->
+  <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="section-header" style="margin-bottom:10px">
+        <h2 id="auth-modal-title" style="margin:0">LOREVERSE Бүртгэл</h2>
+        <button class="btn secondary sm" type="button" id="auth-close-btn">Хаах</button>
       </div>
-      <div id="game-details-body"></div>
-    </section>
+      <div class="tab-strip" role="tablist">
+        <button type="button" class="active" data-auth-mode="signin">Нэвтрэх</button>
+        <button type="button" data-auth-mode="signup">Бүртгүүлэх</button>
+        <button type="button" data-auth-mode="magic">Имэйл холбоос</button>
+      </div>
+      <button class="btn google" type="button" id="auth-google-btn">Google бүртгэлээр нэвтрэх</button>
+      <a class="btn google" id="auth-google-link" target="_top" hidden style="margin-top:8px">Шинэ цонхоор Google нэвтрэлт нээх</a>
+      <div class="auth-divider">эсвэл имэйлээр</div>
+      <form id="auth-form" novalidate onsubmit="return false;">
+        <label>Имэйл хаяг
+          <input id="auth-email" type="email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" placeholder="name@example.com">
+        </label>
+        <div id="auth-password-wrap" style="margin-top:10px">
+          <label>Нууц үг
+            <div class="password-row">
+              <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+              <button class="btn secondary sm" type="button" id="auth-password-toggle" aria-label="Нууц үг харах">Харах</button>
+            </div>
+          </label>
+        </div>
+        <div id="auth-status-msg" class="auth-status-box" role="alert" aria-live="polite" hidden></div>
+        <button class="btn" type="submit" id="auth-submit-btn" style="width:100%;margin-top:14px">Нэвтрэх</button>
+      </form>
+    </div>
   </div>
 
-  <!-- SUPABASE AUTH MODAL -->
-  <div class="modal-backdrop auth-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <section class="modal-card auth-card">
-      <div class="auth-brand">
-        <span class="auth-mark">L</span>
-        <div><strong>LOREVERSE</strong><small>Тоглоомын нэгдсэн платформ</small></div>
-        <button class="auth-close" type="button" id="auth-close-btn" aria-label="Хаах">×</button>
+  <!-- SETTINGS & ACCOUNT MODAL -->
+  <div class="modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="section-header" style="margin-bottom:12px">
+        <h2 id="settings-modal-title" style="margin:0">Бүртгэл ба тохиргоо</h2>
+        <button class="btn secondary sm" type="button" id="settings-close-btn">Хаах</button>
       </div>
-      <div class="auth-intro">
-        <h2 id="auth-modal-title">Тавтай морил</h2>
-        <p id="auth-subtitle">Бүртгэлдээ нэвтэрч тоглоомын мэдээллээ нэг дор удирдаарай.</p>
-      </div>
-      <div class="tab-strip auth-tabs" role="tablist" aria-label="Бүртгэлийн сонголт">
-        <button type="button" class="active" data-auth-mode="signin" role="tab" aria-selected="true">Нэвтрэх</button>
-        <button type="button" data-auth-mode="signup" role="tab" aria-selected="false">Бүртгүүлэх</button>
-      </div>
-      <form id="auth-form" class="auth-form" onsubmit="return false;">
-        <label for="auth-email">Имэйл хаяг</label>
-        <input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com">
-        <div id="auth-password-wrap" class="auth-password-field">
-          <label for="auth-password">Нууц үг</label>
-          <div class="auth-password-control">
-            <input id="auth-password" type="password" minlength="8" autocomplete="current-password" placeholder="Дор хаяж 8 тэмдэгт">
-            <button type="button" id="auth-password-toggle" aria-label="Нууц үг харах">Харах</button>
-          </div>
-        </div>
-        <div class="auth-form-meta">
-          <button type="button" id="auth-magic-link" class="auth-text-btn">Нууц үггүй холбоосоор нэвтрэх</button>
-        </div>
-        <p id="auth-status-msg" class="auth-status small" role="status" aria-live="polite"></p>
-        <button class="btn auth-submit" type="submit" id="auth-submit-btn">Нэвтрэх</button>
-      </form>
-      <div class="auth-divider"><span>эсвэл</span></div>
-      <button class="btn secondary auth-google" type="button" id="google-signin-btn"><span aria-hidden="true">G</span> Google-ээр үргэлжлүүлэх</button>
-      <p class="auth-terms">Үргэлжлүүлснээр та LOREVERSE-ийн ашиглалтын нөхцөл болон нууцлалын бодлогыг зөвшөөрнө.</p>
-    </section>
+      <div id="settings-body" class="small"></div>
+    </div>
   </div>
 
   <!-- LOREVERSE AI -->
@@ -694,54 +621,11 @@
     </form>
   </section>
 
-  <script>
-    // Independent fallback: the sign-in dialog must open even if app.js or a CDN fails.
-    document.addEventListener("click", function (event) {
-      const trigger = event.target && event.target.closest
-        ? event.target.closest("#auth-open-btn, #hero-login-btn")
-        : null;
-      if (trigger) {
-        event.preventDefault();
-        const modal = document.getElementById("auth-modal");
-        if (modal) modal.hidden = false;
-      }
-      if (event.target && event.target.closest && event.target.closest("#auth-close-btn")) {
-        const modal = document.getElementById("auth-modal");
-        if (modal) modal.hidden = true;
-      }
-    }, true);
-  </script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/auth-helper.js" defer></script>
   <script src="/storage-helper.js" defer></script>
-  <script>
-    // Fail-safe auth dialog controls: remain functional even if app.js initialization fails.
-    document.addEventListener("click", function(event) {
-      const open = event.target.closest("#auth-open-btn, #hero-login-btn");
-      if (open) {
-        const modal = document.getElementById("auth-modal");
-        if (modal) {
-          modal.hidden = false;
-          modal.setAttribute("data-failsafe-open", "true");
-          document.getElementById("auth-status-msg")?.replaceChildren();
-          document.getElementById("auth-email")?.focus({preventScroll:true});
-        }
-      }
-      if (event.target.closest("#auth-close-btn")) {
-        const modal = document.getElementById("auth-modal");
-        if (modal) modal.hidden = true;
-      }
-      const mode = event.target.closest("[data-auth-mode]");
-      if (mode) {
-        const signup = mode.dataset.authMode === "signup";
-        const wrap = document.getElementById("auth-password-wrap");
-        const password = document.getElementById("auth-password");
-        const submit = document.getElementById("auth-submit-btn");
-        if (wrap) wrap.hidden = false;
-        if (password) { password.required = true; password.autocomplete = signup ? "new-password" : "current-password"; }
-        if (submit) submit.textContent = signup ? "Бүртгэл үүсгэх" : "Нэвтрэх";
-      }
-    }, true);
-  </script>
-  <script src="/app.js?v=authfix5" defer></script>
+  <script src="/ui-helper.js" defer></script>
+  <script src="/app.js" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>

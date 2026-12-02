@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="LOREVERSE GAME тоглоомын аккаунтын зах зээл.">
   <title>Зах зээл — LOREVERSE GAME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">LOREVERSE <span>MARKET</span></a>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Үндсэн цэс">
         <a class="nav-btn" href="/">Хянах самбар</a>
         <a class="nav-btn active" href="/marketplace.html">Зах зээл</a>
         <a class="nav-btn" href="/marketplace-admin.html">Админ</a>
@@ -20,6 +23,17 @@
         <span class="user-email-label" id="mkt-user-email" hidden></span>
         <button class="btn sm" type="button" id="mkt-login-btn">Нэвтрэх</button>
         <button class="btn secondary sm" type="button" id="mkt-logout-btn" hidden>Гарах</button>
+        <button class="menu-toggle" type="button" id="nav-drawer-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer">Цэс</button>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobile-nav-drawer" hidden>
+      <div class="mobile-drawer-links" role="navigation" aria-label="Гар утасны цэс">
+        <a class="nav-btn" href="/">Хянах самбар</a>
+        <a class="nav-btn active" href="/marketplace.html">Зах зээл</a>
+        <a class="nav-btn" href="/marketplace-admin.html">Админ самбар</a>
+      </div>
+      <div class="mobile-drawer-footer">
+        <span class="small muted" id="mkt-mobile-user">Зочин горим</span>
       </div>
     </div>
   </header>
@@ -30,8 +44,11 @@
     <section class="hero">
       <div class="kicker">LOREVERSE GAME MARKETPLACE</div>
       <h1>Тоглоомын аккаунтын зах зээл</h1>
-      <p class="lead">Supabase Auth хэрэглэгчийн ID-аар баталгаажсан зар оруулалт. Бүх зар админы хяналтад орно.</p>
-      <button class="btn gold" id="show-form" type="button">+ Аккаунт зарах</button>
+      <p class="lead">Supabase Auth UUID-ээр баталгаажсан зар оруулалт. Бүх зар админы шалгалтаар баталгаажсаны дараа нийтлэгдэнэ.</p>
+      <div class="actions-row">
+        <button class="btn" id="show-form" type="button">+ Аккаунт зарах</button>
+        <a class="btn secondary" href="/">Үндсэн платформ руу буцах</a>
+      </div>
     </section>
 
     <section class="panel" id="form-wrap" hidden>
@@ -58,34 +75,34 @@
             </select>
           </label>
           <label>Үнэ (₮)
-            <input name="priceMnt" id="f-price" type="number" min="1000" max="500000000" required>
+            <input name="priceMnt" id="f-price" type="number" min="1000" max="500000000" required placeholder="150000">
           </label>
           <label class="wide">Зарын гарчиг
-            <input name="title" id="f-title" minlength="8" maxlength="90" required>
+            <input name="title" id="f-title" minlength="8" maxlength="90" required placeholder="VALORANT / Genshin Impact аккаунт…">
           </label>
-          <label>Түвшин / зэрэглэл
-            <input name="accountLevel" id="f-level" maxlength="50">
+          <label>Түвшин / Rank
+            <input name="accountLevel" id="f-level" maxlength="50" placeholder="AR 58 / Diamond II">
           </label>
           <label>Сервер / бүс
-            <input name="serverRegion" id="f-region" maxlength="80">
+            <input name="serverRegion" id="f-region" maxlength="80" placeholder="Asia / AP">
           </label>
           <label class="wide">Холбоо барих тэмдэглэл
-            <input name="contactNote" id="f-contact" maxlength="200">
+            <input name="contactNote" id="f-contact" maxlength="200" placeholder="LOREVERSE нэр эсвэл Discord">
           </label>
           <label class="wide">Тайлбар
-            <textarea name="description" id="f-desc" minlength="30" maxlength="3000" required></textarea>
+            <textarea name="description" id="f-desc" minlength="30" maxlength="3000" required placeholder="Аккаунтын үзүүлэлт, rank, дэлгэрэнгүй мэдээлэл…"></textarea>
           </label>
-          <label>Зургийн HTTPS холбоос (мөр бүрд нэг холбоос)
-            <textarea name="images" id="f-images"></textarea>
+          <label>Зургийн HTTPS URL (нэг мөрөнд нэг)
+            <textarea name="images" id="f-images" placeholder="https://..."></textarea>
           </label>
-          <label>Эсвэл зураг байршуулах (Supabase Storage)
+          <label>Эсвэл зураг оруулах (Supabase Storage)
             <input id="f-file" type="file" accept="image/png,image/jpeg,image/webp">
             <button class="btn secondary sm" type="button" id="f-file-clear" hidden style="margin-top:6px">Сонгосон зураг арилгах</button>
           </label>
         </div>
         <div id="form-status" class="small muted" style="margin:10px 0"></div>
         <div class="actions-row">
-          <button class="btn gold sm" type="submit" id="submit-btn">Илгээх</button>
+          <button class="btn sm" type="submit" id="submit-btn">Илгээх</button>
           <button class="btn secondary sm" type="button" id="cancel-btn">Болих</button>
         </div>
       </form>
@@ -119,9 +136,10 @@
       </div>
       <div class="section-header">
         <h2>Идэвхтэй зарууд</h2>
-        <span id="count" class="small muted">Уншиж байна…</span>
+        <span id="count" class="small muted tabular">Уншиж байна…</span>
       </div>
       <div id="listings" class="grid-3"></div>
+      <div id="listings-pagination" class="pagination-bar" hidden></div>
     </section>
 
     <footer class="site-footer">
@@ -130,30 +148,42 @@
     </footer>
   </main>
 
-  <div class="modal-backdrop" id="auth-modal" hidden>
+  <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="mkt-auth-title">
     <div class="modal-card">
-      <div class="section-header">
-        <h2 style="margin:0">LOREVERSE Нэвтрэх</h2>
+      <div class="section-header" style="margin-bottom:10px">
+        <h2 id="mkt-auth-title" style="margin:0">LOREVERSE Нэвтрэх</h2>
         <button class="btn secondary sm" type="button" id="auth-close">Хаах</button>
       </div>
-      <form id="auth-form">
-        <label>Имэйл<input id="auth-email" type="email" required></label>
-        <label style="margin-top:10px">Нууц үг<input id="auth-password" type="password" required></label>
-        <div id="auth-msg" class="small muted" style="margin:10px 0"></div>
-        <button class="btn" type="submit" style="width:100%">Нэвтрэх</button>
+      <button class="btn google" type="button" id="auth-google-btn">Google бүртгэлээр нэвтрэх</button>
+      <a class="btn google" id="auth-google-link" target="_top" hidden style="margin-top:8px">Шинэ цонхоор Google нэвтрэлт нээх</a>
+      <div class="auth-divider">эсвэл имэйлээр</div>
+      <form id="auth-form" novalidate onsubmit="return false;">
+        <label>Имэйл
+          <input id="auth-email" type="email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" placeholder="name@example.com">
+        </label>
+        <label style="margin-top:10px">Нууц үг
+          <div class="password-row">
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+            <button class="btn secondary sm" type="button" id="auth-password-toggle">Харах</button>
+          </div>
+        </label>
+        <div id="auth-msg" class="auth-status-box" role="alert" aria-live="polite" hidden></div>
+        <button class="btn" type="submit" id="auth-submit" style="width:100%;margin-top:12px">Нэвтрэх</button>
       </form>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
-  <script src="/storage-helper.js"></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/auth-helper.js" defer></script>
+  <script src="/storage-helper.js" defer></script>
+  <script src="/ui-helper.js" defer></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
       const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const money = v => new Intl.NumberFormat("mn-MN").format(Number(v || 0)) + " ₮";
       const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
-      let supabase = null, session = null;
+      let supabase = null, session = null, currentPage = 1;
 
       function notice(msg, type = "warn") {
         const el = $("mkt-notice");
@@ -175,60 +205,94 @@
 
       function renderUser() {
         const u = session?.user;
+        const label = u?.email || u?.id || "";
         $("mkt-login-btn").hidden = Boolean(u);
         $("mkt-logout-btn").hidden = !u;
         $("mkt-user-email").hidden = !u;
-        $("mkt-user-email").textContent = u?.email || "";
+        $("mkt-user-email").textContent = label;
+        if ($("mkt-mobile-user")) {
+          $("mkt-mobile-user").textContent = u ? `Нэвтэрсэн: ${label}` : "Зочин горим";
+        }
         $("mine-wrap").hidden = !u;
       }
 
-      async function loadListings() {
-        const p = new URLSearchParams();
-        if ($("game").value) p.set("game", $("game").value);
-        if ($("q").value.trim()) p.set("q", $("q").value.trim());
-        if ($("max").value) p.set("maxPrice", $("max").value);
-        const d = await api("/api/marketplace/listings?" + p.toString());
-        $("count").textContent = (d.total || 0) + " зар";
+      async function loadListings(page = currentPage) {
+        currentPage = Math.max(1, Number(page) || 1);
         const el = $("listings");
-        if (!d.listings.length) {
-          el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Идэвхтэй зар одоогоор алга.</div>`;
-        } else {
-          el.innerHTML = d.listings.map(x => {
-            const img = safeHttps(x.images && x.images[0]);
-            return `
-            <article class="item-card">
-              <div>
-                <div class="thumb-box">${img ? `<img src="${esc(img)}" alt="${esc(x.title)}" referrerpolicy="no-referrer">` : "Зураггүй"}</div>
-                <div class="meta-line" style="margin-top:10px"><span>${esc(x.gameId)}</span>${x.serverRegion ? `<span>·</span><span>${esc(x.serverRegion)}</span>` : ""}</div>
-                <h3 style="margin-top:6px">${esc(x.title)}</h3>
-                <div class="tabular" style="font-size:20px;font-weight:800;color:var(--gold-soft)">${esc(money(x.priceMnt))}</div>
-                <p class="small muted">${esc(String(x.description || "").slice(0, 140))}</p>
-              </div>
-              <div>
-                <button class="btn secondary sm" type="button" data-rep-btn="${esc(x.id)}" style="width:100%">Зар мэдээлэх</button>
-                <form data-rep-form="${esc(x.id)}" hidden style="margin-top:8px">
-                  <input name="reason" minlength="5" maxlength="500" required placeholder="Шалтгаан…">
-                  <button class="btn danger sm" type="submit" style="margin-top:6px;width:100%">Илгээх</button>
-                </form>
-              </div>
-            </article>`;
-          }).join("");
+        const ui = window.LoreverseUI;
+        el.innerHTML = ui ? ui.skeletonCardsHtml(3) : "";
 
-          el.querySelectorAll("[data-rep-btn]").forEach(b => b.onclick = () => {
-            if (!session) { $("auth-modal").hidden = false; return; }
-            const f = el.querySelector(`[data-rep-form="${b.dataset.repBtn}"]`);
-            if (f) f.hidden = !f.hidden;
-          });
-          el.querySelectorAll("[data-rep-form]").forEach(f => f.onsubmit = async e => {
-            e.preventDefault();
-            try {
-              const reason = f.querySelector("input[name=reason]").value.trim();
-              const res = await api("/api/marketplace/listings/" + encodeURIComponent(f.dataset.repForm) + "/report", {
-                method: "POST", body: JSON.stringify({ reason })
-              });
-              f.innerHTML = `<div class="small verified-text">${esc(res.message)}</div>`;
-            } catch (err) { notice(err.message, "error"); }
-          });
+        try {
+          const p = new URLSearchParams();
+          if ($("game").value) p.set("game", $("game").value);
+          if ($("q").value.trim()) p.set("q", $("q").value.trim());
+          if ($("max").value) p.set("maxPrice", $("max").value);
+          p.set("page", String(currentPage));
+
+          const d = await api("/api/marketplace/listings?" + p.toString());
+          $("count").textContent = (d.total || 0) + " зар";
+
+          if (!d.listings.length) {
+            el.innerHTML = ui
+              ? ui.emptyStateHtml({ message: "Идэвхтэй зар одоогоор алга." })
+              : `<div class="empty-box" style="grid-column:1/-1">Идэвхтэй зар одоогоор алга.</div>`;
+          } else {
+            el.innerHTML = d.listings.map(x => {
+              const img = safeHttps(x.images && x.images[0]);
+              return `
+              <article class="item-card">
+                <div>
+                  <div class="thumb-box">${img ? `<img src="${esc(img)}" alt="${esc(x.title)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-text="${esc(x.title)}">` : `<div class="thumb-fallback"><div class="thumb-fallback-title">${esc(x.gameId)}</div><div class="small muted">Зураг оруулаагүй</div></div>`}</div>
+                  <div class="meta-line" style="margin-top:12px"><span>${esc(x.gameId)}</span>${x.serverRegion ? `<span>·</span><span>${esc(x.serverRegion)}</span>` : ""}${x.accountLevel ? `<span>·</span><span>${esc(x.accountLevel)}</span>` : ""}</div>
+                  <h3 style="margin-top:6px">${esc(x.title)}</h3>
+                  <div class="tabular price-text">${esc(money(x.priceMnt))}</div>
+                  <p class="small muted">${esc(String(x.description || "").slice(0, 140))}${String(x.description || "").length > 140 ? "…" : ""}</p>
+                </div>
+                <div>
+                  <button class="btn secondary sm" type="button" data-rep-btn="${esc(x.id)}" style="width:100%">Зар мэдээлэх</button>
+                  <form data-rep-form="${esc(x.id)}" hidden style="margin-top:8px">
+                    <input name="reason" minlength="5" maxlength="500" required placeholder="Шалтгаан…">
+                    <button class="btn danger sm" type="submit" style="margin-top:6px;width:100%">Илгээх</button>
+                  </form>
+                </div>
+              </article>`;
+            }).join("");
+
+            if (ui) ui.bindImageFallbacks(el);
+
+            el.querySelectorAll("[data-rep-btn]").forEach(b => b.onclick = () => {
+              if (!session) { $("auth-modal").hidden = false; return; }
+              const f = el.querySelector(`[data-rep-form="${b.dataset.repBtn}"]`);
+              if (f) f.hidden = !f.hidden;
+            });
+            el.querySelectorAll("[data-rep-form]").forEach(f => f.onsubmit = async e => {
+              e.preventDefault();
+              try {
+                const reason = f.querySelector("input[name=reason]").value.trim();
+                const res = await api("/api/marketplace/listings/" + encodeURIComponent(f.dataset.repForm) + "/report", {
+                  method: "POST", body: JSON.stringify({ reason })
+                });
+                f.innerHTML = `<div class="small verified-text">${esc(res.message)}</div>`;
+              } catch (err) { notice(err.message, "error"); }
+            });
+          }
+
+          if (ui) {
+            ui.renderPagination($("listings-pagination"), {
+              page: d.page || currentPage,
+              pageSize: d.pageSize || 24,
+              total: d.total || 0,
+              onPageChange: nextPage => {
+                loadListings(nextPage).catch(e => notice(e.message, "error"));
+              }
+            });
+          }
+        } catch (err) {
+          el.innerHTML = ui
+            ? ui.errorStateHtml({ message: err.message, retryId: "mkt-retry-btn" })
+            : `<div class="notice error" style="grid-column:1/-1">${esc(err.message)}</div>`;
+          const retry = $("mkt-retry-btn");
+          if (retry) retry.onclick = () => loadListings(currentPage);
         }
 
         if (session) {
@@ -237,9 +301,9 @@
           mEl.innerHTML = mine.listings.length ? mine.listings.map(x => `
             <article class="item-card">
               <div>
-                <div class="meta-line"><span>${esc(x.gameId)}</span><span>·</span><span>${esc(x.status)}</span></div>
-                <h3>${esc(x.title)}</h3>
-                <div class="tabular" style="font-weight:800;color:var(--gold-soft)">${esc(money(x.priceMnt))}</div>
+                <div class="meta-line"><span>${esc(x.gameId)}</span><span>·</span><span class="${x.status === "active" ? "verified-text" : "manual-text"}">${esc(x.status)}</span></div>
+                <h3 style="margin-top:8px">${esc(x.title)}</h3>
+                <div class="tabular price-text">${esc(money(x.priceMnt))}</div>
               </div>
               <div class="actions-row">
                 <button class="btn danger sm" type="button" data-del="${esc(x.id)}">Устгах</button>
@@ -248,29 +312,108 @@
           mEl.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
             if (b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "Баталгаажуулах?"; return; }
             await api("/api/marketplace/listings/" + encodeURIComponent(b.dataset.del), { method: "DELETE" });
-            await loadListings();
+            await loadListings(1);
           });
         }
       }
 
-      $("mkt-login-btn").onclick = () => { $("auth-modal").hidden = false; };
-      $("auth-close").onclick = () => { $("auth-modal").hidden = true; };
-      $("mkt-logout-btn").onclick = async () => { if (supabase) await supabase.auth.signOut(); session = null; renderUser(); await loadListings(); };
-      $("show-form").onclick = () => { if (!session) { $("auth-modal").hidden = false; return; } $("form-wrap").hidden = false; };
+      let authBusy = false, lastToken = null;
+
+      function setAuthMsg(msg, type = "") {
+        const el = $("auth-msg");
+        if (!msg) { el.hidden = true; el.textContent = ""; el.className = "auth-status-box"; return; }
+        el.textContent = msg;
+        el.className = "auth-status-box" + (type ? " " + type : "");
+        el.hidden = false;
+      }
+
+      $("mkt-login-btn").onclick = () => { setAuthMsg(""); $("auth-google-link").hidden = true; $("auth-modal").hidden = false; };
+      $("auth-close").onclick = () => { if (!authBusy) $("auth-modal").hidden = true; };
+      $("auth-password-toggle").onclick = () => {
+        const p = $("auth-password");
+        const show = p.type === "password";
+        p.type = show ? "text" : "password";
+        $("auth-password-toggle").textContent = show ? "Нуух" : "Харах";
+      };
+      $("mkt-logout-btn").onclick = async () => { if (supabase) await supabase.auth.signOut().catch(() => {}); session = null; lastToken = null; renderUser(); await loadListings(1); };
+      $("show-form").onclick = () => { if (!session) { setAuthMsg(""); $("auth-modal").hidden = false; return; } $("form-wrap").hidden = false; };
       $("cancel-btn").onclick = () => { $("form-wrap").hidden = true; };
-      $("filter").onclick = () => loadListings().catch(e => notice(e.message, "error"));
+      $("filter").onclick = () => loadListings(1).catch(e => notice(e.message, "error"));
+
+      $("auth-google-btn").onclick = async () => {
+        if (authBusy) return;
+        if (!supabase) return setAuthMsg("Supabase тохируулагдаагүй байна.", "error");
+        authBusy = true;
+        $("auth-google-btn").disabled = true;
+        $("auth-submit").disabled = true;
+        setAuthMsg("Google нэвтрэлт рүү шилжүүлж байна…");
+        try {
+          const inIframe = window.top !== window.self;
+          const { data, error } = await window.LoreverseAuth.withTimeout(
+            supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: { redirectTo: location.origin + location.pathname, skipBrowserRedirect: inIframe }
+            }),
+            15000
+          );
+          if (error) throw error;
+          if (data?.url) {
+            if (inIframe) {
+              const link = $("auth-google-link");
+              link.href = data.url;
+              link.hidden = false;
+              try { window.top.location.href = data.url; } catch {
+                setAuthMsg("Google нэвтрэлтийг үргэлжлүүлэхийн тулд дээрх товчийг дарна уу.", "ok");
+              }
+            } else {
+              location.assign(data.url);
+            }
+          }
+        } catch (err) {
+          setAuthMsg(window.LoreverseAuth.translateAuthError(err), "error");
+        } finally {
+          authBusy = false;
+          $("auth-google-btn").disabled = false;
+          $("auth-submit").disabled = false;
+        }
+      };
 
       $("auth-form").onsubmit = async e => {
         e.preventDefault();
-        if (!supabase) return ($("auth-msg").textContent = "Supabase тохируулагдаагүй байна.");
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: $("auth-email").value.trim(), password: $("auth-password").value
+        if (authBusy) return;
+        const check = window.LoreverseAuth.validateAuthInputs({
+          mode: "signin",
+          email: $("auth-email").value,
+          password: $("auth-password").value
         });
-        if (error) return ($("auth-msg").textContent = error.message);
-        session = data.session;
-        $("auth-modal").hidden = true;
-        renderUser();
-        await loadListings();
+        if (!check.ok) return setAuthMsg(check.error, "error");
+        $("auth-email").value = check.email;
+        if (!supabase) return setAuthMsg("Supabase тохируулагдаагүй байна.", "error");
+
+        authBusy = true;
+        $("auth-submit").disabled = true;
+        $("auth-google-btn").disabled = true;
+        setAuthMsg("Шалгаж байна…");
+        try {
+          const { data, error } = await window.LoreverseAuth.withTimeout(
+            supabase.auth.signInWithPassword({ email: check.email, password: check.password }),
+            15000
+          );
+          if (error) throw error;
+          if (!data?.session?.access_token) throw new Error("Нэвтрэлтийн сесс үүссэнгүй.");
+          session = data.session;
+          lastToken = session.access_token;
+          $("auth-modal").hidden = true;
+          renderUser();
+          notice("Амжилттай нэвтэрлээ: " + (session.user?.email || ""), "ok");
+          await loadListings(1);
+        } catch (err) {
+          setAuthMsg(window.LoreverseAuth.translateAuthError(err), "error");
+        } finally {
+          authBusy = false;
+          $("auth-submit").disabled = false;
+          $("auth-google-btn").disabled = false;
+        }
       };
 
       $("f-file").onchange = () => { $("f-file-clear").hidden = !$("f-file").files?.length; };
@@ -303,30 +446,58 @@
           });
           $("form-status").textContent = res.message;
           $("listing-form").reset();
-          await loadListings();
+          await loadListings(1);
         } catch (err) { $("form-status").textContent = err.message; }
       };
 
-      (async () => {
-        const cfg = await api("/api/config", { cache: "no-store" });
-        if (!cfg.supabaseConfigured) {
-          notice(
-            cfg.configIssue ||
-              `Supabase тохиргоо дутуу байна (${
-                (cfg.missingEnvVars || []).concat(cfg.invalidEnvVars || []).join(", ") || "SUPABASE_ANON_KEY"
-              }).`,
-            "warn"
-          );
-        } else if (!window.supabase?.createClient) {
-          notice("Supabase SDK CDN-ээс ачаалагдсангүй. Интернэт холболтоо шалгаж, хуудсыг дахин ачаална уу.", "error");
-        } else {
-          supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-          const { data } = await supabase.auth.getSession();
-          session = data?.session || null;
+      window.addEventListener("DOMContentLoaded", async () => {
+        if (window.LoreverseUI) {
+          window.LoreverseUI.initMobileDrawer();
         }
-        renderUser();
-        await loadListings();
-      })();
+        try {
+          const cb = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
+          if (cb.errorMessage) notice(window.LoreverseAuth.translateAuthError(cb.errorMessage), "error");
+          const cfg = await api("/api/config", { cache: "no-store" });
+          if (!cfg.supabaseConfigured) {
+            notice(
+              cfg.configIssue ||
+                `Supabase тохиргоо дутуу байна (${
+                  (cfg.missingEnvVars || []).concat(cfg.invalidEnvVars || []).join(", ") || "SUPABASE_ANON_KEY"
+                }).`,
+              "warn"
+            );
+          } else if (!window.supabase?.createClient) {
+            notice("Supabase клиент сан (/vendor/supabase.js) ачаалагдсангүй.", "error");
+          } else {
+            supabase = window.LoreverseAuth.createSupabaseAuthClient(window.supabase, cfg.supabaseUrl, cfg.supabaseAnonKey).client;
+            supabase.auth.onAuthStateChange((event, nextSession) => {
+              if (event === "INITIAL_SESSION" && !nextSession && session) return;
+              if (event === "SIGNED_OUT") {
+                session = null;
+                lastToken = null;
+                renderUser();
+                loadListings(1);
+                return;
+              }
+              if (nextSession?.access_token && nextSession.access_token !== lastToken) {
+                session = nextSession;
+                lastToken = nextSession.access_token;
+                $("auth-modal").hidden = true;
+                renderUser();
+                loadListings(1);
+              }
+            });
+            const { data } = await supabase.auth.getSession();
+            session = data?.session || null;
+            if (session?.access_token) lastToken = session.access_token;
+            if (cb.hasAuthCallback) window.LoreverseAuth.cleanAuthCallbackUrl(window);
+          }
+          renderUser();
+          await loadListings(1);
+        } catch (err) {
+          notice(window.LoreverseAuth.translateAuthError(err), "error");
+        }
+      });
     })();
   </script>
 </body>

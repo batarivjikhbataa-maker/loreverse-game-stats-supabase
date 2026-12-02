@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../dist/app.js";
 import {
@@ -13,7 +14,9 @@ import {
 } from "../dist/steam.js";
 import { createEnvSupabaseProvider, diagnoseSupabaseEnv, isSecretSupabaseKey } from "../dist/supabase.js";
 import { GAME_ASSETS_BUCKET, isOwnedGameAssetUrl } from "../dist/validation.js";
+import "../public/auth-helper.js";
 import "../public/storage-helper.js";
+import "../public/ui-helper.js";
 
 // In-memory Supabase RLS simulator verifying auth.uid() enforcement, persistent nonces, CRUD, and admin moderation
 function createTestSupabaseProvider() {
@@ -1076,5 +1079,192 @@ test("Marketplace moderation guard, seller isolation, UID-based admin approve/re
     if (prevLegacyAdminToken === undefined) delete process.env.MARKETPLACE_ADMIN_TOKEN;
     else process.env.MARKETPLACE_ADMIN_TOKEN = prevLegacyAdminToken;
     await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test("Auth helper validates mobile inputs, falls back safely when localStorage is blocked, translates errors, and verifies /api/me", async () => {
+  const authHelper = globalThis.LoreverseAuth;
+  assert.ok(authHelper);
+
+  // 1. Mobile Chrome autofill trailing whitespace & mode-aware password validation
+  const okSignin = authHelper.validateAuthInputs({ mode: "signin", email: "  player@gmail.com  ", password: "abc" });
+  assert.equal(okSignin.ok, true);
+  assert.equal(okSignin.email, "player@gmail.com");
+
+  const badEmail = authHelper.validateAuthInputs({ mode: "signin", email: "not-an-email", password: "password123" });
+  assert.equal(badEmail.ok, false);
+
+  const shortSignup = authHelper.validateAuthInputs({ mode: "signup", email: "player@gmail.com", password: "123" });
+  assert.equal(shortSignup.ok, false);
+  assert.match(shortSignup.error, /6 тэмдэгттэй/);
+
+  const okMagic = authHelper.validateAuthInputs({ mode: "magic", email: " player@gmail.com ", password: "" });
+  assert.equal(okMagic.ok, true);
+
+  // 2. Resilient storage: localStorage -> sessionStorage -> memory fallback without throwing
+  const makeThrowingStorage = () => ({
+    getItem() { throw new Error("SecurityError"); },
+    setItem() { throw new Error("QuotaExceededError"); },
+    removeItem() { throw new Error("SecurityError"); }
+  });
+  const makeWorkingStorage = () => {
+    const m = new Map();
+    return {
+      getItem: k => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => m.set(k, String(v)),
+      removeItem: k => m.delete(k)
+    };
+  };
+
+  const fullEnv = { localStorage: makeWorkingStorage(), sessionStorage: makeWorkingStorage() };
+  const s1 = authHelper.createResilientStorage(fullEnv);
+  assert.equal(s1.mode, "localStorage");
+  s1.adapter.setItem("k", "v1");
+  assert.equal(s1.adapter.getItem("k"), "v1");
+
+  const sessionOnlyEnv = { localStorage: makeThrowingStorage(), sessionStorage: makeWorkingStorage() };
+  const s2 = authHelper.createResilientStorage(sessionOnlyEnv);
+  assert.equal(s2.mode, "sessionStorage");
+  s2.adapter.setItem("k", "v2");
+  assert.equal(s2.adapter.getItem("k"), "v2");
+
+  const strictIncognitoEnv = { localStorage: makeThrowingStorage(), sessionStorage: makeThrowingStorage() };
+  const s3 = authHelper.createResilientStorage(strictIncognitoEnv);
+  assert.equal(s3.mode, "memory");
+  s3.adapter.setItem("k", "v3");
+  assert.equal(s3.adapter.getItem("k"), "v3");
+
+  // 3. createSupabaseAuthClient uses PKCE when localStorage works, implicit when memory-only
+  let capturedOpts = null;
+  const mockLib = {
+    createClient(_url, _key, opts) {
+      capturedOpts = opts;
+      return { auth: {} };
+    }
+  };
+  const c1 = authHelper.createSupabaseAuthClient(mockLib, "https://nfacspfctvunwbxtvvyi.supabase.co", "pk", fullEnv);
+  assert.equal(c1.flowType, "pkce");
+  assert.equal(capturedOpts.auth.persistSession, true);
+  assert.equal(capturedOpts.auth.detectSessionInUrl, true);
+  assert.equal(capturedOpts.auth.storageKey, "sb-nfacspfctvunwbxtvvyi-auth-token");
+
+  const c2 = authHelper.createSupabaseAuthClient(mockLib, "https://nfacspfctvunwbxtvvyi.supabase.co", "pk", strictIncognitoEnv);
+  assert.equal(c2.flowType, "implicit");
+
+  // 4. Error translation & OAuth callback URL parsing
+  assert.match(authHelper.translateAuthError({ message: "Invalid login credentials" }), /Google/);
+  assert.match(authHelper.translateAuthError({ message: "Email not confirmed" }), /баталгаажаагүй/);
+  assert.match(authHelper.translateAuthError({ message: "Failed to fetch" }), /Сүлжээний/);
+
+  const cbCode = authHelper.readAuthCallbackUrlParams("https://example.com/?code=abc123#dashboard");
+  assert.equal(cbCode.hasAuthCallback, true);
+  assert.equal(cbCode.hasCode, true);
+
+  const cbErr = authHelper.readAuthCallbackUrlParams("https://example.com/#error=access_denied&error_description=User+cancelled");
+  assert.equal(cbErr.hasAuthCallback, true);
+  assert.equal(cbErr.errorMessage, "User cancelled");
+
+  // 5. Public HTML/JS/CSS checks: novalidate, Google OAuth UI, mobile user badge visibility, zero secrets
+  const publicFiles = ["index.html", "marketplace.html", "marketplace-admin.html", "app.js", "auth-helper.js", "styles.css"];
+  for (const fname of publicFiles) {
+    const content = fs.readFileSync(path.resolve("public", fname), "utf8");
+    assert.equal(/sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i.test(content), false, `Secret pattern found in ${fname}`);
+  }
+  const indexHtml = fs.readFileSync(path.resolve("public/index.html"), "utf8");
+  const marketHtml = fs.readFileSync(path.resolve("public/marketplace.html"), "utf8");
+  const adminHtml = fs.readFileSync(path.resolve("public/marketplace-admin.html"), "utf8");
+  assert.match(indexHtml, /id="auth-form"\s+novalidate\s+onsubmit="return false;"/);
+  assert.match(marketHtml, /id="auth-form"\s+novalidate\s+onsubmit="return false;"/);
+  assert.match(adminHtml, /id="auth-form"\s+novalidate\s+onsubmit="return false;"/);
+  assert.match(indexHtml, /id="auth-google-btn"/);
+  assert.match(marketHtml, /id="auth-google-btn"/);
+  assert.match(indexHtml, /id="hero-auth-badge"/);
+
+  for (const [name, html] of [
+    ["marketplace.html", marketHtml],
+    ["marketplace-admin.html", adminHtml]
+  ]) {
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    scripts.forEach((m, i) => {
+      new vm.Script(m[1], { filename: `${name}#${i}` });
+    });
+  }
+
+  // 6. /api/me verifies Bearer JWT and rejects missing/invalid tokens
+  const srv = await startTestServer();
+  try {
+    const noAuthMe = await fetch(`${srv.baseUrl}/api/me`);
+    assert.equal(noAuthMe.status, 401);
+    const badAuthMe = await fetch(`${srv.baseUrl}/api/me`, {
+      headers: { Authorization: "Bearer invalid-token" }
+    });
+    assert.equal(badAuthMe.status, 401);
+    const okMe = await fetch(`${srv.baseUrl}/api/me`, {
+      headers: { Authorization: "Bearer token-user-a" }
+    });
+    assert.equal(okMe.status, 200);
+    const meData = await okMe.json();
+    assert.equal(meData.user.id, "11111111-1111-4111-8111-111111111111");
+    assert.equal(meData.user.email, "usera@loreverse.mn");
+  } finally {
+    await srv.close();
+  }
+});
+
+test("Minimal Gaming Design System tokens, consistent pages, Genshin catalog integration, and pagination helper", async () => {
+  const styles = fs.readFileSync(path.resolve("public/styles.css"), "utf8");
+  for (const token of ["#080F1B", "#101B2B", "#162338", "#376EB8", "#8DB7F4", "#EDF3FB", "#A4B2C5", "#293B53"]) {
+    assert.ok(styles.includes(token), `Missing design token ${token} in styles.css`);
+  }
+
+  for (const imgFile of ["genshin-banner.jpg", "game-tactical.jpg", "game-moba.jpg", "game-scifi-rpg.jpg"]) {
+    assert.ok(fs.existsSync(path.resolve("public/images", imgFile)), `Missing generated asset public/images/${imgFile}`);
+  }
+
+  const indexHtml = fs.readFileSync(path.resolve("public/index.html"), "utf8");
+  const marketHtml = fs.readFileSync(path.resolve("public/marketplace.html"), "utf8");
+  const adminHtml = fs.readFileSync(path.resolve("public/marketplace-admin.html"), "utf8");
+
+  for (const [fname, html] of [
+    ["index.html", indexHtml],
+    ["marketplace.html", marketHtml],
+    ["marketplace-admin.html", adminHtml]
+  ]) {
+    assert.match(html, /id="nav-drawer-toggle"/, `Missing mobile drawer toggle in ${fname}`);
+    assert.match(html, /id="mobile-nav-drawer"/, `Missing mobile drawer container in ${fname}`);
+    assert.match(html, /src="\/ui-helper\.js"/, `Missing ui-helper.js in ${fname}`);
+    assert.match(html, /Plus\+Jakarta\+Sans/, `Missing Plus Jakarta Sans font in ${fname}`);
+  }
+
+  assert.match(indexHtml, /id="featured-genshin-btn"/);
+  assert.match(indexHtml, /src="\/images\/genshin-banner\.jpg"/);
+  assert.match(indexHtml, /id="sec-games"/);
+  assert.match(indexHtml, /id="settings-modal"/);
+  assert.match(indexHtml, /id="mkt-pagination"/);
+  assert.match(marketHtml, /id="listings-pagination"/);
+
+  const ui = globalThis.LoreverseUI;
+  assert.ok(ui);
+  const skeletons = ui.skeletonCardsHtml(2);
+  assert.match(skeletons, /skeleton-card/);
+  const empty = ui.emptyStateHtml({ message: "Хоосон" });
+  assert.match(empty, /Хоосон/);
+
+  // Real catalog endpoint includes Genshin Impact and marketplace returns pagination metadata
+  const srv = await startTestServer();
+  try {
+    const catRes = await fetch(`${srv.baseUrl}/api/stats/catalog`);
+    assert.equal(catRes.status, 200);
+    const cat = await catRes.json();
+    assert.ok(cat.games.some(g => g.id === "genshin_impact" && g.name === "Genshin Impact"));
+
+    const mktRes = await fetch(`${srv.baseUrl}/api/marketplace/listings?page=1`);
+    assert.equal(mktRes.status, 200);
+    const mkt = await mktRes.json();
+    assert.equal(mkt.page, 1);
+    assert.equal(mkt.pageSize, 24);
+    assert.equal(typeof mkt.total, "number");
+  } finally {
+    await srv.close();
   }
 });

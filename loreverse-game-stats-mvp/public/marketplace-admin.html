@@ -5,20 +5,35 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>LOREVERSE Game Marketplace Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">LOREVERSE <span>ADMIN</span></a>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Үндсэн цэс">
         <a class="nav-btn" href="/">Үндсэн сайт</a>
         <a class="nav-btn" href="/marketplace.html">Зах зээл</a>
+        <a class="nav-btn active" href="/marketplace-admin.html">Админ</a>
       </nav>
       <div class="nav-actions">
         <span class="user-email-label" id="admin-user-email" hidden></span>
         <button class="btn sm" type="button" id="admin-login-btn">Нэвтрэх</button>
         <button class="btn secondary sm" type="button" id="admin-logout-btn" hidden>Гарах</button>
+        <button class="menu-toggle" type="button" id="nav-drawer-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer">Цэс</button>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobile-nav-drawer" hidden>
+      <div class="mobile-drawer-links" role="navigation" aria-label="Гар утасны цэс">
+        <a class="nav-btn" href="/">Үндсэн сайт</a>
+        <a class="nav-btn" href="/marketplace.html">Зах зээл</a>
+        <a class="nav-btn active" href="/marketplace-admin.html">Админ самбар</a>
+      </div>
+      <div class="mobile-drawer-footer">
+        <span class="small muted" id="admin-mobile-user">Нэвтрээгүй байна</span>
       </div>
     </div>
   </header>
@@ -26,16 +41,23 @@
   <main>
     <div id="admin-notice" class="notice" hidden></div>
 
-    <section class="panel">
-      <h2>Админ баталгаажуулалт (game_marketplace_listings)</h2>
+    <section class="panel" style="margin-bottom:20px">
+      <div class="kicker">MARKETPLACE MODERATION</div>
+      <h1 style="font-size:clamp(22px,2.8vw,30px);margin-bottom:8px">Админ баталгаажуулалт (game_marketplace_listings)</h1>
       <p class="muted small">Supabase Auth-аар нэвтэрсэн баталгаажсан админ бүртгэлээр (`MARKETPLACE_ADMIN_USER_ID`) хүлээгдэж буй заруудыг шалгана.</p>
-      <div class="actions-row" style="margin-top:12px">
-        <button class="btn gold sm" id="load" type="button" disabled>Хүлээгдэж буй зар татах</button>
+      <div class="actions-row" style="margin-top:14px">
+        <button class="btn sm" id="load" type="button" disabled>Хүлээгдэж буй зар татах</button>
+        <a class="btn secondary sm" href="/marketplace.html">Зах зээл рүү орох</a>
       </div>
-      <p id="status" class="small muted" role="status" style="margin-top:10px">Supabase Auth-аар админ бүртгэлээрээ нэвтэрнэ үү.</p>
+      <p id="status" class="small muted" role="status" style="margin-top:12px;margin-bottom:0">Supabase Auth-аар админ бүртгэлээрээ нэвтэрнэ үү.</p>
     </section>
 
     <section id="items" class="grid-2"></section>
+
+    <footer class="site-footer">
+      <span>LOREVERSE GAME ADMIN</span>
+      <span>Зөвхөн MARKETPLACE_ADMIN_USER_ID эрхээр баталгаажна.</span>
+    </footer>
   </main>
 
   <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -44,20 +66,25 @@
         <h2 id="auth-title" style="margin:0">LOREVERSE Админ нэвтрэх</h2>
         <button class="btn secondary sm" type="button" id="auth-close">Хаах</button>
       </div>
-      <form id="auth-form">
+      <form id="auth-form" novalidate onsubmit="return false;">
         <label>Имэйл
-          <input id="auth-email" type="email" required autocomplete="email" placeholder="admin@example.com">
+          <input id="auth-email" type="email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" placeholder="admin@example.com">
         </label>
         <label style="margin-top:10px">Нууц үг
-          <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••">
+          <div class="password-row">
+            <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••">
+            <button class="btn secondary sm" type="button" id="auth-password-toggle">Харах</button>
+          </div>
         </label>
-        <div id="auth-msg" class="small muted" style="margin:10px 0"></div>
-        <button class="btn" type="submit" id="auth-submit" style="width:100%">Нэвтрэх</button>
+        <div id="auth-msg" class="auth-status-box" role="alert" aria-live="polite" hidden></div>
+        <button class="btn" type="submit" id="auth-submit" style="width:100%;margin-top:12px">Нэвтрэх</button>
       </form>
     </div>
   </div>
 
-
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/auth-helper.js" defer></script>
+  <script src="/ui-helper.js" defer></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -65,30 +92,6 @@
       const safeHttps = u => { try { const p = new URL(String(u || "")); return p.protocol === "https:" ? p.toString() : ""; } catch { return ""; } };
       let supabase = null;
       let session = null;
-
-      async function loadSupabaseLibrary() {
-        if (window.supabase?.createClient) return true;
-        const sources = [
-          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4",
-          "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/index.js"
-        ];
-        for (const src of sources) {
-          try {
-            await new Promise((resolve, reject) => {
-              const script = document.createElement("script");
-              script.src = src;
-              script.async = true;
-              script.onload = resolve;
-              script.onerror = reject;
-              document.head.appendChild(script);
-            });
-            if (window.supabase?.createClient) return true;
-          } catch {
-            // Try the next trusted CDN.
-          }
-        }
-        return Boolean(window.supabase?.createClient);
-      }
 
       function showNotice(msg, type = "warn") {
         const el = $("admin-notice");
@@ -104,10 +107,14 @@
 
       function renderSessionUI() {
         const user = session?.user || null;
+        const label = user?.email || user?.id || "";
         $("admin-login-btn").hidden = Boolean(user);
         $("admin-logout-btn").hidden = !user;
         $("admin-user-email").hidden = !user;
-        $("admin-user-email").textContent = user?.email || user?.id || "";
+        $("admin-user-email").textContent = label;
+        if ($("admin-mobile-user")) {
+          $("admin-mobile-user").textContent = user ? `Нэвтэрсэн: ${label}` : "Нэвтрээгүй байна";
+        }
         $("load").disabled = !session?.access_token;
         if (!user) {
           $("items").innerHTML = "";
@@ -135,29 +142,32 @@
           $("auth-modal").hidden = false;
           return;
         }
+        const ui = window.LoreverseUI;
         $("status").textContent = "Ачаалж байна…";
-        $("items").innerHTML = "";
+        $("items").innerHTML = ui ? ui.skeletonCardsHtml(2) : "";
         try {
           const d = await api("/api/marketplace/admin/listings");
           $("status").textContent = d.listings.length + " хүлээгдэж буй зар";
           if (!d.listings.length) {
-            $("items").innerHTML = `<div class="empty-box" style="grid-column:1/-1">Одоогоор шалгах зар алга.</div>`;
+            $("items").innerHTML = ui
+              ? ui.emptyStateHtml({ message: "Одоогоор шалгах зар алга." })
+              : `<div class="empty-box" style="grid-column:1/-1">Одоогоор шалгах зар алга.</div>`;
             return;
           }
           $("items").innerHTML = d.listings.map(x => `
             <article class="item-card">
               <div>
                 <div class="meta-line"><span>${esc(x.gameId)}</span><span>·</span><span class="mono">${esc(x.sellerUserId)}</span></div>
-                <h3 style="margin-top:6px">${esc(x.title)}</h3>
-                <div class="tabular" style="font-weight:800;color:var(--gold-soft)">${new Intl.NumberFormat("mn-MN").format(x.priceMnt)} ₮</div>
+                <h3 style="margin-top:8px">${esc(x.title)}</h3>
+                <div class="tabular price-text">${new Intl.NumberFormat("mn-MN").format(x.priceMnt)} ₮</div>
                 <p class="small muted">${esc(x.description)}</p>
                 <div class="small muted">Гомдол: ${esc(x.reportCount)} ${x.reportReasons ? "— " + esc(x.reportReasons) : ""}</div>
-                ${(x.images || []).map(u => safeHttps(u)).filter(Boolean).map(u => `<div class="small"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Зураг харах</a></div>`).join("")}
+                ${(x.images || []).map(u => safeHttps(u)).filter(Boolean).map(u => `<div class="small" style="margin-top:6px"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue-accent)">Зураг харах</a></div>`).join("")}
               </div>
               <div>
-                <input placeholder="Татгалзах шалтгаан (сонголтоор)" data-reason="${esc(x.id)}" style="margin-bottom:8px">
+                <input placeholder="Татгалзах шалтгаан (сонголтоор)" data-reason="${esc(x.id)}" style="margin-bottom:10px">
                 <div class="actions-row">
-                  <button class="btn gold sm" type="button" data-id="${esc(x.id)}" data-status="active">Зөвшөөрөх</button>
+                  <button class="btn sm" type="button" data-id="${esc(x.id)}" data-status="active">Зөвшөөрөх</button>
                   <button class="btn danger sm" type="button" data-id="${esc(x.id)}" data-status="rejected">Татгалзах</button>
                 </div>
               </div>
@@ -187,72 +197,124 @@
           });
         } catch (e) {
           $("status").textContent = e.message;
+          $("items").innerHTML = ui
+            ? ui.errorStateHtml({ message: e.message, retryId: "admin-retry-btn" })
+            : `<div class="notice error" style="grid-column:1/-1">${esc(e.message)}</div>`;
+          const retry = $("admin-retry-btn");
+          if (retry) retry.onclick = load;
         }
+      }
+
+      let lastToken = null;
+      let authBusy = false;
+
+      function setAuthMsg(msg, type = "") {
+        const el = $("auth-msg");
+        if (!msg) { el.hidden = true; el.textContent = ""; el.className = "auth-status-box"; return; }
+        el.textContent = msg;
+        el.className = "auth-status-box" + (type ? " " + type : "");
+        el.hidden = false;
       }
 
       $("load").onclick = load;
       $("admin-login-btn").onclick = () => {
-        $("auth-msg").textContent = "";
+        setAuthMsg("");
         $("auth-modal").hidden = false;
       };
       $("auth-close").onclick = () => {
-        $("auth-modal").hidden = true;
+        if (!authBusy) $("auth-modal").hidden = true;
+      };
+      $("auth-password-toggle").onclick = () => {
+        const p = $("auth-password");
+        const show = p.type === "password";
+        p.type = show ? "text" : "password";
+        $("auth-password-toggle").textContent = show ? "Нуух" : "Харах";
       };
       $("admin-logout-btn").onclick = async () => {
-        if (supabase) await supabase.auth.signOut();
+        if (supabase) await supabase.auth.signOut().catch(() => {});
         session = null;
+        lastToken = null;
         renderSessionUI();
       };
       $("auth-form").onsubmit = async e => {
         e.preventDefault();
-        if (!supabase) {
-          $("auth-msg").textContent = "Supabase Auth идэвхжээгүй байна.";
+        if (authBusy) return;
+        const check = window.LoreverseAuth.validateAuthInputs({
+          mode: "signin",
+          email: $("auth-email").value,
+          password: $("auth-password").value
+        });
+        if (!check.ok) {
+          setAuthMsg(check.error, "error");
           return;
         }
+        $("auth-email").value = check.email;
+        if (!supabase) {
+          setAuthMsg("Supabase Auth идэвхжээгүй байна.", "error");
+          return;
+        }
+        authBusy = true;
         $("auth-submit").disabled = true;
-        $("auth-msg").textContent = "Шалгаж байна…";
+        setAuthMsg("Шалгаж байна…");
         try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: $("auth-email").value.trim(),
-            password: $("auth-password").value
-          });
+          const { data, error } = await window.LoreverseAuth.withTimeout(
+            supabase.auth.signInWithPassword({ email: check.email, password: check.password }),
+            15000
+          );
           if (error) throw error;
+          if (!data?.session?.access_token) throw new Error("Нэвтрэлтийн сесс үүссэнгүй.");
           session = data.session;
+          lastToken = session.access_token;
           $("auth-modal").hidden = true;
           renderSessionUI();
           await load();
         } catch (err) {
-          $("auth-msg").textContent = err.message || "Нэвтрэхэд алдаа гарлаа";
+          setAuthMsg(window.LoreverseAuth.translateAuthError(err), "error");
         } finally {
+          authBusy = false;
           $("auth-submit").disabled = false;
         }
       };
 
-      (async () => {
+      window.addEventListener("DOMContentLoaded", async () => {
+        if (window.LoreverseUI) {
+          window.LoreverseUI.initMobileDrawer();
+        }
         try {
           const cfgRes = await fetch("/api/config", { cache: "no-store" });
           const cfg = await cfgRes.json();
-          const sdkLoaded = await loadSupabaseLibrary();
           if (!cfg.supabaseConfigured) {
             showNotice(cfg.configIssue || "Supabase Auth тохируулагдаагүй байна.", "warn");
-          } else if (!sdkLoaded) {
-            showNotice("Supabase нэвтрэлтийн сан CDN-үүдээс ачаалагдсангүй. Интернэт холболтоо шалгаад дахин ачаална уу.", "error");
+          } else if (!window.supabase?.createClient) {
+            showNotice("Supabase клиент сан (/vendor/supabase.js) ачаалагдсангүй.", "error");
           } else {
-            supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+            supabase = window.LoreverseAuth.createSupabaseAuthClient(window.supabase, cfg.supabaseUrl, cfg.supabaseAnonKey).client;
             const { data } = await supabase.auth.getSession();
             session = data?.session || null;
-            supabase.auth.onAuthStateChange((_event, nextSession) => {
-              session = nextSession;
-              renderSessionUI();
-              if (session?.access_token) load();
+            if (session?.access_token) lastToken = session.access_token;
+            supabase.auth.onAuthStateChange((event, nextSession) => {
+              if (event === "INITIAL_SESSION" && !nextSession && session) return;
+              if (event === "SIGNED_OUT") {
+                session = null;
+                lastToken = null;
+                renderSessionUI();
+                return;
+              }
+              if (nextSession?.access_token && nextSession.access_token !== lastToken) {
+                session = nextSession;
+                lastToken = nextSession.access_token;
+                $("auth-modal").hidden = true;
+                renderSessionUI();
+                load();
+              }
             });
           }
           renderSessionUI();
           if (session?.access_token) await load();
         } catch (err) {
-          showNotice(err.message || "Админ хуудас ачаалахад алдаа гарлаа", "error");
+          showNotice(window.LoreverseAuth.translateAuthError(err), "error");
         }
-      })();
+      });
     })();
   </script>
 </body>
