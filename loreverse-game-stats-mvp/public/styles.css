@@ -1186,3 +1186,44 @@ th.num {
 .genshin-material-copy small{font-size:11px;color:var(--muted)}
 .genshin-material-card.no-material-image{gap:0}
 @media(max-width:560px){.genshin-material-grid{grid-template-columns:minmax(0,1fr)}.genshin-material-icon{width:44px;height:44px;flex-basis:44px}}
+
+/* Fix Genshin character detail hero: prevent image/text flex shrink */
+.genshin-detail-hero{
+  display:grid!important;
+  grid-template-columns:112px minmax(0,1fr)!important;
+  align-items:start;
+  gap:16px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.genshin-detail-art{
+  width:112px!important;
+  min-width:112px!important;
+  max-width:112px;
+  min-height:150px;
+  flex:none!important;
+  box-sizing:border-box;
+}
+.genshin-detail-image{
+  display:block;
+  width:100%!important;
+  max-width:100%;
+  height:auto;
+  max-height:180px;
+  object-fit:contain;
+}
+.genshin-detail-heading{
+  display:block;
+  width:100%;
+  min-width:0!important;
+  max-width:none;
+  overflow-wrap:anywhere;
+}
+.genshin-detail-heading h3{margin:5px 0 8px}
+.genshin-detail-heading .genshin-detail-description{display:block;width:100%;max-width:none;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .genshin-detail-hero{grid-template-columns:82px minmax(0,1fr)!important;gap:12px;padding:13px}
+ .genshin-detail-art{width:82px!important;min-width:82px!important;max-width:82px;min-height:110px}
+ .genshin-detail-image{max-height:130px}
+}
