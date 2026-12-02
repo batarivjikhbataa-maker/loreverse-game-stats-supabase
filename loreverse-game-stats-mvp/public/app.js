@@ -1278,8 +1278,7 @@
       $("mkt-form-msg").textContent = "Илгээж байна…";
       try {
         const urls = $("mkt-images").value
-          .split(/
-+/)
+          .split(/\n+/)
           .map(x => x.trim())
           .filter(Boolean);
         const file = $("mkt-image-file").files?.[0];
