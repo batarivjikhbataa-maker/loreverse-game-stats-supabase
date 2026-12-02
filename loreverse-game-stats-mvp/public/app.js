@@ -2170,13 +2170,18 @@
         if (!activeSession?.user) {
           throw new Error("Нэвтрэлт баталгаажсан боловч сесс хадгалагдсангүй. Хөтчийн cookie болон site data-г зөвшөөрөөд дахин оролдоно уу.");
         }
+        // Treat successful password authentication as the source of truth.
+        // Profile/library fetch failures must never roll the UI back to signed-out.
         state.session = activeSession;
-        $("auth-modal").hidden = true;
         renderAuthUI();
-        await loadAllData();
-        // Re-read once after profile/data initialization to avoid a stale signed-out header.
-        const confirmed = await state.supabase.auth.getSession();
-        state.session = confirmed?.data?.session || activeSession;
+        $("auth-modal").hidden = true;
+        try {
+          await loadAllData();
+        } catch (dataError) {
+          showGlobalNotice("Нэвтрэлт амжилттай. Харин хэрэглэгчийн мэдээлэл ачаалахад алдаа гарлаа: " + (dataError?.message || "түр алдаа"), "warn");
+        }
+        const confirmed = await state.supabase.auth.getSession().catch(() => null);
+        if (confirmed?.data?.session?.user) state.session = confirmed.data.session;
         renderAuthUI();
       } catch (error) {
         const message = error?.message || "Нэвтрэхэд алдаа гарлаа.";
