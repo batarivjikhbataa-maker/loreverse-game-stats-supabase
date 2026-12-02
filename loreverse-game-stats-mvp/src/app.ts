@@ -99,6 +99,29 @@ export function createApp(deps: AppDeps = {}) {
     }
   });
 
+  app.get("/public/overview-widget", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    res.type("html").send(`<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:transparent;color:#f7f7ff}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px;border-radius:22px;background:radial-gradient(circle at 90% 0%,#493b83 0,transparent 38%),linear-gradient(135deg,#0b1020,#171333 58%,#101d32);overflow:hidden}
+.head{text-align:center;margin:0 0 22px}.tag{font-size:10px;font-weight:800;letter-spacing:.2em;color:#b9a8ff}.head h2{margin:8px 0;color:#fff;font-size:clamp(23px,4vw,34px);line-height:1.2}.head p{margin:0;color:#c0c8df;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{min-width:0;padding:18px 15px;border:1px solid #ffffff24;border-radius:16px;background:#ffffff0d;box-shadow:0 8px 28px #0002}
+.icon{display:grid;place-items:center;width:36px;height:36px;margin-bottom:13px;border-radius:11px;background:#977bff2b;color:#d3c9ff;font-size:19px}.value{font-size:clamp(27px,4vw,36px);font-weight:850;letter-spacing:-.04em;color:white;line-height:1.1}.label{margin-top:7px;font-size:12px;color:#d0d5e6;line-height:1.4}.foot{margin-top:11px;font-size:10px;color:#9ba6c2}.status{text-align:center;color:#9ba6c2;font-size:10px;margin:15px 0 0}
+@media(max-width:700px){.wrap{padding:23px 13px;border-radius:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:14px 12px}.icon{margin-bottom:10px}}
+</style></head><body><section class="wrap"><header class="head"><div class="tag">LOREVERSE PLATFORM DATA</div><h2>Ерөнхий үзүүлэлт</h2><p>LOREVERSE тоглоомын платформын бодит бүртгэл</p></header>
+<div class="grid">
+<div class="card"><div class="icon">◈</div><div class="value" id="profiles">—</div><div class="label">Нийт тоглоомын профайл</div><div class="foot">Бүртгэгдсэн профайлууд</div></div>
+<div class="card"><div class="icon">▦</div><div class="value" id="library">—</div><div class="label">Тоглоомын сан</div><div class="foot">Сангийн бүртгэл</div></div>
+<div class="card"><div class="icon">♙</div><div class="value" id="players">—</div><div class="label">Тоглогчийн мэдээлэл</div><div class="foot">Тоглогчийн ID бүртгэлтэй</div></div>
+<div class="card"><div class="icon">✓</div><div class="value" id="verifiedStats">—</div><div class="label">Баталгаажсан статистик</div><div class="foot">Албан ёсны API эх сурвалжтай</div></div>
+</div><p class="status" id="status">Мэдээлэл ачаалж байна…</p></section>
+<script>
+(async()=>{const status=document.getElementById('status');try{const r=await fetch('/api/public/overview',{cache:'no-store'});if(!r.ok)throw Error('not available');const d=await r.json();for(const k of ['profiles','library','players','verifiedStats'])document.getElementById(k).textContent=Number(d[k]||0).toLocaleString('mn-MN');status.textContent='Сүүлд шинэчилсэн: '+new Date(d.updatedAt).toLocaleString('mn-MN')}catch(e){status.textContent='Үзүүлэлтийг түр ачаалж чадсангүй.'}})();
+</script></body></html>`);
+  });
+
   app.get("/api/health", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const diag = provider.getDiagnostics?.();
