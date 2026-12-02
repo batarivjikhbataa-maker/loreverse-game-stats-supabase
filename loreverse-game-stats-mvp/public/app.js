@@ -194,11 +194,6 @@
     renderDashboardStatuses();
     $("kpi-library").textContent = String(state.library.length);
     $("kpi-profiles").textContent = String(state.profiles.length);
-    const totalHours = state.stats.reduce((sum, s) => sum + Number(s.hoursPlayed || 0), 0);
-    const verifiedCount = state.stats.filter(s => s.verified).length;
-    const manualCount = state.stats.filter(s => !s.verified).length;
-    $("kpi-hours").textContent = totalHours.toFixed(1) + " ц";
-    $("kpi-stats-breakdown").textContent = `Баталгаажсан: ${verifiedCount} · Гараар: ${manualCount}`;
     $("kpi-listings").textContent = String(state.myListings.length);
 
     const recentLib = state.library.slice(0, 5);
@@ -215,21 +210,7 @@
           .join("")
       : `<div class="muted">Одоогоор тоглоомын санд бүртгэл алга.</div>`;
 
-    const recentStats = state.stats.slice(0, 5);
-    $("dash-recent-stats").innerHTML = recentStats.length
-      ? recentStats
-          .map(
-            s =>
-              `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><strong>${esc(
-                s.gameTitle
-              )}</strong><div class="meta-line"><span class="${
-                s.verified ? "verified-text" : "manual-text"
-              }">${s.verified ? "Баталгаажсан · Steam API" : "Гараар оруулсан · Баталгаажаагүй"}</span><span>·</span><span class="tabular">${
-                s.hoursPlayed !== null ? esc(s.hoursPlayed) + " цаг" : "—"
-              }</span></div></div>`
-          )
-          .join("")
-      : `<div class="muted">Одоогоор статистик бүртгэгдээгүй байна.</div>`;
+
   }
 
   function renderLibrary() {
