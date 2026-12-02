@@ -476,33 +476,51 @@ export function createGenshinRouter() {
       return res.status(400).json({ error: "Дэмжигдээгүй каталогийн төрөл байна" });
     }
     try {
-      const data = await fetchJson(`/${type}`);
-      if (!Array.isArray(data) || data.length > 5000 || !data.every(item => typeof item === "string" && item.trim().length > 0)) {
-        return res.status(502).json({ error: "Эх сурвалжийн каталогийн бүтэц буруу байна" });
+      // Union both maintained datasets so a lagging provider cannot hide
+      // newly released characters, weapons, artifacts, materials or enemies.
+      const sources: string[] = [];
+      const nameSets: string[][] = [];
+      try {
+        const primary = await fetchJson(`/${type}`);
+        if (Array.isArray(primary) && primary.length <= 5000 && primary.every(item => typeof item === "string" && item.trim().length > 0)) {
+          nameSets.push(primary);
+          sources.push("genshindev/api");
+        }
+      } catch { /* Try genshin-db below. */ }
+      try {
+        const structured = await fetchGenshinDbFallback(`/${type}`);
+        if (Array.isArray(structured) && structured.length <= 5000 && structured.every(item => typeof item === "string" && item.trim().length > 0)) {
+          nameSets.push(structured);
+          sources.push("genshin-db");
+        }
+      } catch { /* Keep valid primary results if fallback is unavailable. */ }
+
+      if (nameSets.length === 0) {
+        return res.status(503).json({ error: "Genshin каталогийн эх сурвалжууд түр боломжгүй байна" });
       }
-      // genshin-db returns display names (for example, "Arataki Itto"),
-      // while LOREVERSE catalog routes use URL-safe slugs.
-      const items = [...new Set(data.map(item =>
+      const items = [...new Set(nameSets.flatMap(names => names.map(item =>
         item.trim().toLowerCase()
           .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[\\u0300-\\u036f]/g, "")
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "")
-      ).filter(item => SLUG_PATTERN.test(item)))].sort();
-      if (items.length === 0) {
-        return res.status(502).json({ error: "Эх сурвалжаас ашиглах боломжтой каталогийн нэр олдсонгүй" });
-      }
+      )).filter(item => SLUG_PATTERN.test(item)))].sort();
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
       res.json({
         gameId: "genshin-impact",
         type,
-        source: { name: "genshindev/api + genshin-db fallback", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
+        source: {
+          name: sources.join(" + "),
+          urls: ["https://github.com/theBowja/genshin-db", "https://github.com/theBowja/genshin-db-api", "https://github.com/genshindev/api"],
+          kind: "community",
+          official: false
+        },
         count: items.length,
         items
       });
     } catch (error) {
       const status = Number((error as { status?: number }).status) || 502;
-      res.status(status).json({ error: error instanceof Error ? error.message : "Мэдээлэл татахад алдаа гарлаа" });
+      res.status(status).json({ error: error instanceof Error ? error.message : "Каталог татахад алдаа гарлаа" });
     }
   });
 
@@ -512,17 +530,42 @@ export function createGenshinRouter() {
     if (!ALLOWED_TYPES.has(type)) return res.status(400).json({ error: "Дэмжигдээгүй каталогийн төрөл байна" });
     if (!SLUG_PATTERN.test(slug)) return res.status(400).json({ error: "Нэршлийн формат буруу байна" });
     try {
-      const data = await fetchJson(`/${type}/${slug}?lang=en`);
-      if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return res.status(502).json({ error: "Эх сурвалжийн дэлгэрэнгүй мэдээллийн бүтэц буруу байна" });
+      let data: unknown = null;
+      let primaryAvailable = false;
+      let structuredAvailable = false;
+      try {
+        data = await fetchJson(`/${type}/${slug}?lang=en`);
+        primaryAvailable = !!data && typeof data === "object" && !Array.isArray(data);
+      } catch { /* New releases may arrive in genshin-db first. */ }
+
+      let structured: unknown = null;
+      try {
+        structured = await fetchGenshinDbFallback(`/${type}/${slug}?lang=en`);
+        structuredAvailable = !!structured && typeof structured === "object" && !Array.isArray(structured);
+      } catch { /* Retain primary provider data when fallback is unavailable. */ }
+
+      if (!primaryAvailable && !structuredAvailable) {
+        return res.status(503).json({ error: "Энэ мэдээлэл хоёр эх сурвалжид одоогоор олдсонгүй" });
       }
+      // Prefer the structured dataset, while retaining legacy-only fields.
+      // This refresh applies to all five Genshin catalogs, not weapons alone.
+      data = {
+        ...(primaryAvailable ? data as Record<string, unknown> : {}),
+        ...(structuredAvailable ? structured as Record<string, unknown> : {})
+      };
+
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
       res.json({
         gameId: "genshin-impact",
         type,
         slug,
         language: "en",
-        source: { name: "community fallback chain", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
+        source: {
+          name: [structuredAvailable ? "genshin-db" : null, primaryAvailable ? "genshindev/api" : null].filter(Boolean).join(" + "),
+          urls: ["https://github.com/theBowja/genshin-db", "https://github.com/theBowja/genshin-db-api", "https://github.com/genshindev/api"],
+          kind: "community",
+          official: false
+        },
         data
       });
     } catch (error) {

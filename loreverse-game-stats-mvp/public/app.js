@@ -1529,7 +1529,7 @@
     };
     const titleText = data.name || data.title || slug.replace(/-/g, " ");
     const title = esc(translateGenshinText(titleText));
-    const descriptionText = read("description", "desc", "passiveDesc", "effect");
+    const descriptionText = genshinState.type === "weapons" ? read("description", "desc") : read("description", "desc", "passiveDesc", "effect");
     const description = descriptionText && typeof descriptionText === "string"
       ? '<p class="genshin-detail-description">' + esc(translateGenshinText(descriptionText)) + '</p>' : "";
     const detailFieldsByType = {
@@ -1544,15 +1544,12 @@
         ["Өсөлтийн нэмэлт үзүүлэлт", read("substatText", "substat")]
       ],
       weapons: [
-        ["Зэвсгийн төрөл", read("type", "weaponType", "weapon_type")],
+        ["Зэвсгийн төрөл", read("weaponText", "type", "weaponType", "weapon_type")],
         ["Ховор чанар", read("rarity", "rank", "quality")],
-        ["Суурь довтолгоо (эхний түвшин)", read("baseAttack", "baseAtk", "atk")],
-        ["Нэмэлт үзүүлэлт", read("subStat", "substat", "secondaryStat")],
-        ["Идэвхийн нэр", read("passiveName", "passive", "effectName")],
-        ["Идэвхийн тайлбар", read("passiveDesc", "effect", "description")],
-        ["Сайжруулалтын зэрэг", read("refinement", "refinementRank", "rank")],
-        ["Зэвсгийн түвшин", read("level", "weaponLevel")],
-        ["Дээд түвшин", read("maxLevel")]
+        ["Суурь ATK (өгөгдлийн үндсэн утга)", read("baseAtkValue", "baseAttack", "baseAtk", "atk")],
+        ["Нэмэлт үзүүлэлтийн төрөл", read("mainStatText", "subStat", "substat", "secondaryStat")],
+        ["Нэмэлт үзүүлэлтийн суурь утга", read("baseStatText")],
+        ["Идэвхийн нэр", read("effectName", "passiveName", "passive")]
       ],
       artifacts: [
         ["Ховор чанар", read("maxRarity", "rarity", "quality")],
@@ -1581,6 +1578,31 @@
         '</span><strong>' + esc(text) + '</strong></div>' : "";
     }).filter(Boolean);
 
+    let weaponInfoSection = "";
+    if (genshinState.type === "weapons") {
+      const refinementKeys = ["r1", "r2", "r3", "r4", "r5"];
+      const firstAvailable = refinementKeys.find(key => data[key] && typeof data[key] === "object") || "r1";
+      const renderRefinement = key => {
+        const entry = data[key];
+        if (!entry || typeof entry !== "object") return '<p class="small muted">Энэ сайжруулалтын мэдээлэл эх сурвалжид байхгүй байна.</p>';
+        const passiveText = typeof entry.description === "string" ? translateGenshinText(entry.description) : "";
+        const values = Array.isArray(entry.values) ? entry.values : [];
+        const valueRows = values.length
+          ? '<ul class="genshin-detail-list">' + values.map(value => '<li>' + esc(String(value)) + '</li>').join("") + '</ul>'
+          : "";
+        return (passiveText ? '<p class="genshin-detail-description">' + esc(passiveText) + '</p>' : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>') + valueRows;
+      };
+      weaponInfoSection = '<section class="genshin-detail-section"><h4>Идэвхийн сайжруулалт</h4>' +
+        '<label class="small" for="genshin-weapon-refinement">Сайжруулалтын түвшин</label>' +
+        '<select id="genshin-weapon-refinement" class="input" data-weapon-refinement>' +
+        refinementKeys.map(key => {
+          const available = data[key] && typeof data[key] === "object" && typeof data[key].description === "string";
+          return '<option value="' + key + '"' + (key === firstAvailable ? ' selected' : '') + (!available ? ' disabled' : '') + '>' + key.toUpperCase() + '</option>';
+        }).join("") +
+        '</select><div class="genshin-weapon-refinement-copy" aria-live="polite">' + renderRefinement(firstAvailable) + '</div>' +
+        '<p class="small muted">Эх сурвалжийн R1–R5 өгөгдөл. Байхгүй утгыг таамгаар нөхөхгүй.</p></section>';
+    }
+
     const basicStats = read("baseStats", "stats", "base_stats");
     let statsSection = "";
     if (basicStats && typeof basicStats === "object" && !Array.isArray(basicStats)) {
@@ -1597,27 +1619,29 @@
     const costs = data.costs;
     if (costs && typeof costs === "object") {
       const materialSlug = value => String(value || "").normalize("NFKD")
-        .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "").toLowerCase()
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const ascensionEntries = Object.entries(costs)
-        .filter(([key, items]) => /^ascend\\d+$/i.test(key) && Array.isArray(items))
-        .sort(([a], [b]) => Number(a.replace(/\\D/g, "")) - Number(b.replace(/\\D/g, "")));
+        .filter(([key, items]) => /^ascend\d+$/i.test(key) && Array.isArray(items))
+        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")));
       ascensionEntries.forEach(([key, items]) => {
         const materialCards = items.filter(item => item && typeof item === "object")
           .map(item => {
             const name = item.name || item.item || item.id;
             if (!name) return "";
-            const slugName = materialSlug(item.id || name);
+            // Image folders use canonical material-name slugs, not numeric item IDs.
+            const slugName = materialSlug(name);
+            const translatedName = translateGenshinText(String(name));
             const imageUrl = "/api/games/genshin/image/materials/" + encodeURIComponent(slugName) + "/icon";
             return '<li class="genshin-material-card"><img class="genshin-material-icon" src="' + esc(imageUrl) +
-              '" alt="' + esc(String(name)) + '" loading="lazy" data-material-icon data-fallback="' +
+              '" alt="' + esc(translatedName) + '" loading="lazy" data-material-icon data-fallback="' +
               esc("/api/games/genshin/image/materials/" + encodeURIComponent(materialSlug(name)) + "/icon-big") +
-              '"><span class="genshin-material-copy"><strong>' + esc(String(name)) +
+              '"><span class="genshin-material-copy"><strong>' + esc(translatedName) +
               '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || item.amount || 0)) +
               '</small></span></li>';
           }).filter(Boolean);
         if (!materialCards.length) return;
-        const level = Number(key.replace(/\\D/g, "")) || 0;
+        const level = Number(key.replace(/\D/g, "")) || 0;
         sections.push('<section class="genshin-detail-section genshin-ascension"><h4>Өсөлт ' + level +
           '</h4><ul class="genshin-detail-list genshin-material-grid">' + materialCards.join("") +
           '</ul></section>');
@@ -1649,9 +1673,23 @@
       '</h3>' + description + '</div></div>' +
       '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
-      '</section>' + statsSection + extraDetails +
+      '</section>' + weaponInfoSection + statsSection + extraDetails +
       (genshinState.type === "characters" ? renderGenshinTeam(slug) : "") +
       '<p class="small muted genshin-source-note">Эх сурвалж: Community өгөгдөл. Зөвхөн эх сурвалжид байгаа мэдээллийг харуулна.</p>';
+    const refinementSelect = root.querySelector("[data-weapon-refinement]");
+    if (refinementSelect) refinementSelect.addEventListener("change", () => {
+      const entry = data[refinementSelect.value];
+      const copy = root.querySelector(".genshin-weapon-refinement-copy");
+      if (!copy) return;
+      if (!entry || typeof entry !== "object") {
+        copy.innerHTML = '<p class="small muted">Энэ сайжруулалтын мэдээлэл эх сурвалжид байхгүй байна.</p>';
+        return;
+      }
+      const text = typeof entry.description === "string" ? translateGenshinText(entry.description) : "";
+      const values = Array.isArray(entry.values) ? entry.values : [];
+      copy.innerHTML = (text ? '<p class="genshin-detail-description">' + esc(text) + '</p>' : '<p class="small muted">Идэвхийн тайлбар эх сурвалжид байхгүй байна.</p>') +
+        (values.length ? '<ul class="genshin-detail-list">' + values.map(value => '<li>' + esc(String(value)) + '</li>').join("") + '</ul>' : "");
+    });
     const detailImg = root.querySelector(".genshin-detail-image");
     if (detailImg) detailImg.addEventListener("error", () => {
       detailImg.src = "/api/games/genshin/image/" + encodeURIComponent(genshinState.type) +
