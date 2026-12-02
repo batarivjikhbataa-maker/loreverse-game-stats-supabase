@@ -128,6 +128,7 @@
           <button class="btn secondary sm" type="button" data-genshin-type="materials">Материал</button>
           <button class="btn secondary sm" type="button" data-genshin-type="enemies">Дайснууд</button>
           <button class="btn secondary sm" type="button" data-genshin-type="banners">Баннер</button>
+          <button class="btn secondary sm" type="button" data-genshin-type="tier-list">Tier List</button>
         </div>
         <section id="genshin-banners-panel" class="genshin-banners-panel" hidden>
           <div class="section-header"><div><h3>Баннерын хуваарь</h3><p class="muted small">Одоогийн, дараагийн зарлагдсан болон өмнөх баннерууд.</p></div>
@@ -139,6 +140,20 @@
           <div class="section-header"><h3>Өмнөх баннерууд</h3><input id="genshin-banner-search" type="search" placeholder="Дүр эсвэл хувилбараар хайх"></div>
           <div id="genshin-banner-history" class="genshin-banner-history"></div>
           <p class="small muted">Олон нийтийн архивын мэдээлэл. Албан ёсны баталгаагүй таамгийг тусад нь тэмдэглэнэ. Баннерын зураг болон зэвсгийн дэлгэрэнгүй эх сурвалж баталгаажаагүй үед харуулахгүй.</p>
+        </section>
+        <section id="genshin-tier-panel" class="genshin-tier-panel" hidden>
+          <div class="section-header"><div><h3>Дүрүүдийн Tier List</h3><p class="muted small">Prydwen-ийн үнэлгээний ангилал · хувилбарын snapshot</p></div>
+            <a class="btn secondary sm" href="https://www.prydwen.gg/genshin-impact/tier-list" target="_blank" rel="noopener noreferrer">Prydwen эх сурвалж</a>
+          </div>
+          <p class="small muted" id="genshin-tier-source">Өгөгдлийн хувилбар болон хамрах хүрээг ачаалж байна…</p>
+          <div class="genshin-tier-filters">
+            <label>Дүр хайх<input id="genshin-tier-search" type="search" placeholder="Дүрийн нэр"></label>
+            <label>Одны зэрэг<select id="genshin-tier-rarity"><option value="">Бүгд</option><option value="5">5★</option><option value="4">4★</option></select></label>
+            <label>Үүрэг<select id="genshin-tier-role"><option value="">Бүх үүрэг</option><option value="dps">Талбарын гол DPS</option><option value="sub">Дэмжих довтлогч</option><option value="support">Дэмжлэг / хамгаалалт</option></select></label>
+            <label>Үнэлгээ<select id="genshin-tier-rank"><option value="">Бүх түвшин</option><option>T0</option><option>T0.5</option><option>T1</option><option>T1.5</option></select></label>
+          </div>
+          <div id="genshin-tier-results" class="genshin-tier-results"></div>
+          <p class="small muted">Тайлбар: Tier нь тухайн эх сурвалжийн үнэлгээ бөгөөд дүрийн хүчийг бүх баг, тоглогч, контентод ижил гэж батлахгүй. Constellation (C0/C1/C6) болон багийн нөхцөл чухал. Энэ эхний холболтод зөвхөн баталгаажуулсан 7.2-ийн дээд ангиллын бичлэгүүдийг харуулна; бүрэн жагсаалт гэж үзэж болохгүй.</p>
         </section>
         <label style="margin-top:14px">Каталогоос хайх
           <input id="genshin-search" type="search" placeholder="Жишээ: albedo">
