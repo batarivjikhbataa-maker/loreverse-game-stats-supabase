@@ -1677,6 +1677,8 @@
     panel.hidden = false;
     try {
       const result = await api("/api/games/genshin/catalog/" + encodeURIComponent(genshinState.type) + "/" + encodeURIComponent(slug));
+      const actualTitle = result.data?.name || result.data?.title;
+      if (actualTitle) $("genshin-detail-title").textContent = translateGenshinText(actualTitle);
       renderGenshinDetail(result.data, slug);
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
