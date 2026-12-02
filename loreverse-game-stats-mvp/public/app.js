@@ -1009,10 +1009,15 @@
   const genshinBannerState = {
     region: "Asia",
     history: [
-      {version:"7.2",phase:"II",start:"2026-11-24T18:00:00+08:00",end:"2026-12-15T15:00:00+08:00",characters:["Zibai","Linnea"],status:"current"},
-      {version:"7.2",phase:"I",start:"2026-11-04T11:00:00+08:00",end:"2026-11-24T18:00:00+08:00",characters:["Mitya","Furina"],status:"ended"}
+      {version:"7.2",phase:"II",start:"2026-11-24T18:00:00+08:00",end:"2026-12-15T15:00:00+08:00",characters:["Zibai","Linnea"],weapons:["Lightbearing Moonshard","Golden Frostbound Oath"],kind:"event",status:"current",source:"BannerHistory"},
+      {version:"7.2",phase:"II",start:"2026-11-24T18:00:00+08:00",end:"2026-12-15T15:00:00+08:00",characters:["Varesa","Chasca","Xilonen","Mualani","Kinich"],weapons:["Vivid Notions","Astral Vulture's Crimson Plumage","Peak Patrol Song","Surf's Up","Fang of the Mountain King"],kind:"chronicled",status:"current",source:"BannerHistory"},
+      {version:"7.2",phase:"I",start:"2026-11-04T11:00:00+08:00",end:"2026-11-24T18:00:00+08:00",characters:["Mitya","Furina"],weapons:["Starsealed Edict","Splendor of Tranquil Waters"],kind:"event",status:"ended",source:"Genshin Build banner history"},
+      {version:"7.1",phase:"II",start:"2026-10-13T11:00:00+08:00",end:"2026-11-03T18:00:00+08:00",characters:["Skirk","Escoffier"],weapons:["Azurelight","Symphonist of Scents"],kind:"event",status:"ended",source:"Genshin Build banner history"},
+      {version:"7.1",phase:"I",start:"2026-09-23T11:00:00+08:00",end:"2026-10-13T11:00:00+08:00",characters:["Vesna","Vodyanitsa"],weapons:["Beyond the Chrysalis","Hymn of the Maelstrom"],kind:"event",status:"ended",source:"Genshin Build banner history"},
+      {version:"7.0",phase:"II",start:"2026-09-01T11:00:00+08:00",end:"2026-09-22T18:00:00+08:00",characters:["Flins","Ineffa"],weapons:["Bloodsoaked Ruins","Fractured Halo"],kind:"event",status:"ended",source:"Genshin Build banner history"},
+      {version:"7.0",phase:"I",start:"2026-08-12T11:00:00+08:00",end:"2026-09-01T11:00:00+08:00",characters:["Odette","Arlecchino"],weapons:["Whitelake Frostfeather","Crimson Moon's Semblance"],kind:"event",status:"ended",source:"Genshin Build banner history"}
     ],
-    next:[{version:"7.3",phase:"I",start:"2026-12-16T11:00:00+08:00",end:null,characters:["Anastasya","Danica"],status:"announced"}]
+    upcoming:[{version:"7.3",phase:"I",start:"2026-12-16T11:00:00+08:00",end:"2027-01-05T18:00:00+08:00",characters:["Anastasya","Danica"],weapons:[],kind:"event",status:"announced",source:"BannerHistory"}]
   };
   function renderGenshinBanners(){
     const status=$("genshin-banner-status"),current=$("genshin-banner-current"),upcoming=$("genshin-banner-upcoming"),history=$("genshin-banner-history");
@@ -1020,14 +1025,15 @@
     const zone={Asia:"Asia/Shanghai",Europe:"Europe/Berlin",America:"America/New_York"}[genshinBannerState.region];
     const fmt=v=>v?new Intl.DateTimeFormat("mn-MN",{dateStyle:"medium",timeStyle:"short",timeZone:zone}).format(new Date(v)):"Тодорхойгүй";
     const now=Date.now();
-    const draw=(item,label)=>'<article class="genshin-banner-card"><div class="genshin-banner-card-top"><strong>Хувилбар '+esc(item.version)+' · '+esc(item.phase)+' үе</strong><span class="genshin-banner-status">'+label+'</span></div><p class="genshin-banner-dates">'+esc(fmt(item.start))+' — '+esc(fmt(item.end))+'</p><div class="genshin-banner-featured">'+item.characters.map(name=>'<span class="genshin-banner-chip">'+esc(name)+'</span>').join("")+'</div><p class="small muted">Онцлох 5★ дүрүүд · Зэвсгийн мэдээлэл одоогоор баталгаажаагүй</p></article>';
+    const label=item=>item.kind==="chronicled"?"Хроник хүслийн баннер":"Дүрийн Event Wish";
+    const draw=(item,badge)=>'<article class="genshin-banner-card"><div class="genshin-banner-card-top"><strong>Хувилбар '+esc(item.version)+' · '+esc(item.phase)+' үе · '+label(item)+'</strong><span class="genshin-banner-status">'+badge+'</span></div><p class="genshin-banner-dates">'+esc(fmt(item.start))+' — '+esc(fmt(item.end))+'</p><div class="genshin-banner-featured"><strong>5★ дүрүүд:</strong> '+item.characters.map(name=>'<span class="genshin-banner-chip">'+esc(name)+'</span>').join("")+'</div>'+(item.weapons.length?'<div class="genshin-banner-featured"><strong>Зэвсэг:</strong> '+item.weapons.map(name=>'<span class="genshin-banner-chip">'+esc(name)+'</span>').join("")+'</div>':'<p class="small muted">Зэвсгийн баннерын мэдээлэл эх сурвалжид баталгаажаагүй.</p>')+'<p class="small muted">Эх сурвалж: '+esc(item.source)+'</p></article>';
     const active=genshinBannerState.history.filter(x=>new Date(x.start).getTime()<=now&&new Date(x.end).getTime()>now);
-    current.innerHTML='<h4>Одоогийн баннер</h4>'+(active.length?active.map(x=>draw(x,"Идэвхтэй")).join(""):'<p class="small muted">Идэвхтэй баннер олдсонгүй.</p>');
-    upcoming.innerHTML='<h4>Дараагийн зарлагдсан баннер</h4>'+genshinBannerState.next.map(x=>draw(x,"Зарлагдсан · огноо өөрчлөгдөж болно")).join("");
+    current.innerHTML='<h4>Одоогийн баннер</h4>'+(active.length?active.map(x=>draw(x,"Идэвхтэй")).join(""):'<p class="small muted">Сонгосон серверийн цагт идэвхтэй баннер олдсонгүй.</p>');
+    upcoming.innerHTML='<h4>Дараагийн зарлагдсан баннер</h4>'+genshinBannerState.upcoming.map(x=>draw(x,"Албан ёсоор зарлагдсан")).join("");
     const q=($("genshin-banner-search")?.value||"").trim().toLocaleLowerCase();
-    const rows=genshinBannerState.history.filter(x=>(x.version+" "+x.characters.join(" ")).toLocaleLowerCase().includes(q));
+    const rows=genshinBannerState.history.filter(x=>(x.version+" "+x.characters.join(" ")+" "+x.weapons.join(" ")).toLocaleLowerCase().includes(q));
     history.innerHTML=rows.map(x=>draw(x,x.status==="current"?"Одоогийн":"Дууссан")).join("")||'<p class="small muted">Тохирох баннер олдсонгүй.</p>';
-    status.textContent="Эх өгөгдөл: BannerHistory · серверийн цагийн бүс: "+genshinBannerState.region+" · архивын үе: "+genshinBannerState.history.length;
+    status.textContent="Шинэчилсэн: 2026-12-03 · Азийн серверийн эх огноо UTC+8 · харуулах цагийн бүс: "+genshinBannerState.region+" · архивын бичлэг: "+genshinBannerState.history.length;
   }
 
 
