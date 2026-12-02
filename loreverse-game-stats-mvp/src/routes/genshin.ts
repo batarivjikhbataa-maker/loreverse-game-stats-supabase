@@ -266,7 +266,7 @@ export function createGenshinRouter() {
   });
 
   // Resolve numeric Enka avatar IDs to the actual UI asset identifiers.
-  let characterAssetsCache: { expiresAt: number; body: Record<string, { iconName: string; sideIconName: string }> } | null = null;
+  let characterAssetsCache: { expiresAt: number; body: Record<string, { iconName?: string; sideIconName?: string }> } | null = null;
   router.get("/character-assets", async (req, res) => {
     const ids = String(req.query.ids || "").split(",").map(value => value.trim())
       .filter(value => /^\d{5,12}$/.test(value)).slice(0, 8);
@@ -279,20 +279,27 @@ export function createGenshinRouter() {
         if (!response.ok) throw new Error("Enka дүрийн asset сан түр боломжгүй байна.");
         const body: unknown = await response.json();
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Дүрийн asset сангийн бүтэц буруу байна.");
-        const map: Record<string, { iconName: string; sideIconName: string }> = {};
+        const map: Record<string, { iconName?: string; sideIconName?: string }> = {};
         for (const [id, value] of Object.entries(body as Record<string, unknown>)) {
           if (!value || typeof value !== "object") continue;
           const item = value as { iconName?: unknown; sideIconName?: unknown };
-          if (typeof item.iconName === "string" && typeof item.sideIconName === "string") {
-            map[id] = { iconName: item.iconName, sideIconName: item.sideIconName };
-          }
+          const iconName = typeof item.iconName === "string" ? item.iconName : undefined;
+          const sideIconName = typeof item.sideIconName === "string" ? item.sideIconName : undefined;
+          if (iconName || sideIconName) map[id] = { iconName, sideIconName };
         }
         characterAssetsCache = { body: map, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
       }
       const assets: Record<string, { iconName: string; sideIconName: string }> = {};
       for (const id of ids) {
-        const asset = characterAssetsCache.body[id] || characterAssetsCache.body[id + "-501"] || characterAssetsCache.body[id + "-701"];
-        if (asset) assets[id] = asset;
+        const base = characterAssetsCache.body[id];
+        const variants = Object.keys(characterAssetsCache.body).filter(key => key.startsWith(id + "-"));
+        const variant = characterAssetsCache.body[id + "-501"] || characterAssetsCache.body[id + "-701"] ||
+          variants.map(key => characterAssetsCache!.body[key]).find(value => value.iconName || value.sideIconName);
+        const asset = base || variant;
+        if (asset) assets[id] = {
+          iconName: asset.iconName || asset.sideIconName,
+          sideIconName: asset.sideIconName || asset.iconName
+        };
       }
       res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=21600");
       return res.json({ assets });
