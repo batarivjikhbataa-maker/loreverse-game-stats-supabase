@@ -1333,3 +1333,57 @@ th.num {
  .account-profile-form .actions-row{display:grid;grid-template-columns:1fr 1fr}
  .account-profile-form .actions-row .btn{width:100%}
 }
+
+
+/* Mobile-first account profile controls */
+.account-profile-panel { padding: clamp(16px, 3vw, 26px); }
+.account-profile-panel .section-header { align-items: flex-start; }
+.account-profile-panel .section-header > div { min-width: 0; }
+.account-profile-panel .section-header p { max-width: 72ch; line-height: 1.55; }
+.account-profile-form { width: 100%; }
+.account-profile-form .form-grid { gap: 16px; }
+.account-profile-form label { min-width: 0; font-size: 13px; line-height: 1.5; }
+.account-profile-form input,
+.account-profile-form select,
+.account-profile-form textarea { min-width: 0; min-height: 48px; margin-top: 7px; padding: 12px 13px; font-size: 15px; }
+.account-profile-form textarea { min-height: 112px; }
+.account-profile-form input[type="file"] { padding: 9px; font-size: 13px; }
+.account-profile-form small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.5; }
+.account-field-label { margin-bottom: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.account-field-label span { font-weight: 500; }
+.account-favorite-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.account-favorite-option { display: flex !important; align-items: center; gap: 9px; min-width: 0; min-height: 46px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #0b1321; color: var(--text) !important; cursor: pointer; }
+.account-favorite-option:has(input:checked) { border-color: var(--violet); background: rgba(124,101,246,.13); }
+.account-favorite-option input { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--violet); }
+.account-favorite-option span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.account-platforms { min-width: 0; gap: 10px 20px; padding: 14px; }
+.account-platforms label { min-height: 38px; font-size: 14px; }
+.account-platforms input { width: 18px; height: 18px; min-height: 18px; margin: 0; }
+.account-profile-form .actions-row { gap: 10px; }
+.account-profile-form .actions-row .btn { min-height: 46px; }
+@media (max-width: 700px) {
+  .account-profile-panel { padding: 15px 13px; border-radius: 14px; }
+  .account-profile-panel h2 { font-size: 19px; }
+  .account-profile-panel .section-header { gap: 6px; margin-bottom: 12px; }
+  .account-profile-preview { gap: 11px; margin: 12px 0 16px; padding: 12px; }
+  .account-profile-preview strong { font-size: 15px; line-height: 1.4; }
+  .account-profile-form .form-grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .account-profile-form .wide { grid-column: 1 / -1; }
+  .account-profile-form label { font-size: 13px; }
+  .account-profile-form input,
+  .account-profile-form select,
+  .account-profile-form textarea { min-height: 49px; font-size: 16px; }
+  .account-profile-form textarea { min-height: 108px; }
+  .account-favorite-games { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .account-favorite-option { min-height: 46px; padding: 8px; }
+  .account-favorite-option span { font-size: 12px; }
+  .account-platforms { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; padding: 10px; }
+  .account-platforms label { justify-content: center; gap: 6px; font-size: 12px; }
+  .account-profile-form .actions-row { display: grid; grid-template-columns: 1fr; }
+  .account-profile-form .actions-row .btn { width: 100%; }
+  #account-profile-msg { font-size: 13px; line-height: 1.5; }
+}
+@media (max-width: 380px) {
+  .account-favorite-games { grid-template-columns: 1fr; }
+  .account-profile-panel { padding: 13px 11px; }
+}
