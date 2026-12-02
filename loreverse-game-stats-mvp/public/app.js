@@ -803,7 +803,11 @@
     const grid = $("genshin-catalog");
     if (!grid) return;
     const query = $("genshin-search").value.trim().toLocaleLowerCase();
-    const filtered = genshinState.items.filter(item => item.toLocaleLowerCase().includes(query));
+    // Exclude alternate Traveler labels and collapse duplicate upstream slugs.
+    const excludedCharacterAliases = new Set(["manekin", "manekina"]);
+    const uniqueItems = [...new Set(genshinState.items.map(item => String(item).trim()).filter(Boolean))]
+      .filter(item => genshinState.type !== "characters" || !excludedCharacterAliases.has(item.toLocaleLowerCase()));
+    const filtered = uniqueItems.filter(item => item.toLocaleLowerCase().includes(query));
     const typeLabels = {characters:"Дүрүүд",weapons:"Зэвсэг",artifacts:"Artifact багц",materials:"Материал",enemies:"Дайснууд"};
     const typeMarks = {characters:"✦",weapons:"⚔",artifacts:"◇",materials:"✧",enemies:"⚑"};
     const imageTypes = {
@@ -822,13 +826,11 @@
       "kamisato-ayato": "ayato",
       "kujou-sara": "sara",
       "aether": "traveler-anemo",
-      "lumine": "traveler-anemo",
-      "manekin": "traveler-anemo",
-      "manekina": "traveler-anemo"
+      "lumine": "traveler-anemo"
     };
     const characterImageTypes = slug => {
-      if (slug === "aether" || slug === "manekin") return ["icon-big-aether", "icon-big", "portraitm", "portrait", "card"];
-      if (slug === "lumine" || slug === "manekina") return ["icon-big-lumine", "icon-big", "portraitf", "portrait", "card"];
+      if (slug === "aether") return ["icon-big-aether", "icon-big", "portraitm", "portrait", "card"];
+      if (slug === "lumine") return ["icon-big-lumine", "icon-big", "portraitf", "portrait", "card"];
       return imageTypes.characters;
     };
     grid.innerHTML = filtered.map(slug => {
