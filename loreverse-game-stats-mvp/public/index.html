@@ -247,6 +247,83 @@
 
     <!-- 3. GAME PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
+      <article class="panel account-profile-panel">
+        <div class="section-header">
+          <div>
+            <h2>Үндсэн LOREVERSE профайл</h2>
+            <p class="muted small">Marketplace болон Community-д ашиглах таны ерөнхий танилцуулга. Тоглоомын UID, rank энд хадгалагдахгүй.</p>
+          </div>
+          <span id="account-profile-visibility" class="small muted">Профайл ачаалж байна…</span>
+        </div>
+        <div id="account-profile-preview" class="account-profile-preview">
+          <div class="avatar-fallback">L</div>
+          <div><strong>Үндсэн профайл тохируулаагүй</strong><p class="small muted">Нэр, зураг, тоглоомын сонирхлоо нэмнэ үү.</p></div>
+        </div>
+        <form id="account-profile-form" class="account-profile-form">
+          <div class="form-grid">
+            <label>Username
+              <input id="account-username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="batarivjikh">
+              <small class="muted">3–24 тэмдэгт, латин үсэг, тоо, доогуур зураас.</small>
+            </label>
+            <label>Харагдах нэр
+              <input id="account-display-name" required minlength="2" maxlength="60" placeholder="Таны нэр">
+            </label>
+            <label>Байршил
+              <input id="account-country" maxlength="80" placeholder="Монгол улс">
+            </label>
+            <label>Тоглогчийн төрөл
+              <select id="account-player-type">
+                <option value="casual">Casual — Чөлөөт тоглогч</option>
+                <option value="competitive">Competitive — Өрсөлдөөнт тоглогч</option>
+                <option value="collector">Collector — Цуглуулагч</option>
+                <option value="creator">Creator — Контент бүтээгч</option>
+              </select>
+            </label>
+            <label>Профайл зурагны HTTPS URL
+              <input id="account-avatar-url" type="url" maxlength="1000" placeholder="https://...">
+            </label>
+            <label>Эсвэл профайл зураг оруулах
+              <input id="account-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+            </label>
+            <label class="wide">Өөрийн тухай
+              <textarea id="account-bio" maxlength="400" rows="3" placeholder="Тоглодог тоглоом, сонирхол, зорилго…"></textarea>
+            </label>
+            <label class="wide">Дуртай тоглоомууд (3 хүртэл)
+              <select id="account-favorite-games" multiple size="5" aria-describedby="account-games-help"></select>
+              <small id="account-games-help" class="muted">Ctrl (компьютер) эсвэл сонголтуудыг дарж 3 хүртэл тоглоом сонгоно.</small>
+            </label>
+            <fieldset class="wide account-platforms">
+              <legend>Тоглодог платформ</legend>
+              <label><input type="checkbox" name="account-platform" value="pc"> PC</label>
+              <label><input type="checkbox" name="account-platform" value="mobile"> Mobile</label>
+              <label><input type="checkbox" name="account-platform" value="console"> Console</label>
+            </fieldset>
+            <label>Discord нэр
+              <input id="account-discord" maxlength="120" placeholder="username эсвэл invite холбоос">
+            </label>
+            <label>YouTube холбоос
+              <input id="account-youtube" type="url" maxlength="300" placeholder="https://youtube.com/@...">
+            </label>
+            <label>Twitch холбоос
+              <input id="account-twitch" type="url" maxlength="300" placeholder="https://twitch.tv/...">
+            </label>
+            <label>Steam холбоос
+              <input id="account-steam" type="url" maxlength="300" placeholder="https://steamcommunity.com/...">
+            </label>
+            <label class="wide">Үндсэн профайлын харагдах байдал
+              <select id="account-is-public">
+                <option value="true">Нээлттэй — нийтийн профайлд харагдана</option>
+                <option value="false">Нууц — зөвхөн өөрт харагдана</option>
+              </select>
+            </label>
+          </div>
+          <div id="account-profile-msg" class="small muted" role="status" aria-live="polite"></div>
+          <div class="actions-row">
+            <button class="btn sm" type="submit" id="account-profile-save">Үндсэн профайл хадгалах</button>
+            <button class="btn secondary sm" type="button" id="account-profile-reset">Өөрчлөлтийг буцаах</button>
+          </div>
+        </form>
+      </article>
       <div class="section-header">
         <div>
           <h2>Тоглоомын профайл</h2>
