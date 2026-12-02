@@ -49,33 +49,65 @@ async function fetchGenshinDbFallback(path: string): Promise<unknown> {
     throw new Error("genshin-db fallback энэ хүсэлтийг дэмжихгүй байна");
   }
 
+  const baseUrl = `https://genshin-db-api.vercel.app/api/v5/${encodeURIComponent(parts[0])}`;
+  const headers = { Accept: "application/json", "User-Agent": "LOREVERSE-Game-Stats/1.0" };
+  const request = async (params: URLSearchParams): Promise<unknown> => {
+    const response = await fetch(`${baseUrl}?${params.toString()}`, {
+      headers,
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (!response.ok) {
+      const error = new Error(`genshin-db fallback HTTP ${response.status}`);
+      (error as Error & { status?: number }).status = response.status === 404 ? 404 : 503;
+      throw error;
+    }
+    return response.json();
+  };
+
   const params = new URLSearchParams(rawQuery);
+  params.set("queryLanguages", "english");
+  params.set("resultLanguage", "english");
+
   if (parts.length === 1) {
     params.set("query", "names");
     params.set("matchCategories", "true");
-    params.set("queryLanguages", "english");
-    params.set("resultLanguage", "english");
-  } else {
-    params.set("query", parts[1]);
-    params.set("dumpResult", "true");
-    params.set("queryLanguages", "english");
-    params.set("resultLanguage", "english");
-  }
-
-  const response = await fetch(
-    `https://genshin-db-api.vercel.app/api/v5/${encodeURIComponent(parts[0])}?${params.toString()}`,
-    { headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game-Stats/1.0" }, signal: AbortSignal.timeout(12_000) }
-  );
-  if (!response.ok) {
-    const error = new Error(`genshin-db fallback HTTP ${response.status}`);
-    (error as Error & { status?: number }).status = response.status === 404 ? 404 : 503;
-    throw error;
-  }
-  const body: unknown = await response.json();
-  if (parts.length === 1) {
+    const body = await request(params);
     if (!Array.isArray(body)) throw new Error("genshin-db каталогийн бүтэц буруу байна");
     return body;
   }
+
+  // Resolve the URL slug against the provider's canonical display-name list.
+  // This preserves punctuation such as apostrophes (e.g. Gladiator's Finale)
+  // instead of searching the provider with a lossy URL slug.
+  const namesParams = new URLSearchParams({
+    query: "names",
+    matchCategories: "true",
+    queryLanguages: "english",
+    resultLanguage: "english"
+  });
+  const names = await request(namesParams);
+  if (!Array.isArray(names)) throw new Error("genshin-db нэрийн жагсаалтын бүтэц буруу байна");
+  const slugify = (value: string) => value.trim().toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const canonicalName = names.find((name): name is string =>
+    typeof name === "string" && slugify(name) === parts[1]
+  );
+  if (!canonicalName) {
+    const error = new Error("Каталогт тохирох нэр олдсонгүй");
+    (error as Error & { status?: number }).status = 404;
+    throw error;
+  }
+
+  const detailParams = new URLSearchParams({
+    query: canonicalName,
+    dumpResult: "true",
+    queryLanguages: "english",
+    resultLanguage: "english"
+  });
+  const body = await request(detailParams);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new Error("genshin-db дэлгэрэнгүй мэдээллийн бүтэц буруу байна");
   }
@@ -85,7 +117,6 @@ async function fetchGenshinDbFallback(path: string): Promise<unknown> {
   }
   return result;
 }
-
 const ALLOWED_TYPES = new Set(["characters", "weapons", "artifacts", "materials", "enemies"]);
 const SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 const CACHE_TTL_MS = 10 * 60 * 1000;
