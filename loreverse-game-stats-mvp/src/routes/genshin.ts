@@ -291,6 +291,14 @@ export function createGenshinRouter() {
       }
       const assets: Record<string, { iconName: string; sideIconName: string }> = {};
       for (const id of ids) {
+        // Manekin (10000117) uses the Miliastra mannequin asset family, not the standard character catalog key.
+        if (id === "10000117") {
+          assets[id] = {
+            iconName: "UI_AvatarIcon_MannequinBoy",
+            sideIconName: "UI_AvatarIcon_MannequinBoy"
+          };
+          continue;
+        }
         const base = characterAssetsCache.body[id];
         const variants = Object.keys(characterAssetsCache.body).filter(key => key.startsWith(id + "-"));
         const variant = characterAssetsCache.body[id + "-501"] || characterAssetsCache.body[id + "-701"] ||
