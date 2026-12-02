@@ -188,7 +188,7 @@ async function fetchJson(path: string): Promise<unknown> {
         if (cached && status !== 404 && Date.now() - cached.expiresAt <= STALE_MAX_AGE_MS) {
           return cached.body;
         }
-        throw primaryError;
+        throw dbFallbackError instanceof Error ? dbFallbackError : githubFallbackError instanceof Error ? githubFallbackError : primaryError;
       }
     }
   }
@@ -251,7 +251,7 @@ export function createGenshinRouter() {
         type,
         slug,
         language: "en",
-        source: { name: "genshindev/api", url: "https://github.com/genshindev/api", kind: "community", official: false },
+        source: { name: "community fallback chain", urls: ["https://github.com/genshindev/api", "https://github.com/theBowja/genshin-db-api"], kind: "community", official: false },
         data
       });
     } catch (error) {
