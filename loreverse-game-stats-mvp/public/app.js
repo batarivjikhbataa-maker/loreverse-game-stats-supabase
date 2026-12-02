@@ -1636,7 +1636,7 @@
             return '<li class="genshin-material-card"><img class="genshin-material-icon" src="' + esc(imageUrl) +
               '" alt="' + esc(translatedName) + '" loading="lazy" data-material-icon data-fallback="' +
               esc("/api/games/genshin/image/materials/" + encodeURIComponent(materialSlug(name)) + "/icon-big") +
-              '"><span class="genshin-material-copy"><strong>' + esc(String(name)) +
+              '"><span class="genshin-material-copy"><strong>' + esc(translatedName) +
               '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || item.amount || 0)) +
               '</small></span></li>';
           }).filter(Boolean);
