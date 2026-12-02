@@ -718,6 +718,21 @@
     }));
   }
 
+  async function loadCommunity() {
+    const feed = $("community-feed");
+    if (!feed) return;
+    feed.innerHTML = '<div class="empty-box">Нийтлэлүүдийг ачаалж байна…</div>';
+    try {
+      const data = await api("/api/community/posts");
+      state.communityPosts = Array.isArray(data.posts) ? data.posts : [];
+      renderCommunity();
+    } catch (error) {
+      state.communityPosts = [];
+      feed.innerHTML = '<div class="empty-box">Нийгэмлэгийн нийтлэл ачаалсангүй: ' + esc(error.message) + '</div>';
+      throw error;
+    }
+  }
+
   async function loadLibrary() {
     if (!state.session) {
       state.library = [];
