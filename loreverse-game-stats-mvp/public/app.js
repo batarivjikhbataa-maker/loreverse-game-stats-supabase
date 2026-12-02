@@ -2164,10 +2164,20 @@
       try {
         const { data, error } = await state.supabase.auth.signInWithPassword({email,password});
         if (error) throw error;
-        state.session = data.session;
+        // Confirm that Supabase actually persisted a session before closing the dialog.
+        const sessionResult = await state.supabase.auth.getSession();
+        const activeSession = sessionResult?.data?.session || data?.session || null;
+        if (!activeSession?.user) {
+          throw new Error("Нэвтрэлт баталгаажсан боловч сесс хадгалагдсангүй. Хөтчийн cookie болон site data-г зөвшөөрөөд дахин оролдоно уу.");
+        }
+        state.session = activeSession;
         $("auth-modal").hidden = true;
         renderAuthUI();
         await loadAllData();
+        // Re-read once after profile/data initialization to avoid a stale signed-out header.
+        const confirmed = await state.supabase.auth.getSession();
+        state.session = confirmed?.data?.session || activeSession;
+        renderAuthUI();
       } catch (error) {
         const message = error?.message || "Нэвтрэхэд алдаа гарлаа.";
         if (status) {
