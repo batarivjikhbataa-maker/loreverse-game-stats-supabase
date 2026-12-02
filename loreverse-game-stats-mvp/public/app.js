@@ -76,16 +76,20 @@
 
   function populateGameSelects() {
     const options = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
-    $("lib-preset").innerHTML = `<option value="">Өөр тоглоом гараар бичих</option>` + options;
-    $("prof-game-select").innerHTML = `<option value="custom">Өөр тоглоом</option>` + options;
-    $("stat-game-select").innerHTML = options + `<option value="custom">Өөр тоглоом</option>`;
-    $("stats-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
-    $("mkt-game").innerHTML = `<option value="">Сонгох</option>` + options;
-    $("mkt-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
-    $("comm-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
-    if (state.catalog[0]) {
-      $("stat-game-title").value = state.catalog[0].name;
-    }
+    const setOptions = (id, html) => {
+      const el = $(id);
+      if (el) el.innerHTML = html;
+    };
+    setOptions("lib-preset", `<option value="">Өөр тоглоом гараар бичих</option>` + options);
+    setOptions("prof-game-select", `<option value="custom">Өөр тоглоом</option>` + options);
+    setOptions("stat-game-select", options + `<option value="custom">Өөр тоглоом</option>`);
+    setOptions("stats-filter-game", `<option value="">Бүх тоглоом</option>` + options);
+    setOptions("mkt-game", `<option value="">Сонгох</option>` + options);
+    setOptions("mkt-filter-game", `<option value="">Бүх тоглоом</option>` + options);
+    // Community no longer has the legacy game filter; keep this optional for older layouts.
+    setOptions("comm-filter-game", `<option value="">Бүх тоглоом</option>` + options);
+    const title = $("stat-game-title");
+    if (title && state.catalog[0]) title.value = state.catalog[0].name;
   }
 
   function renderSupportedGames() {
