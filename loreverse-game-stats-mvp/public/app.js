@@ -373,10 +373,18 @@
     el.innerHTML = savedIdsHtml + (profileCards || `<div class="empty-box" style="grid-column:1/-1">Профайл хараахан үүсгээгүй байна. Тоглоомын санд хадгалсан ID дээрх хэсэгт харагдана.</div>`);
     el.querySelectorAll("[data-genshin-profile-uid]").forEach(btn => {
       btn.onclick = () => {
-        switchSection("genshin");
-        $("genshin-uid").value = btn.dataset.genshinProfileUid;
-        $("genshin-uid-form").requestSubmit();
-        $("genshin-uid-form").scrollIntoView({ behavior: "smooth", block: "start" });
+        // The UID showcase form lives in the Game Library section, not the catalogue.
+        switchSection("library");
+        const uidInput = $("genshin-uid");
+        const uidForm = $("genshin-uid-form");
+        const showcasePanel = uidForm?.closest(".genshin-showcase-panel");
+        if (!uidInput || !uidForm) {
+          showGlobalNotice("Genshin UID Showcase хэсэг олдсонгүй. Хуудсыг шинэчилнэ үү.", "error");
+          return;
+        }
+        uidInput.value = btn.dataset.genshinProfileUid;
+        uidForm.requestSubmit();
+        showcasePanel?.scrollIntoView({ behavior: "smooth", block: "start" });
       };
     });
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
