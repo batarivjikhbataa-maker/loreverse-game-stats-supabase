@@ -1012,33 +1012,32 @@
     const sections = [];
     const costs = data.costs;
     if (costs && typeof costs === "object") {
-      const allMaterials = Object.entries(costs)
-        .filter(([key, items]) => /^ascend\\d+$/i.test(key) && Array.isArray(items))
-        .flatMap(([, items]) => items);
-      const uniqueMaterials = new Map();
-      allMaterials.forEach(item => {
-        if (!item || typeof item !== "object") return;
-        const name = item.name || item.item || item.id;
-        if (!name) return;
-        const key = String(name);
-        const count = Number(item.count || item.amount || 0);
-        const previous = uniqueMaterials.get(key);
-        uniqueMaterials.set(key, { name: key, count: Math.max(previous?.count || 0, count) });
-      });
-      if (uniqueMaterials.size) {
-        const materialSlug = value => String(value || "").normalize("NFKD")
-          .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        sections.push('<section class="genshin-detail-section"><h4>Дүрийн өсөлтийн материал</h4><ul class="genshin-detail-list genshin-material-grid">' +
-          [...uniqueMaterials.values()].map(item => {
-            const slugName = materialSlug(item.name);
+      const materialSlug = value => String(value || "").normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const ascensionEntries = Object.entries(costs)
+        .filter(([key, items]) => /^ascend\d+$/i.test(key) && Array.isArray(items))
+        .sort(([a], [b]) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")));
+      ascensionEntries.forEach(([key, items]) => {
+        const materialCards = items.filter(item => item && typeof item === "object")
+          .map(item => {
+            const name = item.name || item.item || item.id;
+            if (!name) return "";
+            const slugName = materialSlug(item.id || name);
             const imageUrl = "/api/games/genshin/image/materials/" + encodeURIComponent(slugName) + "/icon";
             return '<li class="genshin-material-card"><img class="genshin-material-icon" src="' + esc(imageUrl) +
-              '" alt="" loading="lazy" data-material-icon><span class="genshin-material-copy"><strong>' + esc(item.name) +
-              '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || 0)) + '</small></span></li>';
-          }).join("") +
+              '" alt="' + esc(String(name)) + '" loading="lazy" data-material-icon data-fallback="' +
+              esc("/api/games/genshin/image/materials/" + encodeURIComponent(materialSlug(name)) + "/icon-big") +
+              '"><span class="genshin-material-copy"><strong>' + esc(String(name)) +
+              '</strong><small>Тоо хэмжээ: ' + esc(String(item.count || item.amount || 0)) +
+              '</small></span></li>';
+          }).filter(Boolean);
+        if (!materialCards.length) return;
+        const level = Number(key.replace(/\D/g, "")) || 0;
+        sections.push('<section class="genshin-detail-section genshin-ascension"><h4>Өсөлт ' + level +
+          '</h4><ul class="genshin-detail-list genshin-material-grid">' + materialCards.join("") +
           '</ul></section>');
-      }
+      });
     }
 
     const cv = data.cv;
