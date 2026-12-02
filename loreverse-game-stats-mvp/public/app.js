@@ -25,7 +25,8 @@
     links: [],
     myListings: [],
     publicListings: [],
-    community: []
+    community: [],
+    communityPosts: []
   };
 
   window.loreverseGetAccessToken = () => state.session?.access_token || null;
@@ -679,209 +680,38 @@
   }
 
   async function renderCommunity() {
-    const el = $("community-list");
-    if (!state.community.length) {
-      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1">Нийтийн тоглогчийн профайл олдсонгүй. Эхний профайлаа үүсгэж бусадтай хуваалцаарай.</div>`;
+    const el = $("community-feed");
+    if (!el) return;
+    $("community-compose").hidden = !state.session;
+    const gameSelect = $("community-post-game");
+    if (gameSelect && gameSelect.options.length <= 1) {
+      state.catalog.forEach(g => {
+        const option = document.createElement("option");
+        option.value = g.id;
+        option.textContent = g.name;
+        gameSelect.append(option);
+      });
+    }
+    if (!state.communityPosts.length) {
+      el.innerHTML = '<div class="empty-box">Одоогоор нийтэд нээлттэй нийтлэл алга. Тоглоомын хэлэлцүүлгийг эндээс эхлүүлээрэй.</div>';
       return;
     }
-    el.innerHTML = state.community
-      .map(p => {
-        const avatar = safeHttps(p.avatarUrl);
-        return `
-        <article class="item-card">
-          <div>
-            <div class="avatar-row">
-              ${
-                avatar
-                  ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(p.displayName)}" referrerpolicy="no-referrer">`
-                  : `<div class="avatar-fallback">${esc((p.displayName || "L").slice(0, 1).toUpperCase())}</div>`
-              }
-              <div>
-                <h3 style="margin:0">${esc(p.displayName)}</h3>
-                <div class="meta-line">
-                  <span>${esc(p.gameName)}</span>
-                  ${p.levelRank ? `<span>·</span><span>${esc(p.levelRank)}</span>` : ""}
-                </div>
-              </div>
-            </div>
-            <div class="small muted" style="margin-top:10px">ID: <span class="mono">${esc(p.playerIdentifier)}</span></div>
-            ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
-            ${p.gameId === "genshin_impact" && /^\d{9,10}$/.test(String(p.playerIdentifier || "")) ? `<div class="profile-genshin-showcase" data-public-genshin="${esc(p.id)}"><p class="small muted">Нийтийн Genshin Showcase ачаалж байна…</p></div>` : ""}
-          </div>
-        </article>`;
-      })
-      .join("");
-
-    // Public Showcase is fetched only for public game_profiles returned by the API.
-    // Each card owns its own selection state so multiple players cannot overwrite one another.
-    await Promise.all(state.community.map(async p => {
-      if (p.gameId !== "genshin_impact" || !/^\d{9,10}$/.test(String(p.playerIdentifier || ""))) return;
-      const target = el.querySelector('[data-public-genshin="' + CSS.escape(String(p.id)) + '"]');
-      if (!target || target.dataset.loaded === "true" || target.dataset.loading === "true") return;
-      target.dataset.loading = "true";
-      try {
-        const uid = String(p.playerIdentifier);
-        const data = await api("/api/games/genshin/showcase/" + encodeURIComponent(uid));
-        const chars = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
-        if (!chars.length) {
-          target.innerHTML = '<p class="small muted">Энэ UID-д нийтэд нээлттэй Showcase дүр олдсонгүй. Тоглоомын Character Showcase тохиргоогоо шалгана уу.</p>';
-          target.dataset.loaded = "true";
-          return;
-        }
-        const ids = [...new Set(chars.map(item => String(item.avatarId || "")).filter(id => /^\d{5,12}$/.test(id)))];
-        let assets = {};
-        if (ids.length) {
-          const assetData = await api("/api/games/genshin/character-assets?ids=" + encodeURIComponent(ids.join(",")));
-          assets = assetData.assets || {};
-        }
-        const showcaseState = {
-          uid,
-          data: { ...data, characterAssets: assets },
-          selected: 0
-        };
-        renderGenshinShowcase(target, showcaseState);
-        target.dataset.loaded = "true";
-      } catch (error) {
-        target.innerHTML = '<p class="small muted">Genshin Showcase одоогоор ачааллах боломжгүй: ' + esc(error.message) + '</p>';
-      } finally {
-        delete target.dataset.loading;
-      }
+    const categoryNames = {discussion:"Хэлэлцүүлэг",news:"Мэдээ",question:"Асуулт",guide:"Зөвлөгөө",fanart:"Fan art",event:"Арга хэмжээ"};
+    el.innerHTML = state.communityPosts.map(post => {
+      const author = post.author || {};
+      const name = author.display_name || author.username || "LOREVERSE тоглогч";
+      const avatar = safeHttps(author.avatar_url);
+      const media = (post.media || []).map(m => m.media_type === "image" ? '<img class="community-post-image" src="'+esc(safeHttps(m.media_url))+'" alt="Нийтлэлийн зураг" loading="lazy">' : "").join("");
+      const comments = (post.comments || []).map(c => '<div class="community-comment"><b>'+esc(c.author?.display_name || c.author?.username || "Тоглогч")+'</b><p>'+esc(c.body)+'</p></div>').join("");
+      const commentForm = state.session ? '<form class="community-comment-form" data-comment-post="'+esc(post.id)+'"><input name="body" maxlength="1500" placeholder="Сэтгэгдэл бичих…" required><button class="btn secondary sm" type="submit">Илгээх</button></form>' : '<p class="small muted">Сэтгэгдэл бичихийн тулд нэвтэрнэ үү.</p>';
+      return '<article class="community-post panel"><header class="community-post-head">'+(avatar?'<img class="avatar-img" src="'+esc(avatar)+'" alt="">':'<div class="avatar-fallback">'+esc(name.slice(0,1).toUpperCase())+'</div>')+'<div><b>'+esc(name)+'</b><div class="small muted">'+esc(categoryNames[post.category]||"Нийтлэл")+' · '+esc(post.game_slug==="general"?"Ерөнхий":post.game_slug)+' · '+esc(new Date(post.createdAt).toLocaleString("mn-MN"))+'</div></div></header><p class="community-post-body">'+esc(post.body)+'</p>'+media+'<section class="community-comments"><b>Сэтгэгдэл ('+(post.comments||[]).length+')</b>'+comments+commentForm+'</section></article>';
+    }).join("");
+    el.querySelectorAll(".community-comment-form").forEach(form => form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const input=form.elements.body;
+      try { await api("/api/community/posts/"+encodeURIComponent(form.dataset.commentPost)+"/comments",{method:"POST",body:JSON.stringify({body:input.value})}); await loadCommunity(); }
+      catch(err){showGlobalNotice(err.message,"error");}
     }));
-  }
-
-  async function loadLibrary() {
-    if (!state.session) {
-      state.library = [];
-      renderLibrary();
-      return;
-    }
-    const p = new URLSearchParams();
-    if ($("lib-search").value.trim()) p.set("q", $("lib-search").value.trim());
-    if ($("lib-filter-platform").value) p.set("platform", $("lib-filter-platform").value);
-    if ($("lib-filter-status").value) p.set("status", $("lib-filter-status").value);
-    const data = await api("/api/library?" + p.toString());
-    state.library = data.games || [];
-    renderLibrary();
-    renderProfiles();
-  }
-
-  function renderAccountProfile() {
-    const p = state.userProfile;
-    const preview = $("account-profile-preview");
-    if (!preview) return;
-    if (!state.session) {
-      preview.innerHTML = '<div class="avatar-fallback">L</div><div><strong>Нэвтэрч үндсэн профайлаа тохируулна уу</strong><p class="small muted">Таны үндсэн профайл зөвхөн өөрийн бүртгэлд хадгалагдана.</p></div>';
-      $("account-profile-visibility").textContent = "Нэвтрээгүй";
-      return;
-    }
-    const form = $("account-profile-form");
-    const editButton = $("account-profile-edit");
-    const hasProfile = Boolean(p && (p.displayName || p.username));
-    form.hidden = hasProfile;
-    editButton.hidden = !hasProfile;
-    const name = p?.displayName || "";
-    const avatar = safeHttps(p?.avatarUrl);
-    preview.innerHTML = `
-      ${avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(name || "Профайл зураг")}" referrerpolicy="no-referrer">` : `<div class="avatar-fallback">${esc((name || "L").slice(0,1).toUpperCase())}</div>`}
-      <div><strong>${esc(name || "Үндсэн профайл тохируулаагүй")}</strong>
-      <p class="small muted">${p?.username ? "@" + esc(p.username) : "Username тохируулаагүй"} · ${esc(p?.country || "Байршил оруулаагүй")}</p>
-      ${p?.bio ? `<p class="small">${esc(p.bio)}</p>` : ""}</div>`;
-    $("account-profile-visibility").textContent = p?.isPublic === false ? "Нууц профайл" : "Нээлттэй профайл";
-  }
-
-  function fillAccountProfileForm() {
-    const p = state.userProfile || {};
-    $("account-username").value = p.username || "";
-    $("account-display-name").value = p.displayName || "";
-    $("account-country").value = p.country || "";
-    $("account-player-type").value = p.playerType || "casual";
-    $("account-avatar-url").value = p.avatarUrl || "";
-    $("account-avatar-file").value = "";
-    $("account-bio").value = p.bio || "";
-    $("account-favorite-games").querySelectorAll('input[name="account-favorite-game"]').forEach(input => {
-      input.checked = (p.favoriteGameIds || []).includes(input.value);
-    });
-    document.querySelectorAll('input[name="account-platform"]').forEach(input => {
-      input.checked = (p.platforms || []).includes(input.value);
-    });
-    $("account-discord").value = p.socialLinks?.discord || "";
-    $("account-youtube").value = p.socialLinks?.youtube || "";
-    $("account-twitch").value = p.socialLinks?.twitch || "";
-    $("account-steam").value = p.socialLinks?.steam || "";
-    $("account-is-public").value = p.isPublic === false ? "false" : "true";
-  }
-
-  function populateAccountFavoriteGames() {
-    const select = $("account-favorite-games");
-    if (!select) return;
-    const previous = state.userProfile?.favoriteGameIds || Array.from(select.querySelectorAll('input[name="account-favorite-game"]:checked')).map(input => input.value);
-    select.innerHTML = state.catalog.map(g => `<label class="account-favorite-option"><input type="checkbox" name="account-favorite-game" value="${esc(g.id)}" ${previous.includes(g.id) ? "checked" : ""}><span>${esc(g.name)}</span></label>`).join("");
-  }
-
-  async function loadAccountProfile() {
-    if (!state.session) {
-      state.userProfile = null;
-      renderAccountProfile();
-      fillAccountProfileForm();
-      return;
-    }
-    try {
-      const data = await api("/api/account-profile/me");
-      state.userProfile = data.profile || null;
-      populateAccountFavoriteGames();
-      fillAccountProfileForm();
-      renderAccountProfile();
-    } catch (error) {
-      $("account-profile-msg").textContent = "Үндсэн профайл ачаалсангүй: " + error.message;
-      renderAccountProfile();
-    }
-  }
-
-  async function loadProfiles() {
-    if (!state.session) {
-      state.profiles = [];
-      renderProfiles();
-      return;
-    }
-    const data = await api("/api/profiles");
-    state.profiles = data.profiles || [];
-    renderProfiles();
-  }
-
-  async function loadStats() {
-    if (!state.session) {
-      state.stats = [];
-      renderStats();
-      return;
-    }
-    const data = await api("/api/stats");
-    state.stats = data.stats || [];
-    renderStats();
-  }
-
-  async function loadMarketplace() {
-    const p = new URLSearchParams();
-    if ($("mkt-q").value.trim()) p.set("q", $("mkt-q").value.trim());
-    if ($("mkt-filter-game").value) p.set("game", $("mkt-filter-game").value);
-    if ($("mkt-max-price").value) p.set("maxPrice", $("mkt-max-price").value);
-    const pub = await api("/api/marketplace/listings?" + p.toString());
-    state.publicListings = pub.listings || [];
-    if (state.session) {
-      const mine = await api("/api/marketplace/mine");
-      state.myListings = mine.listings || [];
-    } else {
-      state.myListings = [];
-    }
-    renderMarketplace();
-  }
-
-  async function loadCommunity() {
-    const p = new URLSearchParams();
-    if ($("comm-search").value.trim()) p.set("q", $("comm-search").value.trim());
-    if ($("comm-filter-game").value) p.set("gameId", $("comm-filter-game").value);
-    const data = await api("/api/community/players?" + p.toString());
-    state.community = data.players || [];
-    renderCommunity();
   }
 
   function renderSteamLinkUI() {
@@ -1981,7 +1811,23 @@
       }
     };
     $("mkt-search-btn").onclick = () => loadMarketplace().catch(err => showGlobalNotice(err.message, "error"));
-    $("comm-search-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message, "error"));
+    const postForm = $("community-post-form");
+    if (postForm) postForm.onsubmit = async event => {
+      event.preventDefault();
+      const submit = $("community-post-submit");
+      submit.disabled = true;
+      try {
+        await api("/api/community/posts",{method:"POST",body:JSON.stringify({
+          body:$("community-post-body").value,
+          gameSlug:$("community-post-game").value,
+          category:$("community-post-category").value
+        })});
+        postForm.reset();
+        await loadCommunity();
+        showGlobalNotice("Нийтлэл амжилттай нийтлэгдлээ.","success");
+      } catch(err) { showGlobalNotice(err.message,"error"); }
+      finally { submit.disabled = false; }
+    };
   }
 
   async function ensureSupabaseSdk() {
