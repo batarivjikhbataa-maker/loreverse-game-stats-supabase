@@ -1460,16 +1460,6 @@
     const element = "Genshin Impact · Дүр";
     const skills = Object.values(avatar.skillLevelMap || {}).map(Number).filter(Number.isFinite);
     const talents = (avatar.talentIdList || []).length;
-    result.innerHTML = '<div class="enka-shell"><div class="enka-topline"><div><b>' +
-      esc(player.nickname || "Genshin тоглогч") + '</b><span>UID ' + esc(uid) + ' · AR ' +
-      esc(player.level ?? "—") + ' · World Level ' + esc(player.worldLevel ?? "—") +
-      '</span></div><span>' + esc(player.finishAchievementNum ?? "—") + ' achievements</span></div>' +
-      '<nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + tabs + '</nav>' +
-      '<section class="enka-character-hero"><div class="enka-character-art">' +
-      heroImage +
-      '</div><div class="enka-character-title"><span>' + esc(element) + '</span><h2>' + esc(avatarName) + '</h2><small>Дүрийн ID: ' +
-      esc(avatar.avatarId) + '</small><b>Lv. ' + esc(level) + '</b><small>Авьяас: ' +
-      esc(skills.join(" / ") || "—") + ' · Constellation: ' + talents + '</small></div></section>' +
     const roster = Array.isArray(player.showAvatarInfoList) ? player.showAvatarInfoList : [];
     const rosterHtml = roster.length ? '<section class="enka-section"><h3>Showcase-д байршуулсан дүрүүд <small>' + roster.length + '</small></h3><div class="enka-roster-grid">' +
       roster.map((item, index) => {
