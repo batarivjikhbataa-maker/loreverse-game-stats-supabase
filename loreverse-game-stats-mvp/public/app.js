@@ -69,6 +69,7 @@
     if (location.hash !== "#" + name) {
       history.replaceState(null, "", "#" + name);
     }
+    if (name === "genshin") loadGenshinCatalog();
   }
 
   function populateGameSelects() {
