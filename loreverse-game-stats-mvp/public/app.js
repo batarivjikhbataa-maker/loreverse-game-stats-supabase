@@ -1145,6 +1145,24 @@
     return '<section class="genshin-detail-section genshin-team-section"><h4>Таарах баг · '+esc(preset[0])+'</h4><p class="small muted">'+esc(preset[2])+'</p><div class="genshin-team-grid">'+cards+'</div><p class="small muted">Санал болгосон хувилбар. Зэвсэг, artifact, constellation болон тоглох хэв маягаас хамаарч өөрчилж болно.</p></section>';
   }
 
+  const genshinTextTranslations = [
+    ["The following effect will trigger every 10s:", "Дараах идэвх 10 секунд тутамд нэг удаа идэвхжинэ:"],
+    ["The equipping character will gain 0.036% Energy Recharge for each point of Elemental Mastery they possess for 12s, with nearby party members gaining 30% of this buff for the same duration.", "Зэвсэг эзэмшсэн дүр Элементийн мэдлэгийн оноо бүрд 0.036% Эрчим хүч нөхөн сэргээх үзүүлэлт авч, энэ нөлөө 12 секунд үргэлжилнэ. Ойролцоох багийн бусад дүр уг нэмэгдлийн 30%-тай тэнцэх ашиг хүртэнэ."],
+    ["Multiple instances of this weapon can allow this buff to stack.", "Энэ зэвсгийг хэд хэдээр нь ашигласан тохиолдолд уг нэмэгдэл давхарлаж болно."],
+    ["This effect will still trigger even if the character is not on the field.", "Зэвсэг эзэмшсэн дүр талбай дээр байхгүй байсан ч энэ идэвх ажиллана."],
+    ["Energy Recharge", "Эрчим хүч нөхөн сэргээх"], ["Elemental Mastery", "Элементийн мэдлэг"],
+    ["Base ATK", "Суурь довтолгоо"], ["ATK", "Довтолгоо"], ["HP", "Эрүүл мэнд"], ["DEF", "Хамгаалалт"],
+    ["Elemental DMG Bonus", "Элементийн гэмтлийн нэмэгдэл"], ["CRIT Rate", "Шүүмжит цохилтын магадлал"], ["CRIT DMG", "Шүүмжит цохилтын гэмтэл"],
+    ["Normal Attack", "Энгийн довтолгоо"], ["Charged Attack", "Цэнэглэсэн довтолгоо"], ["Plunging Attack", "Уналтын довтолгоо"],
+    ["Mondstadt", "Мондштадт"], ["Liyue", "Ли Юэ"], ["Inazuma", "Иназүма"], ["Sumeru", "Сумеру"], ["Fontaine", "Фонтейн"], ["Natlan", "Натлан"]
+  ];
+  function translateGenshinText(value) {
+    if (typeof value !== "string") return value;
+    let translated = value;
+    for (const pair of genshinTextTranslations) translated = translated.split(pair[0]).join(pair[1]);
+    return translated;
+  }
+
   function renderGenshinDetail(data, slug) {
     const root = $("genshin-detail-json");
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -1171,7 +1189,7 @@
     const title = esc(titleText);
     const descriptionText = read("description", "desc", "passiveDesc", "effect");
     const description = descriptionText && typeof descriptionText === "string"
-      ? '<p class="genshin-detail-description">' + esc(descriptionText) + '</p>' : "";
+      ? '<p class="genshin-detail-description">' + esc(translateGenshinText(descriptionText)) + '</p>' : "";
     const detailFieldsByType = {
       characters: [
         ["Элемент", read("elementText", "element", "vision", "elementType")],
@@ -1186,10 +1204,13 @@
       weapons: [
         ["Зэвсгийн төрөл", read("type", "weaponType", "weapon_type")],
         ["Ховор чанар", read("rarity", "rank", "quality")],
-        ["Суурь ATK", read("baseAttack", "baseAtk", "atk")],
+        ["Суурь довтолгоо (эхний түвшин)", read("baseAttack", "baseAtk", "atk")],
         ["Нэмэлт үзүүлэлт", read("subStat", "substat", "secondaryStat")],
-        ["Идэвх", read("passiveName", "passive", "effectName")],
-        ["Идэвхийн тайлбар", read("passiveDesc", "effect", "description")]
+        ["Идэвхийн нэр", read("passiveName", "passive", "effectName")],
+        ["Идэвхийн тайлбар", read("passiveDesc", "effect", "description")],
+        ["Сайжруулалтын зэрэг", read("refinement", "refinementRank", "rank")],
+        ["Зэвсгийн түвшин", read("level", "weaponLevel")],
+        ["Дээд түвшин", read("maxLevel")]
       ],
       artifacts: [
         ["Ховор чанар", read("maxRarity", "rarity", "quality")],
@@ -1213,7 +1234,7 @@
     };
     const detailFields = detailFieldsByType[genshinState.type] || detailFieldsByType.characters;
     const fields = detailFields.map(([label, value]) => {
-      const text = display(value);
+      const text = translateGenshinText(display(value));
       return text ? '<div class="genshin-detail-field"><span>' + label +
         '</span><strong>' + esc(text) + '</strong></div>' : "";
     }).filter(Boolean);
@@ -1282,7 +1303,7 @@
       '<div class="genshin-detail-hero"><div class="genshin-detail-art"><span class="genshin-detail-emblem">✦</span>' +
       '<img class="genshin-detail-image" src="' + esc(detailImageUrl) + '" alt="' + title +
       '" loading="lazy" referrerpolicy="no-referrer"></div><div class="genshin-detail-heading">' +
-      '<span class="genshin-card-type">GENSHIN IMPACT · ' + esc(({characters:"ДҮР",weapons:"ЗЭВСЭГ",artifacts:"ARTIFACT",materials:"МАТЕРИАЛ",enemies:"ДАЙСАН"})[genshinState.type] || "МЭДЭЭЛЭЛ") + '</span><h3>' + title +
+      '<span class="genshin-card-type">GENSHIN IMPACT · ' + esc(({characters:"ДҮР",weapons:"ЗЭВСЭГ",artifacts:"АРТЕФАКТЫН БАГЦ",materials:"МАТЕРИАЛ",enemies:"ДАЙСАН"})[genshinState.type] || "МЭДЭЭЛЭЛ") + '</span><h3>' + title +
       '</h3>' + description + '</div></div>' +
       '<section class="genshin-basic-section"><h4>Үндсэн мэдээлэл</h4>' +
       (fields.length ? '<div class="genshin-detail-overview">' + fields.join("") + '</div>' : '<p class="small muted">Үндсэн мэдээлэл эх сурвалжид байхгүй байна.</p>') +
