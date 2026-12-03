@@ -3436,3 +3436,23 @@ body.room-create-popup-open { overflow:hidden; }
 .community-room-admin-dropdown button{display:block;width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .community-room-admin-dropdown button:hover{background:rgba(100,150,220,.14)}
 .community-room-admin-dropdown .danger-text{color:var(--danger,#ef6b75)}
+
+
+/* Room edit dialog: render as a true viewport modal, independent of the sidebar layout. */
+.room-edit-backdrop{position:fixed!important;inset:0!important;z-index:10000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px!important;overflow-y:auto!important;background:rgba(3,8,18,.78)!important;backdrop-filter:blur(5px)}
+.room-edit-dialog{position:relative!important;width:min(520px,100%)!important;max-height:min(88dvh,760px)!important;overflow-y:auto!important;margin:auto!important;padding:22px!important;border:1px solid var(--border,#29405b)!important;border-radius:16px!important;background:var(--panel,#101d2d)!important;color:var(--text,#e8eef8)!important;box-shadow:0 24px 80px rgba(0,0,0,.55)!important}
+.room-edit-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-bottom:16px!important}
+.room-edit-heading h3{margin:0!important;font-size:18px!important}
+.room-edit-close{width:34px!important;height:34px!important;border:1px solid var(--border,#29405b)!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font-size:22px!important;cursor:pointer!important}
+#room-edit-form{display:grid!important;gap:13px!important}
+#room-edit-form>label{display:grid!important;gap:6px!important;font-size:13px!important;color:var(--muted,#aebbd0)!important}
+#room-edit-form input:not([type=file]),#room-edit-form select,#room-edit-form textarea{width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid var(--border,#29405b)!important;border-radius:9px!important;background:var(--input,#0b1726)!important;color:var(--text,#e8eef8)!important;font:inherit!important}
+#room-edit-form textarea{min-height:92px!important;resize:vertical!important}
+.room-edit-logo-wrap{display:flex!important;align-items:center!important;gap:12px!important}
+.room-edit-logo-preview{width:64px!important;height:64px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:12px!important;background:#1b2b42!important}
+.room-edit-logo-preview img{width:100%!important;height:100%!important;object-fit:cover!important}
+.room-edit-logo-button{display:inline-flex!important;align-items:center!important;gap:8px!important;padding:8px 11px!important;border:1px solid var(--border,#29405b)!important;border-radius:9px!important;cursor:pointer!important}
+.room-edit-logo-button input{max-width:180px!important;font-size:12px!important}
+.room-edit-footer{display:flex!important;justify-content:flex-end!important;gap:9px!important;padding-top:6px!important}
+#room-edit-status{min-height:18px!important;overflow-wrap:anywhere!important}
+@media(max-width:600px){.room-edit-backdrop{padding:12px!important;align-items:center!important}.room-edit-dialog{padding:17px!important;max-height:90dvh!important}}
