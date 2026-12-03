@@ -1618,8 +1618,6 @@
       return `<article class="community-room-card">
         <button class="community-room-profile-trigger" type="button" data-room-profile="${esc(room.id)}" aria-label="${esc(room.title)} өрөөний профайл нээх">
           <span class="community-room-logo" aria-hidden="true">${esc(logo)}</span>
-          <span class="community-room-name">${esc(room.title)}</span>
-          <span class="community-room-profile-arrow" aria-hidden="true">↗</span>
         </button>
       </article>`;
     }).join("");
@@ -1680,6 +1678,7 @@
     state.activeCommunityRoomId = roomId;
     state.activeCommunityRoom = room;
     const panel = $("room-chat-panel");
+    panel.classList.add("is-active");
     panel.innerHTML = '<div class="muted small">Чат ачаалж байна…</div>';
     try {
       const data = await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/messages");
@@ -1714,7 +1713,7 @@
     const msgBox = $("room-chat-messages");
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
     $("room-leave-btn").onclick = async () => {
-      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
+      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.classList.remove("is-active"); panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
       catch(err) { showGlobalNotice(err.message,"error"); }
     };
     $("room-message-form").onsubmit = async e => {
