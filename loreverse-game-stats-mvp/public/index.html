@@ -607,6 +607,36 @@
     </div>
   </div>
 
+  <!-- NEW USER ONBOARDING -->
+  <div class="modal-backdrop" id="onboarding-modal" hidden role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-card onboarding-card">
+      <div class="section-header">
+        <div><p class="eyebrow">LOREVERSE GAME · ЭХНИЙ ТОХИРГОО</p><h2 id="onboarding-title">Тоглогчийн бүртгэлээ тохируулна уу</h2><p class="muted small">Нэг дэлгэцээс үндсэн мэдээлэл болон тоглоомуудаа тохируулна.</p></div>
+      </div>
+      <form id="onboarding-form">
+        <h3>1. Үндсэн профайл</h3>
+        <div class="form-grid">
+          <label>Тоглогчийн нэр *<input id="onboard-name" required minlength="2" maxlength="40" placeholder="Харагдах нэр"></label>
+          <label>Улс / бүс<input id="onboard-country" maxlength="60" placeholder="Монгол"></label>
+          <label class="wide">Танилцуулга<textarea id="onboard-bio" maxlength="240" placeholder="Өөрийнхөө тухай товч бичнэ үү"></textarea></label>
+          <label class="wide">Аватар зураг<input id="onboard-avatar" type="url" maxlength="1000" placeholder="https://..."></label>
+        </div>
+        <div class="onboarding-divider"></div>
+        <h3>2. Тоглодог тоглоомууд</h3>
+        <p class="muted small">Олон тоглоом сонгож болно. Дараа өөрчилж болно.</p>
+        <div id="onboard-games" class="onboarding-games"></div>
+        <div class="onboarding-divider"></div>
+        <h3>3. Steam аккаунт</h3>
+        <div class="onboarding-steam"><strong>Steam аккаунттай юу?</strong><p class="muted small">Steam холболтыг дараа нь тохиргооноос үргэлжлүүлж болно. Нууц үгээ LOREVERSE-д бүү оруул.</p><span class="muted small">Steam холбох нь одоогоор энэ бүртгэлийн алхамд идэвхжээгүй.</span></div>
+        <div class="onboarding-divider"></div>
+        <h3>4. Профайлын нууцлал</h3>
+        <label>Харагдах байдал<select id="onboard-visibility"><option value="private">Хувийн — зөвхөн надад</option><option value="public">Нийтийн — бусад хэрэглэгч харна</option></select></label>
+        <div id="onboard-message" class="small muted" aria-live="polite"></div>
+        <div class="actions-row onboarding-actions"><button class="btn" type="submit" id="onboard-submit">Бүртгэлээ дуусгах</button><button class="btn secondary" type="button" id="onboard-skip">Алгасах</button></div>
+      </form>
+    </div>
+  </div>
+
   <!-- SETTINGS & ACCOUNT MODAL -->
   <div class="modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-card">
@@ -639,7 +669,7 @@
   <script src="/auth-helper.js" defer></script>
   <script src="/storage-helper.js" defer></script>
   <script src="/ui-helper.js" defer></script>
-  <script src="/app.js?v=loreverse-profile-edit-toggle-20261203-1" defer></script>
+  <script src="/app.js?v=loreverse-onboarding-single-screen-20261203-1" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
