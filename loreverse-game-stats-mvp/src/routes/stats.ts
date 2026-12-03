@@ -61,6 +61,126 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
     }
   });
 
+  // Read Steam account overview from the three official Web API interfaces.
+  // SteamID is always loaded from the current user's verified link; it is never accepted from the client.
+  router.get("/steam/profile", requireAuth, async (req, res, next) => {
+    if (!steamClient.isConfigured()) return res.status(503).json({ error: "STEAM_API_KEY серверт тохируулаагүй байна." });
+    try {
+      const { data: link, error } = await req.userDb!
+        .from("game_external_links")
+        .select("external_id, verified")
+        .eq("user_id", req.authUser!.id)
+        .eq("provider", "steam")
+        .eq("verified", true)
+        .maybeSingle();
+      if (error) return res.status(400).json({ error: error.message });
+      const steamId = String(link?.external_id || "");
+      if (!link?.verified || !/^\\d{17}$/.test(steamId)) {
+        return res.status(403).json({ error: "Эхлээд Steam аккаунтаа баталгаажуулж холбоно уу." });
+      }
+
+      const methods = await Promise.allSettled([
+        steamClient.get<any>("ISteamUser/GetPlayerSummaries", { steamids: steamId }),
+        steamClient.get<any>("ISteamUser/GetPlayerBans", { steamids: steamId }),
+        steamClient.get<any>("IPlayerService/GetSteamLevel", { steamid: steamId }),
+        steamClient.get<any>("IPlayerService/GetBadges", { steamid: steamId })
+      ]);
+      const value = (i: number) => methods[i].status === "fulfilled" ? methods[i].value : null;
+      const player = value(0)?.response?.players?.[0] ?? null;
+      if (!player) return res.status(502).json({ error: "Steam профайлын мэдээлэл авах боломжгүй байна. Privacy тохиргоогоо шалгана уу." });
+      const ban = value(1)?.players?.[0] ?? null;
+      const badges = value(3)?.response?.badges ?? [];
+      return res.json({
+        steamId,
+        profile: {
+          personaName: String(player.personaname || ""),
+          avatar: String(player.avatarfull || player.avatarmedium || ""),
+          profileUrl: String(player.profileurl || ""),
+          visibility: Number(player.communityvisibilitystate || 0),
+          lastLogoff: player.lastlogoff ?? null,
+          countryCode: player.loccountrycode ?? null
+        },
+        bans: ban ? {
+          communityBanned: Boolean(ban.CommunityBanned),
+          vacBanned: Boolean(ban.VACBanned),
+          numberOfVacBans: Number(ban.NumberOfVACBans || 0),
+          gameBans: Number(ban.NumberOfGameBans || 0),
+          daysSinceLastBan: Number(ban.DaysSinceLastBan || 0)
+        } : null,
+        steamLevel: value(2)?.response?.player_level ?? null,
+        badges: {
+          count: badges.length,
+          totalXp: Number(value(3)?.response?.player_xp || 0),
+          playerLevel: Number(value(3)?.response?.player_level || 0),
+          items: badges.slice(0, 30).map((b: any) => ({
+            badgeId: Number(b.badgeid || 0),
+            level: Number(b.level || 0),
+            xp: Number(b.xp || 0),
+            scarcity: Number(b.scarcity || 0)
+          }))
+        },
+        availability: {
+          bans: methods[1].status === "fulfilled",
+          level: methods[2].status === "fulfilled",
+          badges: methods[3].status === "fulfilled"
+        },
+        syncedAt: new Date().toISOString()
+      });
+    } catch (e) { next(e); }
+  });
+
+  // Per-game ISteamUserStats data. Availability is game-specific and depends on the game's published stats/privacy.
+  router.get("/steam/game", requireAuth, async (req, res, next) => {
+    if (!steamClient.isConfigured()) return res.status(503).json({ error: "STEAM_API_KEY серверт тохируулаагүй байна." });
+    const appId = Number(req.query.appid);
+    if (!Number.isSafeInteger(appId) || appId <= 0 || appId > 2147483647) {
+      return res.status(400).json({ error: "Зөв Steam AppID оруулна уу." });
+    }
+    try {
+      const { data: link, error } = await req.userDb!
+        .from("game_external_links")
+        .select("external_id, verified")
+        .eq("user_id", req.authUser!.id)
+        .eq("provider", "steam")
+        .eq("verified", true)
+        .maybeSingle();
+      if (error) return res.status(400).json({ error: error.message });
+      const steamId = String(link?.external_id || "");
+      if (!link?.verified || !/^\\d{17}$/.test(steamId)) {
+        return res.status(403).json({ error: "Эхлээд Steam аккаунтаа баталгаажуулж холбоно уу." });
+      }
+      const methods = await Promise.allSettled([
+        steamClient.get<any>("ISteamUserStats/GetPlayerAchievements", { steamid: steamId, appid: String(appId) }),
+        steamClient.get<any>("ISteamUserStats/GetUserStatsForGame", { steamid: steamId, appid: String(appId) }),
+        steamClient.get<any>("ISteamUserStats/GetSchemaForGame", { appid: String(appId) }),
+        steamClient.get<any>("ISteamUserStats/GetGlobalAchievementPercentagesForApp", { gameid: String(appId) })
+      ]);
+      const result = (i: number) => methods[i].status === "fulfilled" ? methods[i].value : null;
+      const achievements = result(0)?.playerstats?.achievements ?? [];
+      const userStats = result(1)?.playerstats?.stats ?? [];
+      const schema = result(2)?.game ?? {};
+      const global = result(3)?.achievementpercentages?.achievements ?? [];
+      return res.json({
+        appId,
+        gameName: schema.gameName || result(1)?.playerstats?.gameName || "",
+        achievements: achievements.map((a: any) => ({
+          apiName: String(a.apiname || ""),
+          achieved: Number(a.achieved || 0) === 1,
+          unlockTime: Number(a.unlocktime || 0) || null,
+          globalPercent: Number(global.find((g: any) => g.name === a.apiname)?.percent || 0)
+        })),
+        stats: userStats.map((s: any) => ({ name: String(s.name || ""), value: s.value ?? null })),
+        availability: {
+          playerAchievements: methods[0].status === "fulfilled",
+          userStats: methods[1].status === "fulfilled",
+          schema: methods[2].status === "fulfilled",
+          globalAchievementPercentages: methods[3].status === "fulfilled"
+        },
+        syncedAt: new Date().toISOString()
+      });
+    } catch (e) { next(e); }
+  });
+
   router.post("/manual", requireAuth, async (req, res, next) => {
     const parsed = manualStatsInput.safeParse(req.body);
     if (!parsed.success) {
