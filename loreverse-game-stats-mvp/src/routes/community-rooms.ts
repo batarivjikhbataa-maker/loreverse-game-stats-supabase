@@ -34,7 +34,7 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
         ? await req.userDb!.from("community_room_members").select("room_id,user_id").in("room_id",ids).eq("user_id",req.authUser!.id)
         : {data:[]};
       const memberIds=new Set((members??[]).map((m:any)=>m.room_id));
-      res.json({rooms:rooms.map((r:any)=>({...mapRoom(r),memberCount:Number(r.member_count??0),isMember:memberIds.has(r.id)}))});
+      res.json({rooms:rooms.map((r:any)=>({...mapRoom(r),memberCount:Number(r.member_count??0),isMember:memberIds.has(r.id) || r.created_by===req.authUser!.id}))});
     } catch(e){next(e);}
   });
 
