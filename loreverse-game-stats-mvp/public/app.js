@@ -416,7 +416,7 @@
           const source = raw && typeof raw === "object" && !Array.isArray(raw) && raw.result !== undefined ? raw.result : raw;
           const items = Array.isArray(source) ? source : source && typeof source === "object" ? Object.entries(source).map(([key,value]) => value && typeof value === "object" ? { name:key, ...value } : { name:key, description:value }) : [];
           if (!items.length) { output.innerHTML = '<div class="empty-box">Энэ ангиллын мэдээлэл одоогоор олдсонгүй.</div>'; return; }
-          const visibleItems = items.slice(0, 80);
+          const visibleItems = items.slice(0, 500);
           const fieldLabels = {
             name:"Нэр", Name:"Нэр", title:"Гарчиг", description:"Тайлбар", desc:"Тайлбар",
             rarity:"Ховор чанар", stars:"Од", element:"Элемент", weaponType:"Зэвсгийн төрөл",
@@ -480,23 +480,47 @@
             if (!item) return;
             const name = item.name || item.Name || item.title || item.key || "Тоглоомын мэдээлэл";
             const image = output.querySelector('[data-gi-item-index="' + index + '"] img');
-            const entries = Object.entries(item).filter(([key, value]) =>
-              !/^(images|icon|iconURL|url|filename)$/i.test(key) && value != null && value !== ""
-            );
-            const detailRows = await Promise.all(entries.map(async ([key, value]) => {
-              let formatted = formatValue(value);
-              if (typeof value === "string" && /description|desc|story|effect|passive|skill|burst|setbonus|location/i.test(key)) formatted = await translateText(value);
-              return '<div class="gi-detail-row"><strong>' + esc(fieldLabels[key] || key.replace(/([A-Z])/g, " $1")) + '</strong><span>' + esc(formatted) + '</span></div>';
-            }));
             const modal = document.createElement("div");
             modal.className = "gi-detail-backdrop";
             modal.innerHTML = '<section class="gi-detail-modal" role="dialog" aria-modal="true" aria-label="' + esc(name) + '">' +
-              '<header><div><span class="kicker">GENSHIN IMPACT · ДЭЛГЭРЭНГҮЙ</span><h2>' + esc(name) + '</h2></div><button type="button" class="btn secondary sm" data-gi-detail-close>Хаах</button></header>' +
+              '<header><div><span class="kicker">GENSHIN IMPACT · ДЭЛГЭРЭНГҮЙ МЭДЭЭЛЭЛ</span><h2>' + esc(name) + '</h2></div><button type="button" class="btn secondary sm" data-gi-detail-close>Хаах</button></header>' +
               (image && image.src ? '<img class="gi-detail-art" src="' + esc(image.src) + '" alt="' + esc(name) + '">' : '') +
-              '<div class="gi-detail-fields">' + detailRows.join("") + '</div></section>';
+              '<div class="empty-box" data-gi-detail-loading>Дэлгэрэнгүй мэдээлэл ачаалж байна…</div><div data-gi-detail-content></div></section>';
             output.appendChild(modal);
-            modal.querySelector("[data-gi-detail-close]").onclick = () => modal.remove();
-            modal.addEventListener("click", event => { if (event.target === modal) modal.remove(); });
+            const close = () => modal.remove();
+            modal.querySelector("[data-gi-detail-close]").onclick = close;
+            modal.addEventListener("click", event => { if (event.target === modal) close(); });
+            const content = modal.querySelector("[data-gi-detail-content]");
+            try {
+              const entries = Object.entries(item).filter(([key, value]) =>
+                !/^(images|icon|iconURL|url|filename)$/i.test(key) && value != null && value !== ""
+              );
+              const detailRows = await Promise.all(entries.map(async ([key, value]) => {
+                let formatted = formatValue(value);
+                if (typeof value === "string" && /description|desc|story|effect|passive|skill|burst|setbonus|location|lore|overview/i.test(key)) formatted = await translateText(value);
+                return '<div class="gi-detail-row"><strong>' + esc(fieldLabels[key] || key.replace(/([A-Z])/g, " $1")) + '</strong><span>' + esc(formatted) + '</span></div>';
+              }));
+              let statsSection = "";
+              if (["characters", "weapons"].includes(folder)) {
+                try {
+                  const statsParams = new URLSearchParams({ folder, name });
+                  const statsResponse = await fetch("/api/profiles/genshin-stats?" + statsParams.toString());
+                  if (statsResponse.ok) {
+                    const statsPayload = await statsResponse.json();
+                    const statsValue = statsPayload.result;
+                    if (statsValue && Object.keys(statsValue).length) {
+                      const statsText = formatValue(statsValue);
+                      statsSection = '<section class="gi-detail-section"><h3>Түвшний өсөлт ба суурь үзүүлэлт</h3><div class="gi-detail-fields"><div class="gi-detail-row"><strong>Түвшин / өсөлтийн өгөгдөл</strong><span>' + esc(await translateText(statsText)) + '</span></div></div></section>';
+                    }
+                  }
+                } catch { /* Stats are optional if the upstream endpoint is unavailable. */ }
+              }
+              const categoryTitle = ({characters:"Дүрийн мэдээлэл",weapons:"Зэвсгийн мэдээлэл",artifacts:"Артефактын мэдээлэл",materials:"Материалын мэдээлэл",talents:"Авьяас чадварын мэдээлэл",constellations:"Одны орны мэдээлэл",domains:"Домэйны мэдээлэл"})[folder] || "Дэлгэрэнгүй мэдээлэл";
+              content.innerHTML = '<section class="gi-detail-section"><h3>' + categoryTitle + '</h3><div class="gi-detail-fields">' + detailRows.join("") + '</div></section>' + statsSection;
+              modal.querySelector("[data-gi-detail-loading]")?.remove();
+            } catch (error) {
+              modal.querySelector("[data-gi-detail-loading]").textContent = "Мэдээлэл ачаалж чадсангүй. Дахин оролдоно уу.";
+            }
           };
           output.querySelectorAll("[data-gi-item-index]").forEach(card => {
             const open = () => openItemDetail(Number(card.dataset.giItemIndex));
