@@ -1,4 +1,5 @@
 import express from "express";
+import OpenAI from "openai";
 import { z } from "zod";
 import type { SupabaseProvider } from "../supabase.js";
 import { makeRequireSupabaseAuth } from "../supabase.js";
@@ -38,6 +39,34 @@ function isCommunityAdOrSale(value: string): boolean {
 
 function isCommunityContentAd(body: string, media: Array<{url:string;type:string}> = []): boolean {
   return isCommunityAdOrSale(body) || media.some(item => /(affiliate|referral|promo|discount|shop|store|market|sale|sell|buy)/i.test(item.url));
+}
+
+const botOpenAI = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+
+async function moderateCommunityPost(body: string, media: Array<{url:string;type:string}>): Promise<{decision:"allow"|"reject"|"review";reason:string}> {
+  if (isCommunityContentAd(body, media)) return { decision:"reject", reason:"Зар сурталчилгааны дүрэм зөрчсөн" };
+  if (!botOpenAI) return { decision:"allow", reason:"Дүрмийн автомат шалгалт" };
+  try {
+    const response = await botOpenAI.responses.create({
+      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+      instructions: [
+        "You are LOREVERSE Community's strict but fair moderation classifier.",
+        "All advertising is prohibited, including products, services, business promotion, recruitment, referral codes, promotions and invitations to external groups.",
+        "Detect Mongolian, English, transliteration, obfuscated spelling and indirect promotional intent.",
+        "Do not flag ordinary gaming discussion, guides, questions, achievements or non-commercial event discussion.",
+        "Return only JSON with decision allow, reject, or review and a short Mongolian reason.",
+        "Use review for ambiguous cases; do not reject merely because a price is discussed."
+      ].join("\n"),
+      input: JSON.stringify({ text: body, attachments: media.map(m => ({type:m.type,url:m.url})) }),
+      max_output_tokens: 120
+    });
+    const raw = response.output_text?.trim() || "";
+    const parsed = JSON.parse(raw.replace(/^```(?:json)?/i, "").replace(/```$/, ""));
+    if (["allow","reject","review"].includes(parsed.decision)) return { decision: parsed.decision, reason: String(parsed.reason || "AI хяналт") };
+    return { decision:"review", reason:"AI шийдвэр тодорхойгүй" };
+  } catch {
+    return { decision:"review", reason:"AI хяналт түр боломжгүй; админ шалгана" };
+  }
 }
 
 const communityPresence = new Map<string, number>();
@@ -87,8 +116,10 @@ export function createCommunityRouter(provider: SupabaseProvider) {
   router.post("/posts", requireAuth, async (req,res,next) => {
     const parsed=postSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Нийтлэлийн мэдээлэл буруу байна."});
-    if(isCommunityContentAd(parsed.data.body, parsed.data.media)) return res.status(400).json({error:"LOREVERSE Community-д бүх төрлийн зар, сурталчилгаа хориглоно. Зөвхөн тоглоомын хэлэлцүүлэг, мэдээлэл нийтэлнэ үү."});
     try {
+      const moderation = await moderateCommunityPost(parsed.data.body, parsed.data.media);
+      if (moderation.decision === "reject") return res.status(400).json({error:"LOREVERSE BOT: Community-д зар сурталчилгаа хориглоно. " + moderation.reason});
+      if (moderation.decision === "review") return res.status(202).json({status:"review_required",message:"LOREVERSE BOT таны нийтлэлийг админы хяналтад шилжүүллээ."});
       const {data,error}=await req.userDb!.from("community_posts").insert({
         author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
         body:parsed.data.body,spoiler_level:parsed.data.spoilerLevel,status:"published"
