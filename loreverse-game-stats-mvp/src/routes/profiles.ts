@@ -29,6 +29,85 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
   router.post("/lookup", requireAuth, async (req, res) => {
     const gameId = typeof req.body?.gameId === "string" ? req.body.gameId : "";
     const steamId = typeof req.body?.playerIdentifier === "string" ? req.body.playerIdentifier.trim() : "";
+
+    if (gameId === "genshin_impact") {
+      const uid = steamId;
+      if (!/^\\d{8,10}$/.test(uid)) {
+        return res.status(400).json({ error: "Genshin Impact UID нь 8–10 оронтой тоо байх ёстой." });
+      }
+      try {
+        const response = await fetch(`https://enka.network/api/uid/${encodeURIComponent(uid)}/`, {
+          headers: { "User-Agent": "LOREVERSE-Game/1.0 (public player profile lookup)", Accept: "application/json" },
+          signal: AbortSignal.timeout(12000)
+        });
+        if (response.status === 404) return res.status(404).json({ error: "Genshin профайл олдсонгүй эсвэл Showcase нээлттэй биш байна." });
+        if (response.status === 429) return res.status(429).json({ error: "Enka.Network хүсэлтийн хязгаарт хүрлээ. Түр хүлээгээд дахин оролдоно уу." });
+        if (!response.ok) return res.status(502).json({ error: `Genshin мэдээллийн эх сурвалж алдаа буцаалаа (${response.status}).` });
+        const data = await response.json() as Record<string, any>;
+        const player = data.playerInfo || {};
+        const characters = Array.isArray(data.avatarInfoList) ? data.avatarInfoList.slice(0, 12).map((c: any) => {
+          const props = c.fightPropMap || {};
+          const weapon = (c.equipList || []).find((e: any) => e.weapon);
+          const artifacts = (c.equipList || []).filter((e: any) => e.reliquary);
+          return {
+            avatarId: c.avatarId ?? c.avatarID ?? null,
+            level: Number(c.propMap?.["4001"]?.val ?? c.level ?? 0) || null,
+            constellation: Array.isArray(c.talentIdList) ? c.talentIdList.length : 0,
+            friendship: c.fetterInfo?.expLevel ?? null,
+            stats: {
+              hp: props["2000"] ?? props["1"] ?? null,
+              atk: props["2001"] ?? props["4"] ?? null,
+              def: props["2002"] ?? props["7"] ?? null,
+              critRate: props["20"] ?? null,
+              critDmg: props["22"] ?? null,
+              energyRecharge: props["23"] ?? null,
+              elementalMastery: props["28"] ?? null
+            },
+            weapon: weapon ? {
+              id: weapon.itemId, level: weapon.weapon?.level ?? null,
+              refinement: weapon.weapon?.affixMap ? Object.values(weapon.weapon.affixMap)[0] : null,
+              rarity: weapon.flat?.rankLevel ?? null
+            } : null,
+            artifacts: artifacts.map((a: any) => ({
+              id: a.itemId, level: a.reliquary?.level ?? null,
+              rarity: a.flat?.rankLevel ?? null, setNameHash: a.flat?.setNameTextMapHash ?? null,
+              mainStat: a.flat?.reliquaryMainstat ?? null,
+              substats: a.flat?.reliquarySubstats ?? []
+            }))
+          };
+        }) : [];
+        const showList = Array.isArray(player.showAvatarInfoList) ? player.showAvatarInfoList : [];
+        res.setHeader("Cache-Control", "public, max-age=300");
+        return res.json({
+          profile: {
+            displayName: String(player.nickname || `Genshin ${uid}`),
+            avatarUrl: "",
+            playerIdentifier: uid,
+            levelRank: player.worldLevel == null ? (player.level == null ? "" : `AR ${player.level}`) : `World Level ${player.worldLevel}`,
+            bio: String(player.signature || ""),
+            gameName: "Genshin Impact",
+            gameId, source: "enka_network_public_showcase", verified: false
+          },
+          details: {
+            genshin: {
+              uid, nickname: player.nickname || null, signature: player.signature || "",
+              adventureRank: player.level ?? null, worldLevel: player.worldLevel ?? null,
+              achievements: player.finishAchievementNum ?? null,
+              abyssFloor: player.towerFloorIndex ?? null, abyssChamber: player.towerLevelIndex ?? null,
+              namecardId: player.namecardId ?? null, profilePictureAvatarId: player.profilePicture?.avatarId ?? null,
+              showcasedCharacters: showList.map((c: any) => ({ avatarId: c.avatarId, level: c.level, costumeId: c.costumeId ?? null })),
+              characters, showcaseCount: characters.length, ttl: data.ttl ?? null,
+              showcasePublic: characters.length > 0
+            }
+          },
+          notice: "Enka.Network-ээс татсан нийтийн Showcase мэдээлэл. Зөвхөн тоглогчийн Showcase-д тавьсан дүрүүд харагдана. Нууцалсан мэдээлэл, бүх дүрийн жагсаалт болон эзэмшлийг баталгаажуулахгүй."
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Genshin UID хайлт амжилтгүй.";
+        return res.status(502).json({ error: message });
+      }
+    }
+
     if (!["cs2", "dota2"].includes(gameId)) {
       return res.status(400).json({ error: "Автоматик хайлт одоогоор зөвхөн CS2 болон Dota 2 (Steam) дээр боломжтой." });
     }
