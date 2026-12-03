@@ -2531,3 +2531,96 @@ input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* LOREVERSE homepage composition — dashboard-only hero and balanced mobile grid */
+#sec-dashboard { gap: 22px; }
+#sec-dashboard > .hero { margin-bottom: 2px; }
+#sec-dashboard > .section-header { margin-bottom: -2px; }
+#sec-dashboard > .kpi-grid { align-items: stretch; }
+#sec-dashboard > .kpi-grid .kpi-card {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#sec-dashboard > .grid-2 > .panel { min-width: 0; }
+#sec-dashboard > .panel #dash-catalog-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+#sec-dashboard > .panel #dash-catalog-preview .item-card {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 13px;
+  background: linear-gradient(155deg, #182b45, #101d30);
+}
+#sec-dashboard > .panel #dash-catalog-preview .thumb-box {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+}
+#sec-dashboard > .panel #dash-catalog-preview .item-card h3 {
+  font-size: 15px;
+  line-height: 1.35;
+}
+#sec-dashboard > .panel #dash-catalog-preview .item-card p {
+  min-height: 3.2em;
+  line-height: 1.5;
+}
+#sec-dashboard > .panel #dash-catalog-preview .item-card .btn { width: 100%; }
+#hero-banner .hero-copy { max-width: 620px; }
+#hero-banner .hero-auth-badge {
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(129, 178, 238, .25);
+  border-radius: 9px;
+  background: rgba(7, 17, 31, .38);
+  padding: 8px 11px;
+  margin: 10px 0 12px;
+  color: #c7ddf8;
+  font-size: 12px;
+}
+#hero-banner .actions-row { flex-wrap: wrap; }
+#hero-banner .featured-banner { min-height: 330px; }
+#hero-banner .featured-banner-scrim { min-height: 330px; }
+@media (max-width: 900px) {
+  #sec-dashboard > .panel #dash-catalog-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  #sec-dashboard { gap: 14px; }
+  #sec-dashboard > .hero { padding: 15px; }
+  #hero-banner .hero-split { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #hero-banner .hero-copy { max-width: none; }
+  #hero-banner .hero h1 { max-width: 19ch; font-size: clamp(25px, 6.6vw, 33px); }
+  #hero-banner .lead { font-size: 13px; line-height: 1.55; }
+  #hero-banner .actions-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #hero-banner .actions-row .btn:first-child { grid-column: 1 / -1; }
+  #hero-banner .actions-row .btn { width: 100%; padding-inline: 9px; }
+  #hero-banner .featured-banner,
+  #hero-banner .featured-banner-scrim { min-height: 220px; }
+  #hero-banner .featured-banner-scrim { padding: 14px; }
+  #hero-banner .featured-banner-scrim p { font-size: 12px; line-height: 1.5; }
+  #sec-dashboard > .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #sec-dashboard > .kpi-grid .kpi-card { min-height: 96px; padding: 12px; }
+  #sec-dashboard > .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #sec-dashboard > .grid-2 .panel { padding: 12px; }
+  #sec-dashboard > .grid-2 .section-header { display: grid; gap: 8px; }
+  #sec-dashboard > .grid-2 .section-header .btn { width: 100%; }
+  #sec-dashboard > .panel #dash-catalog-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #sec-dashboard > .panel #dash-catalog-preview .item-card { padding: 9px; gap: 9px; }
+  #sec-dashboard > .panel #dash-catalog-preview .item-card h3 { font-size: 13px; }
+  #sec-dashboard > .panel #dash-catalog-preview .item-card p { font-size: 11px; min-height: 0; }
+  #sec-dashboard > .panel #dash-catalog-preview .meta-line { font-size: 10px; gap: 4px; }
+  #sec-dashboard > .panel #dash-catalog-preview .btn { min-height: 36px; font-size: 11px; }
+}
+@media (max-width: 380px) {
+  #sec-dashboard > .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  #sec-dashboard > .panel #dash-catalog-preview { grid-template-columns: minmax(0, 1fr); }
+  #hero-banner .actions-row { grid-template-columns: minmax(0,1fr); }
+  #hero-banner .actions-row .btn:first-child { grid-column: auto; }
+}
