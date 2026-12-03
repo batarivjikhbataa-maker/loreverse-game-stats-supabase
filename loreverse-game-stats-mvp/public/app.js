@@ -3269,10 +3269,10 @@
 
   async function init() {
     // Bind critical navigation and authentication controls before optional DOM restructuring.
+    bindCommunityPostForm();
     bindEvents();
     try {
       mountUnifiedProfileDashboard();
-      bindCommunityPostForm();
     } catch (err) {
       console.error("Unified profile dashboard initialization failed:", err);
     }
