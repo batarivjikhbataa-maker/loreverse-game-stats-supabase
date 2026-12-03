@@ -52,6 +52,79 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     }
   });
 
+  // Resolve Genshin catalogue artwork from the community Fandom image library.
+  // Return the real MediaWiki image URL instead of guessing CDN paths.
+  router.get("/genshin-image", async (req, res) => {
+    const name = typeof req.query.name === "string" ? req.query.name.trim().slice(0, 100) : "";
+    const folder = typeof req.query.folder === "string" ? req.query.folder.toLowerCase() : "characters";
+    const prefixes: Record<string, string> = {
+      characters: "Character",
+      weapons: "Weapon",
+      artifacts: "Artifact",
+      materials: "Item",
+      talents: "Talent",
+      constellations: "Constellation",
+      domains: "Domain"
+    };
+    if (!name || !prefixes[folder]) return res.status(400).json({ error: "Зургийн хайлтын мэдээлэл дутуу байна." });
+    try {
+      const apiUrl = new URL("https://genshin-impact.fandom.com/api.php");
+      apiUrl.searchParams.set("action", "query");
+      apiUrl.searchParams.set("format", "json");
+      apiUrl.searchParams.set("formatversion", "2");
+      apiUrl.searchParams.set("list", "search");
+      apiUrl.searchParams.set("srnamespace", "6");
+      apiUrl.searchParams.set("srlimit", "10");
+      apiUrl.searchParams.set("srsearch", `"${prefixes[folder]} ${name}"`);
+      const searchResponse = await fetch(apiUrl, {
+        headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0 (Genshin catalogue image lookup)" },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!searchResponse.ok) return res.status(502).json({ error: "Fandom зургийн сан түр ажиллахгүй байна." });
+      const searchData = await searchResponse.json() as any;
+      const hits = Array.isArray(searchData?.query?.search) ? searchData.query.search : [];
+      if (!hits.length) return res.status(404).json({ error: "Fandom дээр тохирох зураг олдсонгүй." });
+      const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const ranked = hits.map((hit: any) => {
+        const title = String(hit.title || "").replace(/^File:/i, "");
+        const compact = title.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const exact = compact.includes(normalized) ? 2 : 0;
+        const icon = /icon|portrait|thumb/i.test(title) ? 1 : 0;
+        return { hit, score: exact + icon };
+      }).sort((x: any, y: any) => y.score - x.score);
+      const pageId = ranked[0]?.hit?.pageid;
+      if (!pageId) return res.status(404).json({ error: "Fandom зураг олдсонгүй." });
+      const imageUrl = new URL("https://genshin-impact.fandom.com/api.php");
+      imageUrl.searchParams.set("action", "query");
+      imageUrl.searchParams.set("format", "json");
+      imageUrl.searchParams.set("formatversion", "2");
+      imageUrl.searchParams.set("pageids", String(pageId));
+      imageUrl.searchParams.set("prop", "imageinfo");
+      imageUrl.searchParams.set("iiprop", "url|extmetadata");
+      imageUrl.searchParams.set("iiurlwidth", "320");
+      const imageResponse = await fetch(imageUrl, {
+        headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0 (Genshin catalogue image lookup)" },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!imageResponse.ok) return res.status(502).json({ error: "Fandom зургийн мэдээлэл авч чадсангүй." });
+      const imageData = await imageResponse.json() as any;
+      const page = imageData?.query?.pages?.[0];
+      const info = page?.imageinfo?.[0];
+      if (!info?.thumburl && !info?.url) return res.status(404).json({ error: "Зургийн URL олдсонгүй." });
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.json({
+        title: page.title,
+        url: info.thumburl || info.url,
+        originalUrl: info.url,
+        descriptionUrl: info.descriptionurl,
+        license: info.extmetadata?.LicenseShortName?.value || "Лицензийг эх хуудсаас шалгана уу",
+        attribution: info.extmetadata?.Artist?.value || ""
+      });
+    } catch {
+      return res.status(502).json({ error: "Fandom зургийн сангаас зураг хайхад алдаа гарлаа." });
+    }
+  });
+
   // Public Steam profile lookup for CS2 / Dota 2. This does not verify ownership.
   router.post("/lookup", requireAuth, async (req, res) => {
     const gameId = typeof req.body?.gameId === "string" ? req.body.gameId : "";
