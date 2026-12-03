@@ -701,6 +701,9 @@
         <button class="btn secondary sm community-refresh" type="button" id="community-refresh-btn">Шинэчлэх</button>
       </section>
       <div class="community-three-column">
+        <details class="community-mobile-accordion community-mobile-rooms">
+          <summary><span>Өрөөнүүд</span><small>Өрөө үүсгэх · Урилгын код · Идэвхтэй өрөө · Чат</small></summary>
+          <div class="community-mobile-accordion-content">
         <aside class="community-left-column" aria-label="Өрөөний удирдлага">
       <section class="panel rooms-panel" aria-labelledby="rooms-title">
         <div class="section-header">
@@ -729,6 +732,11 @@
             <div class="room-chat-empty"><strong>Өрөө сонгоно уу</strong><p class="small muted">Нэгдсэн өрөөгөө нээж багийн чатад орно.</p></div>
           </section>
         </aside>
+          </div>
+        </details>
+        <details class="community-mobile-accordion community-mobile-feed" open>
+          <summary><span>Community</span><small>Нийтлэл бичих · Нийтлэл харах · Хэлэлцүүлэг</small></summary>
+          <div class="community-mobile-accordion-content">
         <main class="community-center-column" aria-label="Нийгэмлэгийн нийтлэл">
       <article class="panel" id="community-compose-panel">
         <h3>Нийтлэл оруулах</h3>
@@ -760,7 +768,13 @@
           <button class="btn secondary sm" type="button" id="comm-search-btn">Шүүх</button>
         </div>
         <div id="community-post-list" class="community-post-list" aria-live="polite"></div>
-      </div>        </main>
+      </div>
+        </main>
+          </div>
+        </details>
+        <details class="community-mobile-accordion community-mobile-players">
+          <summary><span>Тоглогчид</span><small>Профайл · Тоглоомоор шүүх · Тоглогч хайх</small></summary>
+          <div class="community-mobile-accordion-content">
         <aside class="community-right-column" aria-label="Тоглогчдын профайл">
       <section class="panel community-players-panel" aria-labelledby="community-players-title">
         <div class="section-header">
@@ -772,7 +786,10 @@
           <button class="btn secondary sm" type="button" id="community-player-search-btn">Хайх</button>
         </div>
         <div id="community-player-list" class="community-player-list" aria-live="polite"></div>
-      </section>        </aside>
+      </section>
+        </aside>
+          </div>
+        </details>
       </div>
     </section>    <footer class="site-footer">
       <span>LOREVERSE GAME · Minimal Gaming Platform</span>
