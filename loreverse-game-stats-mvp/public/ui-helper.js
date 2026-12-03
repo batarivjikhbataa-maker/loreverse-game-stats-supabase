@@ -134,9 +134,15 @@
       if (img.dataset.fallbackBound === "1") return;
       img.dataset.fallbackBound = "1";
       img.addEventListener("error", () => {
-        const title = img.dataset.fallbackText || img.alt || "Зураг ачаалагдсангүй";
         const parent = img.parentElement;
         if (!parent) return;
+        const fallbackSrc = img.dataset.fallbackSrc || "";
+        if (fallbackSrc && !img.dataset.fallbackAttempted) {
+          img.dataset.fallbackAttempted = "1";
+          img.src = fallbackSrc;
+          return;
+        }
+        const title = img.dataset.fallbackText || img.alt || "Зураг ачаалагдсангүй";
         img.remove();
         const box = document.createElement("div");
         box.className = "thumb-fallback";
@@ -145,7 +151,7 @@
         label.textContent = title;
         const sub = document.createElement("div");
         sub.className = "small muted";
-        sub.textContent = "Зураг харагдах боломжгүй";
+        sub.textContent = "Зураг түр ачаалагдахгүй байна";
         box.append(label, sub);
         parent.appendChild(box);
       });
