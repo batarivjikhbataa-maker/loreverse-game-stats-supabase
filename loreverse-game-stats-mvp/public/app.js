@@ -1614,30 +1614,64 @@
       return;
     }
     el.innerHTML = rooms.map(room => {
-      const mine = room.createdBy === state.session?.user?.id;
-      const joined = Boolean(room.isMember);
-      const full = Number(room.memberCount || 0) >= Number(room.maxMembers || 0);
+      const logo = (String(room.title || "L").trim().slice(0, 2) || "L").toLocaleUpperCase("mn-MN");
       return `<article class="community-room-card">
-        <div class="community-room-card-head"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)}</div></div><span class="room-visibility">${room.visibility === "private" ? "Хувийн" : "Нээлттэй"}</span></div>
-        ${room.description ? `<p class="small muted room-description">${esc(room.description)}</p>` : ""}
-        <div class="room-meta"><span><strong>${Number(room.memberCount || (joined ? 1 : 0))}</strong> / ${Number(room.maxMembers)} гишүүн</span><span>${room.voiceEnabled ? "Дуут чаттай" : "Текст чат"}</span></div>
-        <div class="room-card-actions">
-          ${joined ? `<button class="btn sm" type="button" data-room-open="${esc(room.id)}">Өрөөнд орох</button>` : room.visibility === "public" ? `<button class="btn sm" type="button" data-room-join="${esc(room.id)}" ${full ? "disabled" : ""}>${full ? "Дүүрсэн" : "Нэгдэх"}</button>` : '<span class="small muted">Урилгын код шаардлагатай</span>'}
-          ${mine ? `<button class="btn danger sm" type="button" data-room-close="${esc(room.id)}">Хаах</button>` : ""}
-        </div>
+        <button class="community-room-profile-trigger" type="button" data-room-profile="${esc(room.id)}" aria-label="${esc(room.title)} өрөөний профайл нээх">
+          <span class="community-room-logo" aria-hidden="true">${esc(logo)}</span>
+          <span class="community-room-name">${esc(room.title)}</span>
+          <span class="community-room-profile-arrow" aria-hidden="true">↗</span>
+        </button>
       </article>`;
     }).join("");
-    el.querySelectorAll("[data-room-join]").forEach(btn => btn.onclick = async () => {
-      btn.disabled = true;
-      try { await api("/api/community/rooms/"+encodeURIComponent(btn.dataset.roomJoin)+"/join",{method:"POST",body:"{}"}); await loadCommunityRooms(); await openCommunityRoom(btn.dataset.roomJoin); }
-      catch(err) { showGlobalNotice(err.message,"error"); btn.disabled=false; }
+    el.querySelectorAll("[data-room-profile]").forEach(btn => {
+      btn.onclick = () => openCommunityRoomProfile(btn.dataset.roomProfile);
     });
-    el.querySelectorAll("[data-room-open]").forEach(btn => btn.onclick = () => openCommunityRoom(btn.dataset.roomOpen));
-    el.querySelectorAll("[data-room-close]").forEach(btn => btn.onclick = async () => {
-      if (!confirm("Энэ өрөөг хаах уу?")) return;
-      try { await api("/api/community/rooms/"+encodeURIComponent(btn.dataset.roomClose)+"/close",{method:"POST",body:"{}"}); state.activeCommunityRoomId=null; state.activeCommunityRoom=null; $("room-chat-panel").innerHTML='<div class="room-chat-empty"><strong>Өрөө хаагдлаа</strong></div>'; await loadCommunityRooms(); }
-      catch(err) { showGlobalNotice(err.message,"error"); }
-    });
+  }
+
+  function openCommunityRoomProfile(roomId) {
+    const room = (state.communityRooms || []).find(item => item.id === roomId);
+    if (!room) return;
+    const el = $("community-room-list");
+    if (!el) return;
+    const joined = Boolean(room.isMember);
+    const mine = room.createdBy === state.session?.user?.id;
+    const profile = document.createElement("div");
+    profile.className = "room-profile-backdrop";
+    profile.innerHTML = `<section class="room-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="room-profile-title">
+      <button class="room-profile-close" type="button" aria-label="Хаах">×</button>
+      <div class="room-profile-logo" aria-hidden="true">${esc((String(room.title || "L").trim().slice(0, 2) || "L").toLocaleUpperCase("mn-MN"))}</div>
+      <h3 id="room-profile-title">${esc(room.title)}</h3>
+      <p class="room-profile-game">${esc(room.gameName)}</p>
+      <div class="room-profile-facts">
+        <span>${room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө"}</span>
+        <span>${Number(room.memberCount || (joined ? 1 : 0))} / ${Number(room.maxMembers || 0)} гишүүн</span>
+        <span>${room.voiceEnabled ? "Дуут чат" : "Текст чат"}</span>
+      </div>
+      ${room.description ? `<p class="room-profile-description">${esc(room.description)}</p>` : ""}
+      <div class="room-profile-actions">
+        ${joined ? '<button class="btn sm" type="button" data-room-profile-open>Өрөөнд орох</button>' : room.visibility === "public" ? `<button class="btn sm" type="button" data-room-profile-join>Нэгдэх</button>` : '<span class="small muted">Хувийн өрөөнд урилгын кодоор нэгдэнэ.</span>'}
+        ${mine ? '<span class="small muted">Та энэ өрөөний эзэмшигч.</span>' : ""}
+      </div>
+    </section>`;
+    el.append(profile);
+    const close = () => profile.remove();
+    profile.querySelector(".room-profile-close").onclick = close;
+    profile.addEventListener("click", event => { if (event.target === profile) close(); });
+    const openBtn = profile.querySelector("[data-room-profile-open]");
+    if (openBtn) openBtn.onclick = async () => { close(); await openCommunityRoom(room.id); };
+    const joinBtn = profile.querySelector("[data-room-profile-join]");
+    if (joinBtn) joinBtn.onclick = async () => {
+      joinBtn.disabled = true;
+      try {
+        await api("/api/community/rooms/" + encodeURIComponent(room.id) + "/join", {method:"POST", body:"{}"});
+        close();
+        await loadCommunityRooms();
+        await openCommunityRoom(room.id);
+      } catch (err) {
+        showGlobalNotice(err.message, "error");
+        joinBtn.disabled = false;
+      }
+    };
   }
 
   async function openCommunityRoom(roomId) {
