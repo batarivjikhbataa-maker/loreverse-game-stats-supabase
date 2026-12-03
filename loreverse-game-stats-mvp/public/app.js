@@ -1644,11 +1644,7 @@
           openCommunityRoomProfile(room.id);
           return;
         }
-        state.activeCommunityRoomId = room.id;
-        state.activeCommunityRoom = room;
-        state.communityFeedMode = "room";
-        updateCommunityFeedTabs();
-        await loadCommunityRoomPosts(room.id);
+        await openCommunityRoom(room.id);
       };
     });
   }
