@@ -3471,3 +3471,19 @@ body.room-create-popup-open { overflow:hidden; }
 .room-role-row select{max-width:130px;min-width:95px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--input,var(--surface));color:inherit}
 .room-roles-status{display:block;min-height:18px}
 @media(max-width:520px){.room-roles-dialog{padding:15px}.room-role-row{grid-template-columns:minmax(0,1fr) auto}.room-role-row select{grid-column:1;grid-row:2;max-width:none;width:100%}.room-role-row [data-save-role]{grid-column:2;grid-row:2}}
+
+/* Room member profiles in the community right rail */
+.community-room-members-panel { margin-bottom:14px; }
+.community-room-members-list { display:grid; gap:7px; max-height:360px; overflow:auto; }
+.room-member-card { display:flex; align-items:center; gap:10px; width:100%; min-width:0; padding:8px; text-align:left; border:1px solid var(--border-subtle); border-radius:10px; background:var(--surface); color:var(--text); cursor:pointer; }
+.room-member-card:hover,.room-member-card:focus-visible { border-color:var(--blue-accent); background:var(--surface-elevated); }
+.room-member-avatar { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border-radius:50%; object-fit:cover; background:var(--surface-elevated); }
+.room-member-fallback { font-weight:700; color:var(--text-muted); }
+.room-member-copy { display:grid; min-width:0; gap:3px; }
+.room-member-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.room-member-copy small { color:var(--text-muted); font-size:11px; }
+.room-member-profile-backdrop { position:fixed; inset:0; z-index:150; display:grid; place-items:center; padding:16px; background:rgba(3,8,16,.78); }
+.room-member-profile-dialog { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; width:min(320px,100%); padding:28px 20px 22px; border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 20px 60px rgba(0,0,0,.4); }
+.room-member-profile-close { position:absolute; top:9px; right:10px; width:32px; height:32px; border:1px solid var(--border); border-radius:9px; background:var(--surface-elevated); color:var(--text); font-size:20px; cursor:pointer; }
+.room-member-profile-avatar { width:76px; height:76px; display:grid; place-items:center; object-fit:cover; border-radius:50%; background:var(--surface-elevated); font-size:24px; font-weight:700; }
+.room-member-profile-role { margin-top:5px; padding:5px 10px; border:1px solid var(--border); border-radius:20px; color:var(--text-muted); font-size:11px; }
