@@ -716,8 +716,9 @@
     el.querySelectorAll("[data-details-prof]").forEach(btn => {
       btn.onclick = async () => {
         const p = state.profiles.find(x => x.id === btn.dataset.detailsProf);
+        if (!p) return;
         const box = el.querySelector(`[data-profile-details="${CSS.escape(p.id)}"]`);
-        if (!p || !box) return;
+        if (!box) return;
         if (!box.hidden) { box.hidden = true; btn.textContent = "UID мэдээлэл харах"; return; }
         box.hidden = false;
         box.textContent = "Нийтийн тоглоомын мэдээлэл татаж байна…";
