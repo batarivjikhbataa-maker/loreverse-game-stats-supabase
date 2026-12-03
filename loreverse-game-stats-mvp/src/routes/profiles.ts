@@ -25,6 +25,122 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
   const router = express.Router();
   const requireAuth = makeRequireSupabaseAuth(provider);
 
+  // Main account profile sync for public player discovery and friend requests.
+  router.put("/social-profile", requireAuth, async (req, res, next) => {
+    const body = req.body ?? {};
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 60) : "";
+    const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim().slice(0, 1000) : "";
+    const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 400) : "";
+    const country = typeof body.country === "string" ? body.country.trim().slice(0, 80) : "";
+    const isPublic = body.isPublic === true;
+    if (displayName.length < 2) return res.status(400).json({ error: "Тоглогчийн нэр дор хаяж 2 тэмдэгт байна." });
+    if (avatarUrl && !isOwnedGameAssetUrl(avatarUrl, req.authUser!.id, provider.getPublicConfig().supabaseUrl)) {
+      return res.status(400).json({ error: "Аватар зургийн холбоос зөвшөөрөгдөхгүй байна." });
+    }
+    try {
+      const { data, error } = await req.userDb!.from("user_profiles").upsert({
+        user_id: req.authUser!.id, display_name: displayName, avatar_url: avatarUrl,
+        bio, country, is_public: isPublic, updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" }).select("user_id,display_name,avatar_url,bio,country,is_public").single();
+      if (error) return res.status(400).json({ error: error.message });
+      res.json({ profile: data });
+    } catch (e) { next(e); }
+  });
+
+  // Search public player profiles. Never returns email addresses or private profiles.
+  router.get("/friends/search", requireAuth, async (req, res, next) => {
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
+    if (q.length < 2) return res.json({ users: [] });
+    try {
+      const safe = q.replace(/[,%()]/g, " ").trim();
+      const { data, error } = await req.userDb!.from("user_profiles")
+        .select("user_id,username,display_name,avatar_url,bio,country")
+        .eq("is_public", true)
+        .neq("user_id", req.authUser!.id)
+        .or(`display_name.ilike.%${safe}%,username.ilike.%${safe}%`)
+        .order("display_name", { ascending: true }).limit(20);
+      if (error) return res.status(400).json({ error: error.message });
+      const ids = (data ?? []).map((row: any) => row.user_id);
+      const { data: requests, error: requestError } = ids.length
+        ? await req.userDb!.from("friend_requests").select("id,requester_id,addressee_id,status")
+            .or(`requester_id.in.(${ids.join(",")}),addressee_id.in.(${ids.join(",")})`)
+        : { data: [], error: null };
+      if (requestError) return res.status(400).json({ error: requestError.message });
+      res.json({ users: (data ?? []).map((row: any) => {
+        const relation = (requests ?? []).find((r: any) =>
+          (r.requester_id === req.authUser!.id && r.addressee_id === row.user_id) ||
+          (r.addressee_id === req.authUser!.id && r.requester_id === row.user_id));
+        return { userId: row.user_id, username: row.username, displayName: row.display_name,
+          avatarUrl: row.avatar_url, bio: row.bio, country: row.country,
+          requestId: relation?.id ?? null, requestStatus: relation?.status ?? null,
+          direction: relation ? (relation.requester_id === req.authUser!.id ? "outgoing" : "incoming") : null };
+      }) });
+    } catch (e) { next(e); }
+  });
+
+  router.get("/friends/requests", requireAuth, async (req, res, next) => {
+    try {
+      const uid = req.authUser!.id;
+      const { data, error } = await req.userDb!.from("friend_requests")
+        .select("id,requester_id,addressee_id,status,created_at")
+        .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`)
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) return res.status(400).json({ error: error.message });
+      const ids = [...new Set((data ?? []).flatMap((r: any) => [r.requester_id, r.addressee_id]).filter((id: string) => id !== uid))];
+      const { data: profiles, error: profileError } = ids.length
+        ? await req.userDb!.from("user_profiles").select("user_id,username,display_name,avatar_url,bio,country").in("user_id", ids)
+        : { data: [], error: null };
+      if (profileError) return res.status(400).json({ error: profileError.message });
+      const byId = new Map((profiles ?? []).map((p: any) => [p.user_id, p]));
+      res.json({ requests: (data ?? []).map((r: any) => ({
+        id: r.id, status: r.status, createdAt: r.created_at,
+        direction: r.requester_id === uid ? "outgoing" : "incoming",
+        user: byId.get(r.requester_id === uid ? r.addressee_id : r.requester_id) ?? null
+      })) });
+    } catch (e) { next(e); }
+  });
+
+  router.post("/friends/requests", requireAuth, async (req, res, next) => {
+    const targetId = typeof req.body?.targetUserId === "string" ? req.body.targetUserId : "";
+    const parsed = uuidSchema.safeParse(targetId);
+    if (!parsed.success || targetId === req.authUser!.id) return res.status(400).json({ error: "Найз болох хэрэглэгчийн ID буруу байна." });
+    try {
+      const { data: target, error: targetError } = await req.userDb!.from("user_profiles")
+        .select("user_id").eq("user_id", targetId).eq("is_public", true).maybeSingle();
+      if (targetError) return res.status(400).json({ error: targetError.message });
+      if (!target) return res.status(404).json({ error: "Нийтийн профайл олдсонгүй." });
+      const { data: existing, error: existingError } = await req.userDb!.from("friend_requests")
+        .select("id,status,requester_id,addressee_id")
+        .or(`and(requester_id.eq.${req.authUser!.id},addressee_id.eq.${targetId}),and(requester_id.eq.${targetId},addressee_id.eq.${req.authUser!.id})`)
+        .limit(1).maybeSingle();
+      if (existingError) return res.status(400).json({ error: existingError.message });
+      if (existing?.status === "accepted") return res.status(409).json({ error: "Та хоёр аль хэдийн найзууд байна." });
+      if (existing?.status === "pending") return res.status(409).json({ error: existing.requester_id === req.authUser!.id ? "Найзын хүсэлт аль хэдийн илгээгдсэн." : "Танд ирсэн хүсэлтийг хүлээн авна уу." });
+      const { data, error } = await req.userDb!.from("friend_requests")
+        .insert({ requester_id: req.authUser!.id, addressee_id: targetId, status: "pending" })
+        .select("id,status,requester_id,addressee_id,created_at").single();
+      if (error) return res.status(400).json({ error: error.message });
+      res.status(201).json({ request: data });
+    } catch (e) { next(e); }
+  });
+
+  router.patch("/friends/requests/:requestId", requireAuth, async (req, res, next) => {
+    const parsedId = uuidSchema.safeParse(req.params.requestId);
+    const status = req.body?.status;
+    if (!parsedId.success || !["accepted", "rejected"].includes(status)) {
+      return res.status(400).json({ error: "Хүсэлтийн ID эсвэл төлөв буруу байна." });
+    }
+    try {
+      const { data, error } = await req.userDb!.from("friend_requests")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", req.params.requestId).eq("addressee_id", req.authUser!.id).eq("status", "pending")
+        .select("id,status").maybeSingle();
+      if (error) return res.status(400).json({ error: error.message });
+      if (!data) return res.status(404).json({ error: "Хүлээн авах хүсэлт олдсонгүй." });
+      res.json({ request: data });
+    } catch (e) { next(e); }
+  });
+
   // Genshin reference catalogue. Uses the MIT-licensed genshin-db API data,
   // originally compiled from community wiki and game-data sources; no Fandom scraping.
   router.get("/genshin-catalog/:folder", async (req, res) => {
