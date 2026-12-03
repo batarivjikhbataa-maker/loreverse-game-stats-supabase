@@ -75,7 +75,7 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
         .maybeSingle();
       if (error) return res.status(400).json({ error: error.message });
       const steamId = String(link?.external_id || "");
-      if (!link?.verified || !/^\\d{17}$/.test(steamId)) {
+      if (!link?.verified || !/^\d{17}$/.test(steamId)) {
         return res.status(403).json({ error: "Эхлээд Steam аккаунтаа баталгаажуулж холбоно уу." });
       }
 
@@ -146,7 +146,7 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
         .maybeSingle();
       if (error) return res.status(400).json({ error: error.message });
       const steamId = String(link?.external_id || "");
-      if (!link?.verified || !/^\\d{17}$/.test(steamId)) {
+      if (!link?.verified || !/^\d{17}$/.test(steamId)) {
         return res.status(403).json({ error: "Эхлээд Steam аккаунтаа баталгаажуулж холбоно уу." });
       }
       const methods = await Promise.allSettled([
