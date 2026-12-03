@@ -113,6 +113,34 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
     }catch(e){next(e);}
   });
 
+
+  router.get("/:roomId/members",requireAuth,async(req,res,next)=>{
+    try{
+      const {data:room,error:roomError}=await req.userDb!.from("community_rooms").select("id,created_by").eq("id",req.params.roomId).maybeSingle();
+      if(roomError)return res.status(400).json({error:roomError.message});
+      if(!room)return res.status(404).json({error:"Өрөө олдсонгүй."});
+      const {data:members,error}=await req.userDb!.from("community_room_members")
+        .select("room_id,user_id,role,joined_at").eq("room_id",req.params.roomId).order("joined_at",{ascending:true});
+      if(error)return res.status(400).json({error:error.message});
+      const ids=(members??[]).map((m:any)=>m.user_id);
+      const {data:profiles}=ids.length?await req.userDb!.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id",ids):{data:[]};
+      const profileMap=new Map((profiles??[]).map((p:any)=>[p.user_id,p]));
+      res.json({members:(members??[]).map((m:any)=>({...m,profile:profileMap.get(m.user_id)??null,isOwner:m.user_id===room.created_by}))});
+    }catch(e){next(e);}
+  });
+
+  router.patch("/:roomId/members/:userId/role",requireAuth,async(req,res,next)=>{
+    const parsed=z.object({role:z.enum(["member","admin","moderator"])}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Эрхийн төрөл буруу байна."});
+    try{
+      const {data,error}=await req.userDb!.rpc("set_community_room_member_role",{
+        p_room_id:req.params.roomId,p_target_user_id:req.params.userId,p_role:parsed.data.role
+      });
+      if(error)return res.status(400).json({error:error.message});
+      res.json({updated:true,member:data});
+    }catch(e){next(e);}
+  });
+
   router.post("/:roomId/close",requireAuth,async(req,res,next)=>{
     try{
       const {data,error}=await req.userDb!.from("community_rooms").update({status:"closed",updated_at:new Date().toISOString()})
