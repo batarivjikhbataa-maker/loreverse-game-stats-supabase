@@ -13,7 +13,8 @@ const createRoomSchema = z.object({
   maxMembers: z.number().int().min(2).max(20).default(4),
   voiceEnabled: z.boolean().default(true)
 }).strict();
-const messageSchema = z.object({ body: z.string().trim().min(1).max(1500) }).strict();
+const messageSchema = z.object({ body: z.string().trim().max(1500).default(""), media: z.array(z.object({ url: z.string().url().max(2048), type: z.enum(["image","video"]) }).strict()).max(6).default([]) }).strict();
+const emojiSchema = z.object({ name: z.string().trim().min(1).max(32), imageUrl: z.string().url().max(2048), storagePath: z.string().trim().min(1).max(512) }).strict();
 const hashCode = (value: string) => createHash("sha256").update(value).digest("hex");
 const inviteCode = () => randomBytes(5).toString("hex").toUpperCase();
 
@@ -96,7 +97,7 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
   router.get("/:roomId/messages",requireAuth,async(req,res,next)=>{
     try{
       const {data,error}=await req.userDb!.from("community_room_messages")
-        .select("id,room_id,author_id,body,created_at").eq("room_id",req.params.roomId)
+        .select("id,room_id,author_id,body,media,created_at").eq("room_id",req.params.roomId)
         .order("created_at",{ascending:false}).limit(100);
       if(error)return res.status(400).json({error:error.message});
       const rows=(data??[]).reverse();
@@ -110,13 +111,46 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
 
   router.post("/:roomId/messages",requireAuth,async(req,res,next)=>{
     const parsed=messageSchema.safeParse(req.body);
-    if(!parsed.success)return res.status(400).json({error:"Мессеж 1–1500 тэмдэгт байх ёстой."});
+    if(!parsed.success || (!parsed.data.body && !parsed.data.media.length))return res.status(400).json({error:"Мессеж эсвэл зураг/видео оруулна уу."});
     try{
       const {data,error}=await req.userDb!.from("community_room_messages").insert({
-        room_id:req.params.roomId,author_id:req.authUser!.id,body:parsed.data.body
-      }).select("id,room_id,author_id,body,created_at").single();
+        room_id:req.params.roomId,author_id:req.authUser!.id,body:parsed.data.body,media:parsed.data.media
+      }).select("id,room_id,author_id,body,media,created_at").single();
       if(error)return res.status(400).json({error:error.message});
       res.status(201).json({message:data});
+    }catch(e){next(e);}
+  });
+
+  router.get("/:roomId/emojis",requireAuth,async(req,res,next)=>{
+    try{
+      const {data,error}=await req.userDb!.from("community_room_emojis")
+        .select("id,room_id,name,image_url,created_by,created_at").eq("room_id",req.params.roomId).order("created_at",{ascending:true});
+      if(error)return res.status(400).json({error:error.message});
+      res.json({emojis:data??[]});
+    }catch(e){next(e);}
+  });
+
+  router.post("/:roomId/emojis",requireAuth,async(req,res,next)=>{
+    const parsed=emojiSchema.safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Эможигийн нэр болон зураг буруу байна."});
+    try{
+      const {data,error}=await req.userDb!.from("community_room_emojis").insert({
+        room_id:req.params.roomId,name:parsed.data.name,image_url:parsed.data.imageUrl,
+        storage_path:parsed.data.storagePath,created_by:req.authUser!.id
+      }).select("id,room_id,name,image_url,created_by,created_at").single();
+      if(error)return res.status(400).json({error:error.message});
+      res.status(201).json({emoji:data});
+    }catch(e){next(e);}
+  });
+
+  router.delete("/:roomId/emojis/:emojiId",requireAuth,async(req,res,next)=>{
+    try{
+      const {data,error}=await req.userDb!.from("community_room_emojis").delete()
+        .eq("room_id",req.params.roomId).eq("id",req.params.emojiId).select("id,storage_path").maybeSingle();
+      if(error)return res.status(400).json({error:error.message});
+      if(!data)return res.status(404).json({error:"Эможи олдсонгүй эсвэл админ эрх шаардлагатай."});
+      await req.userDb!.storage.from("room-emojis").remove([data.storage_path]).catch(()=>({error:null}));
+      res.json({deleted:true});
     }catch(e){next(e);}
   });
   return router;
