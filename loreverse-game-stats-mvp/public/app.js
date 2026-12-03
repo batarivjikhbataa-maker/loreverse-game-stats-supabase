@@ -57,7 +57,8 @@
     links: [],
     myListings: [],
     publicListings: [],
-    community: []
+    community: [],
+    communityPosts: []
   };
 
   window.loreverseGetAccessToken = () => state.session?.access_token || null;
@@ -118,6 +119,7 @@
     $("mkt-game").innerHTML = `<option value="">Сонгох</option>` + options;
     $("mkt-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
     $("comm-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    $("community-post-game").innerHTML = `<option value="general">Ерөнхий</option>` + options;
     if (state.catalog[0]) {
       $("stat-game-title").value = state.catalog[0].name;
     }
@@ -1391,24 +1393,62 @@
   }
 
   async function loadCommunity() {
-    const el = $("community-list");
-    const ui = window.LoreverseUI;
-    if (ui && el) el.innerHTML = ui.skeletonCardsHtml(3);
+    const el = $("community-post-list");
+    if (el) el.innerHTML = '<div class="muted small">Нийтлэлүүд ачаалж байна…</div>';
     try {
-      const p = new URLSearchParams();
-      if ($("comm-search").value.trim()) p.set("q", $("comm-search").value.trim());
-      if ($("comm-filter-game").value) p.set("gameId", $("comm-filter-game").value);
-      const data = await api("/api/community/players?" + p.toString());
-      state.community = data.players || [];
+      const data = await api("/api/community/posts");
+      state.communityPosts = data.posts || [];
       renderCommunity();
     } catch (err) {
-      if (ui && el) {
-        el.innerHTML = ui.errorStateHtml({ message: err.message, retryId: "comm-retry-btn" });
-        const retry = $("comm-retry-btn");
-        if (retry) retry.onclick = loadCommunity;
-      }
+      if (el) el.innerHTML = `<div class="empty-box">${esc(err.message)} <button class="btn secondary sm" id="community-retry-btn" type="button">Дахин оролдох</button></div>`;
+      const retry = $("community-retry-btn");
+      if (retry) retry.onclick = () => loadCommunity().catch(() => {});
       throw err;
     }
+  }
+
+  function renderCommunity() {
+    const el = $("community-post-list");
+    if (!el) return;
+    const q = ($("comm-search")?.value || "").trim().toLocaleLowerCase();
+    const game = $("comm-filter-game")?.value || "";
+    const posts = state.communityPosts.filter(p =>
+      (!game || p.gameSlug === game) &&
+      (!q || (p.body + " " + (p.gameSlug || "") + " " + (p.author?.display_name || p.author?.username || "")).toLocaleLowerCase().includes(q))
+    );
+    const categories = {discussion:"Хэлэлцүүлэг",question:"Асуулт",guide:"Гарын авлага",news:"Мэдээ",fanart:"Fan art",event:"Арга хэмжээ"};
+    if (!posts.length) {
+      el.innerHTML = '<div class="empty-box">Одоогоор нийтлэл алга. Эхний нийтлэлээ оруулна уу.</div>';
+      return;
+    }
+    el.innerHTML = posts.map(p => {
+      const author = p.author?.display_name || p.author?.username || "LOREVERSE тоглогч";
+      const date = p.createdAt ? new Date(p.createdAt).toLocaleString("mn-MN") : "";
+      const comments = (p.comments || []).map(c => `<div class="community-comment"><strong>${esc(c.author?.display_name || c.author?.username || "Тоглогч")}</strong><p>${esc(c.body)}</p></div>`).join("");
+      return `<article class="community-post-card">
+        <div class="community-post-meta"><strong>${esc(author)}</strong><span>${esc(categories[p.category] || "Хэлэлцүүлэг")}</span><span>${esc(p.gameSlug || "general")}</span><time>${esc(date)}</time></div>
+        <p class="community-post-body">${esc(p.body)}</p>
+        ${p.spoilerLevel && p.spoilerLevel !== "none" ? '<span class="badge">Spoiler</span>' : ""}
+        <div class="community-comments">${comments || '<span class="muted small">Сэтгэгдэл хараахан алга.</span>'}</div>
+        <form class="community-comment-form" data-community-comment="${esc(p.id)}">
+          <input name="body" maxlength="1500" required placeholder="Сэтгэгдэл бичих…">
+          <button class="btn secondary sm" type="submit">Илгээх</button>
+        </form>
+      </article>`;
+    }).join("");
+    el.querySelectorAll("[data-community-comment]").forEach(form => {
+      form.onsubmit = async e => {
+        e.preventDefault();
+        if (!state.session) { openAuthModal("signin"); return; }
+        const input = form.elements.body;
+        const button = form.querySelector("button");
+        button.disabled = true;
+        try {
+          await api("/api/community/posts/" + encodeURIComponent(form.dataset.communityComment) + "/comments", {method:"POST",body:JSON.stringify({body:input.value})});
+          await loadCommunity();
+        } catch(err) { showGlobalNotice(err.message,"error"); button.disabled=false; }
+      };
+    });
   }
 
   function renderSteamLinkUI() {
@@ -2372,7 +2412,28 @@
       state.mktPage = 1;
       loadMarketplace().catch(err => showGlobalNotice(err.message, "error"));
     };
-    $("comm-search-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message, "error"));
+    $("comm-search-btn").onclick = renderCommunity;
+    $("community-refresh-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message,"error"));
+    $("community-post-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session) { openAuthModal("signin"); return; }
+      const submit = $("community-post-submit");
+      const message = $("community-post-message");
+      submit.disabled = true;
+      message.textContent = "Нийтлэл илгээж байна…";
+      try {
+        await api("/api/community/posts",{method:"POST",body:JSON.stringify({
+          body:$("community-post-body").value,
+          gameSlug:$("community-post-game").value,
+          category:$("community-post-category").value,
+          spoilerLevel:"none"
+        })});
+        $("community-post-body").value = "";
+        message.textContent = "Нийтлэл амжилттай нийтлэгдлээ.";
+        await loadCommunity();
+      } catch(err) { message.textContent = err.message; }
+      finally { submit.disabled = false; }
+    };
   }
 
   async function init() {
