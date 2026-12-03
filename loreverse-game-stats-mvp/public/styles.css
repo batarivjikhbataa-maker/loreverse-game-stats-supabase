@@ -3216,14 +3216,19 @@ body.room-create-popup-open { overflow:hidden; }
   width:auto !important; margin:0 0 12px !important; order:0 !important;
 }
 #sec-community #room-create-open-btn {
-  display:grid !important; place-items:center !important;
-  width:56px !important; height:56px !important; min-width:56px !important;
-  padding:0 !important; border:0 !important; border-radius:17px !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  justify-content:center !important; gap:0 !important;
+  width:60px !important; min-width:60px !important; height:58px !important;
+  padding:3px 1px !important; border:0 !important; border-radius:14px !important;
   background:#25262c !important; color:#e5e7eb !important;
-  font-size:0 !important; box-shadow:none !important;
+  font-size:9px !important; line-height:1.15 !important; white-space:normal !important;
+  box-shadow:none !important;
 }
-#sec-community #room-create-open-btn::before {
-  content:"+"; font-size:36px; line-height:1; font-weight:400;
+#sec-community #room-create-open-btn .room-create-plus {
+  display:block !important; font-size:23px !important; line-height:1.05 !important;
+}
+#sec-community #room-create-open-btn .room-create-label {
+  display:block !important; font-size:9px !important; line-height:1.15 !important;
 }
 #sec-community #rooms-refresh-btn { display:none !important; }
 #sec-community #room-chat-panel:not(.is-active) { display:none !important; }
@@ -3244,7 +3249,7 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-community .community-room-card { flex-basis:50px !important; }
   #sec-community .community-room-profile-trigger { height:50px !important; min-height:50px !important; }
   #sec-community .community-room-logo { width:42px !important; height:42px !important; }
-  #sec-community #room-create-open-btn { width:50px !important; height:50px !important; min-width:50px !important; }
+  #sec-community #room-create-open-btn { width:56px !important; height:56px !important; min-width:56px !important; }
 }
 
 
