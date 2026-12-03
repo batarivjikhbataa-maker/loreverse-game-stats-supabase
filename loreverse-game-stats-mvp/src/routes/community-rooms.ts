@@ -24,17 +24,16 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
   router.get("/", requireAuth, async (req,res,next) => {
     try {
       const {data,error}=await req.userDb!.from("community_rooms")
-        .select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,created_by,created_at")
+        .select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,member_count,created_by,created_at")
         .eq("status","open").order("created_at",{ascending:false}).limit(100);
       if(error) return res.status(400).json({error:error.message});
       const rooms=data??[];
       const ids=rooms.map((r:any)=>r.id);
       const {data:members}=ids.length
-        ? await req.userDb!.from("community_room_members").select("room_id,user_id,role").in("room_id",ids)
+        ? await req.userDb!.from("community_room_members").select("room_id,user_id").in("room_id",ids).eq("user_id",req.authUser!.id)
         : {data:[]};
-      const counts=new Map<string,number>();
-      for(const m of members??[]) counts.set(m.room_id,(counts.get(m.room_id)??0)+1);
-      res.json({rooms:rooms.map((r:any)=>({...mapRoom(r),memberCount:counts.get(r.id)??0,isMember:(members??[]).some((m:any)=>m.room_id===r.id&&m.user_id===req.authUser!.id)}))});
+      const memberIds=new Set((members??[]).map((m:any)=>m.room_id));
+      res.json({rooms:rooms.map((r:any)=>({...mapRoom(r),memberCount:Number(r.member_count??0),isMember:memberIds.has(r.id)}))});
     } catch(e){next(e);}
   });
 
@@ -43,9 +42,9 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
       const {data,error}=await req.userDb!.from("community_room_members").select("room_id,role,joined_at").eq("user_id",req.authUser!.id).order("joined_at",{ascending:false}).limit(100);
       if(error)return res.status(400).json({error:error.message});
       const ids=(data??[]).map((m:any)=>m.room_id);
-      const {data:rooms}=ids.length?await req.userDb!.from("community_rooms").select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,created_by,created_at").in("id",ids):{data:[]};
+      const {data:rooms}=ids.length?await req.userDb!.from("community_rooms").select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,member_count,created_by,created_at").in("id",ids):{data:[]};
       const roleMap=new Map((data??[]).map((m:any)=>[m.room_id,m.role]));
-      res.json({rooms:(rooms??[]).map((r:any)=>({...mapRoom(r),role:roleMap.get(r.id)}))});
+      res.json({rooms:(rooms??[]).map((r:any)=>({...mapRoom(r),memberCount:Number(r.member_count??0),role:roleMap.get(r.id)}))});
     }catch(e){next(e);}
   });
 
@@ -127,6 +126,6 @@ function mapRoom(row:any){
   return {
     id:row.id,title:row.title,description:row.description,gameId:row.game_id,gameName:row.game_name,
     visibility:row.visibility,maxMembers:row.max_members,status:row.status,
-    voiceEnabled:Boolean(row.voice_enabled),createdBy:row.created_by,createdAt:row.created_at
+    voiceEnabled:Boolean(row.voice_enabled),memberCount:Number(row.member_count??0),createdBy:row.created_by,createdAt:row.created_at
   };
 }
