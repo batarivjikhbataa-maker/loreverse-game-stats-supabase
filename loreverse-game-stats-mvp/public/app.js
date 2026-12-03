@@ -776,6 +776,12 @@
               <span>${esc(statusLabels[g.status] || g.status)}</span>
             </div>
             <h3 style="margin-top:8px">${esc(g.gameTitle)}</h3>
+            ${g.sourceType === "steam" ? `
+              <div class="small muted">Steam AppID: <span class="mono">${esc(g.steamAppId)}</span></div>
+              <div class="small muted">Тоглосон цаг: <strong>${(Number(g.playtimeMinutes || 0) / 60).toFixed(1)} цаг</strong>${Number(g.playtime2WeeksMinutes || 0) ? ` · 14 хоног: ${(Number(g.playtime2WeeksMinutes) / 60).toFixed(1)} цаг` : ""}</div>
+              ${safeHttps(g.imageUrl || "") ? `<img src="${esc(safeHttps(g.imageUrl))}" alt="${esc(g.gameTitle)}" loading="lazy" style="width:100%;max-width:320px;border-radius:10px;margin-top:8px">` : ""}
+              <span class="badge">Steam-ээс импортолсон</span>
+            ` : ""}
             ${
               g.playerIdentifier
                 ? `<div class="small muted">Тоглогчийн ID: <span class="mono">${esc(g.playerIdentifier)}</span></div>`
