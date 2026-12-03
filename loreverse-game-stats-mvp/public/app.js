@@ -12,17 +12,19 @@
   };
   const money = v => new Intl.NumberFormat("mn-MN").format(Number(v || 0)) + " ₮";
 
+  // Individual cover artwork for every game in the starter catalog.
+  // Images are served from their respective public image hosts; keep a local fallback for unknown IDs.
   const GAME_COVERS = {
-    genshin_impact: "/images/genshin-banner.jpg",
-    cs2: "/images/game-tactical.jpg",
-    valorant: "/images/game-tactical.jpg",
-    pubg_mobile: "/images/game-tactical.jpg",
-    free_fire: "/images/game-tactical.jpg",
-    dota2: "/images/game-moba.jpg",
-    mobile_legends: "/images/game-moba.jpg",
-    league_of_legends: "/images/game-moba.jpg",
-    honkai_star_rail: "/images/game-scifi-rpg.jpg",
-    roblox: "/images/game-scifi-rpg.jpg"
+    genshin_impact: "https://image.jeuxvideo.com/medias/163299/1632994029-269-jaquette-avant.png",
+    cs2: "https://m.media-amazon.com/images/M/MV5BYjdlZjZlMTQtMTQwNS00MTBjLWE3YjQtM2Y3NjQ5ZWEzMzRmXkEyXkFqcGc%40._V1_FMjpg_UX1000_.jpg",
+    valorant: "https://cdn2.steamgriddb.com/grid/e5d52ddb7ffc627bc9c545966a02ece3.png",
+    pubg_mobile: "https://m2.la3eb.com/cdn-cgi/image/width%3D512%2Cf%3Dauto/pub/media/catalog/product/p/u/pubgmobile-plppackshot-512x684.jpg",
+    free_fire: "https://cdn-products.eneba.com/resized-products/dEdZeooTmlzeNGBKPTKCbL7Ob_wvjzO4sNYvr1f-xYU_350x200_3x-0.jpg",
+    dota2: "https://i.blogs.es/34f2bc/blob/original.jpeg",
+    mobile_legends: "https://images.1v9.gg/Mobile%20Legends%20Bang%20Bang%20and%20wild%20rift-333456ffa8e8.webp",
+    league_of_legends: "https://magyaritasok.hu/storage/images/cover/co254s.jpg",
+    honkai_star_rail: "https://image.jeuxvideo.com/medias/170652/1706516871-7124-jaquette-avant.jpg",
+    roblox: "https://media.gamestop.com/i/gamestop/roblox_robux_digitalCurr.jpeg"
   };
   const getGameCover = gameId => GAME_COVERS[gameId] || "/images/game-scifi-rpg.jpg";
 
