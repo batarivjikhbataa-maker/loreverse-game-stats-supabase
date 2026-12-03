@@ -754,9 +754,28 @@
           <div class="community-mobile-accordion-content">
         <main class="community-center-column" aria-label="Нийгэмлэгийн нийтлэл">
       <article class="panel" id="community-compose-panel">
-        <h3>Нийтлэл оруулах</h3>
-        <p class="muted small community-rules">ЗАР СУРТАЛЧИЛГАА ХОРИГЛОНО: худалдах, худалдан авах, үйлчилгээ сурталчлах, промо код, хямдрал, урилгын болон лавлагааны холбоос нийтлэхгүй. Худалдааны зар зөвхөн Зах зээл хэсэгт орно. Зөрчилтэй нийтлэл, сэтгэгдлийг систем автоматаар хаана.</p>
+        <div class="community-feed-heading">
+          <h3 id="community-feed-title">Нийтлэлүүд</h3>
+        </div>
+        <div id="community-post-list" class="community-post-list" aria-live="polite"></div>
         <div class="community-feed-divider"></div>
+        <section class="community-bot-panel" aria-labelledby="community-bot-title">
+          <div class="community-bot-heading">
+            <div><span class="kicker">LOREVERSE AI</span><h3 id="community-bot-title">LOREVERSE BOT</h3><p class="muted small">Тоглоом болон платформын туслах</p></div>
+            <span class="community-bot-status">AI туслах</span>
+          </div>
+          <div id="community-bot-messages" class="community-bot-messages" aria-live="polite">
+            <div class="community-bot-message bot"><strong>LOREVERSE BOT</strong><p>Сайн байна уу. Тоглоом болон LOREVERSE ашиглахтай холбоотой асуултаа бичээрэй.</p></div>
+          </div>
+          <form id="community-bot-form" class="community-bot-form">
+            <input id="community-bot-input" maxlength="2000" placeholder="BOT-оос асуух зүйлээ бичнэ үү…" autocomplete="off" required>
+            <button class="btn sm" id="community-bot-send" type="submit">Илгээх</button>
+          </form>
+          <small class="muted" id="community-bot-status" aria-live="polite">Асуулт илгээхийн тулд нэвтэрнэ үү.</small>
+        </section>
+        <div class="community-feed-divider"></div>
+        <h3>Нийтлэл бичих</h3>
+        <p class="muted small community-rules">ЗАР СУРТАЛЧИЛГАА ХОРИГЛОНО: худалдах, худалдан авах, үйлчилгээ сурталчлах, промо код, хямдрал, урилгын болон лавлагааны холбоос нийтлэхгүй. Худалдааны зар зөвхөн Зах зээл хэсэгт орно. Зөрчилтэй нийтлэл, сэтгэгдлийг систем автоматаар хаана.</p>
         <form id="community-post-form">
           <div class="form-grid">
             <label>Тоглоом
@@ -786,32 +805,15 @@
           <div class="small muted" id="community-post-message" aria-live="polite">Нийтлэл оруулахын тулд нэвтэрнэ үү.</div>
           <div class="actions-row"><button class="btn sm" type="submit" id="community-post-submit">Нийтлэх</button></div>
         </form>
-
-        <section class="community-bot-panel" aria-labelledby="community-bot-title">
-          <div class="community-bot-heading">
-            <div><span class="kicker">LOREVERSE AI</span><h3 id="community-bot-title">LOREVERSE BOT</h3><p class="muted small">Тоглоом болон платформын туслах</p></div>
-            <span class="community-bot-status">AI туслах</span>
-          </div>
-          <div id="community-bot-messages" class="community-bot-messages" aria-live="polite">
-            <div class="community-bot-message bot"><strong>LOREVERSE BOT</strong><p>Сайн байна уу. Тоглоом болон LOREVERSE ашиглахтай холбоотой асуултаа бичээрэй.</p></div>
-          </div>
-          <form id="community-bot-form" class="community-bot-form">
-            <input id="community-bot-input" maxlength="2000" placeholder="BOT-оос асуух зүйлээ бичнэ үү…" autocomplete="off" required>
-            <button class="btn sm" id="community-bot-send" type="submit">Илгээх</button>
-          </form>
-          <small class="muted" id="community-bot-status" aria-live="polite">Асуулт илгээхийн тулд нэвтэрнэ үү.</small>
-        </section>
-
         <div class="community-feed-divider"></div>
         <div class="community-feed-heading">
-          <h3 id="community-feed-title">Нийтлэлүүд</h3>
-          <div class="toolbar-3">
+          <h3>Хайлт, шүүлтүүр</h3>
+                    <div class="toolbar-3">
             <label>Нийтлэлээс хайх<input id="comm-search" placeholder="Нийтлэл эсвэл тоглоом хайх…"></label>
             <label>Тоглоом<select id="comm-filter-game"><option value="">Бүх тоглоом</option></select></label>
             <button class="btn secondary sm" type="button" id="comm-search-btn">Шүүх</button>
           </div>
         </div>
-        <div id="community-post-list" class="community-post-list" aria-live="polite"></div>
       </article>
         </main>
           </div>
