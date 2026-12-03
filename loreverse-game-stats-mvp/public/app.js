@@ -2920,6 +2920,24 @@
     $("community-player-game").onchange = renderCommunityPlayers;
     $("community-refresh-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message,"error"));
     $("rooms-refresh-btn").onclick = () => loadCommunityRooms().catch(err => showGlobalNotice(err.message,"error"));
+    $("room-create-open-btn").onclick = () => {
+      const popup = $("room-create-popup");
+      if (!popup) return;
+      popup.hidden = false;
+      document.body.classList.add("room-create-popup-open");
+      $("room-title")?.focus();
+    };
+    const closeRoomCreatePopup = () => {
+      const popup = $("room-create-popup");
+      if (!popup) return;
+      popup.hidden = true;
+      document.body.classList.remove("room-create-popup-open");
+    };
+    $("room-create-close-btn").onclick = closeRoomCreatePopup;
+    $("room-create-backdrop").onclick = closeRoomCreatePopup;
+    $("room-create-popup").addEventListener("keydown", event => {
+      if (event.key === "Escape") closeRoomCreatePopup();
+    });
     $("room-create-form").onsubmit = createCommunityRoom;
     $("room-code-join-btn").onclick = joinPrivateRoomByCode;
     $("community-post-form").onsubmit = async e => {
