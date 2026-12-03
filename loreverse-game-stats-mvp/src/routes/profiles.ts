@@ -395,10 +395,13 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
             })).filter((talent: any) => talent.level != null);
           return {
             avatarId: c.avatarID ?? c.avatarId ?? null,
-            name: localizeGenshinHash(locs, avatarMeta.NameTextMapHash) ||
-              String(avatarMeta.SideIconName || "").replace(/^.*Side_/, "").replace(/\.png$/, "").replace(/^PlayerBoy$/, "Traveler"),
-            element: avatarMeta.Element ?? null,
-            weaponType: avatarMeta.WeaponType ?? null,
+            name: Number(c.avatarID ?? c.avatarId) === 10000005 ? "Аялагч (Эрэгтэй)" :
+              Number(c.avatarID ?? c.avatarId) === 10000007 ? "Аялагч (Эмэгтэй)" :
+              localizeGenshinHash(locs, avatarMeta.NameTextMapHash) ||
+              String(avatarMeta.SideIconName || "").replace(/^.*Side_/, "").replace(/\.png$/, ""),
+            element: avatarMeta.Element && avatarMeta.Element !== "None" ? avatarMeta.Element :
+              ({504:"Wind",704:"Rock",804:"Electric",904:"Grass",1004:"Water",1104:"Fire"} as Record<number,string>)[Number(c.skillDepotId)] ?? null,
+            weaponType: avatarMeta.WeaponType || ({1:"WEAPON_SWORD_ONE_HAND",2:"WEAPON_CLAYMORE",3:"WEAPON_POLE",4:"WEAPON_BOW",5:"WEAPON_CATALYST"} as Record<number,string>)[Number(weaponCatalog[String(weapon?.itemId)]?.WeaponType)] || null,
             rarity: avatarMeta.QualityType === "QUALITY_ORANGE" ? 5 : avatarMeta.QualityType === "QUALITY_PURPLE" ? 4 : null,
             level: levelValue == null ? null : Number(levelValue),
             ascension: c.propMap?.["1002"]?.val ?? c.propMap?.["1002"]?.ival ?? null,
