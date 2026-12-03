@@ -416,7 +416,24 @@
           const source = raw && typeof raw === "object" && !Array.isArray(raw) && raw.result !== undefined ? raw.result : raw;
           const items = Array.isArray(source) ? source : source && typeof source === "object" ? Object.entries(source).map(([key,value]) => value && typeof value === "object" ? { name:key, ...value } : { name:key, description:value }) : [];
           if (!items.length) { output.innerHTML = '<div class="empty-box">Энэ ангиллын мэдээлэл одоогоор олдсонгүй.</div>'; return; }
-          output.innerHTML = items.slice(0,80).map(item => {
+          const visibleItems = items.slice(0, 80);
+          const fieldLabels = {
+            name:"Нэр", Name:"Нэр", title:"Гарчиг", description:"Тайлбар", desc:"Тайлбар",
+            rarity:"Ховор чанар", stars:"Од", element:"Элемент", weaponType:"Зэвсгийн төрөл",
+            type:"Төрөл", baseatk:"Үндсэн довтолгоо", hp:"Эрүүл мэнд", atk:"Довтолгоо",
+            def:"Хамгаалалт", subStat:"Нэмэлт үзүүлэлт", effect:"Үйлчилгээ", setbonus:"Багцын бонус",
+            location:"Байршил", story:"Түүх", passive:"Идэвхгүй чадвар", skill:"Чадвар",
+            burst:"Элементын тэсрэлт", costs:"Сайжруулах материал", upgrade:"Сайжруулалт",
+            version:"Хувилбар", region:"Бүс нутаг", affiliation:"Харьяалал", birthday:"Төрсөн өдөр",
+            constellation:"Одны орд", images:"Зураг"
+          };
+          const formatValue = value => {
+            if (value == null || value === "") return "";
+            if (Array.isArray(value)) return value.map(formatValue).filter(Boolean).join(" · ");
+            if (typeof value === "object") return Object.entries(value).filter(([key]) => !/filename|icon|url/i.test(key)).map(([key,val]) => (fieldLabels[key] || key) + ": " + formatValue(val)).join(" · ");
+            return String(value);
+          };
+          output.innerHTML = visibleItems.map((item, index) => {
             const name = item.name || item.Name || item.title || item.key || "Тоглоомын мэдээлэл";
             const rarity = item.rarity || item.Rarity || item.stars || "";
             const translateTerm = value => {
@@ -427,15 +444,25 @@
             const desc = item.description || item.desc || item.effect || item.setbonus || item.location || item.story || "";
             const images = item.images || {};
             const suppliedImage = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
-            const suppliedUrl = typeof suppliedImage === "string" && /^https?:\/\//i.test(suppliedImage) ? suppliedImage : "";
-            const slug = String(item.name || item.Name || item.title || item.key || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-            const iconUrl = suppliedUrl;
-            const detail = [item.baseatk != null ? "Үндсэн довтолгоо: " + item.baseatk : "", item.hp != null ? "Эрүүл мэнд: " + item.hp : "", item.atk != null ? "Довтолгоо: " + item.atk : "", item.def != null ? "Хамгаалалт: " + item.def : ""].filter(Boolean).join(" · ");
+            const iconUrl = typeof suppliedImage === "string" && /^https?:\/\//i.test(suppliedImage) ? suppliedImage : "";
             const imageHtml = iconUrl
               ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy" onerror="this.hidden=true">'
               : '<span class="gi-public-icon" data-fandom-image="1" data-name="' + esc(name) + '" data-folder="' + esc(folder) + '">✦</span>';
-            return '<article class="gi-public-item">' + imageHtml + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || translateTerm(folder)) + '</p><div data-gi-translate="1">' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
+            return '<article class="gi-public-item gi-public-item-clickable" role="button" tabindex="0" data-gi-item-index="' + index + '" aria-label="' + esc(name) + ' дэлгэрэнгүй харах">' + imageHtml + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || translateTerm(folder)) + '</p><div data-gi-translate="1">' + esc(String(desc).slice(0,500)) + '</div><small class="gi-card-hint">Бүрэн мэдээлэл харах →</small></div></article>';
           }).join("");
+          const translateText = async value => {
+            const textValue = String(value || "");
+            if (!textValue.trim() || textValue.length > 1800) return textValue;
+            try {
+              const params = new URLSearchParams({ text: textValue });
+              const response = await fetch("/api/profiles/genshin-translate?" + params.toString());
+              if (response.ok) {
+                const result = await response.json();
+                return result.translatedText || textValue;
+              }
+            } catch { /* Keep source text if translation is unavailable. */ }
+            return textValue;
+          };
           const translationNodes = [...output.querySelectorAll("[data-gi-translate]")];
           let translationIndex = 0;
           const translateWorker = async () => {
@@ -443,14 +470,41 @@
               const node = translationNodes[translationIndex++];
               const original = node.textContent || "";
               if (!original.trim()) continue;
-              try {
-                const params = new URLSearchParams({ text: original });
-                const response = await fetch("/api/profiles/genshin-translate?" + params.toString());
-                if (response.ok) { const translated = await response.json(); if (translated.translatedText) node.textContent = translated.translatedText; }
-              } catch { /* Preserve original source text if translation is unavailable. */ }
+              node.textContent = await translateText(original);
             }
           };
           await Promise.all(Array.from({ length: Math.min(5, translationNodes.length) }, translateWorker));
+
+          const openItemDetail = async index => {
+            const item = visibleItems[index];
+            if (!item) return;
+            const name = item.name || item.Name || item.title || item.key || "Тоглоомын мэдээлэл";
+            const image = output.querySelector('[data-gi-item-index="' + index + '"] img');
+            const entries = Object.entries(item).filter(([key, value]) =>
+              !/^(images|icon|iconURL|url|filename)$/i.test(key) && value != null && value !== ""
+            );
+            const detailRows = await Promise.all(entries.map(async ([key, value]) => {
+              let formatted = formatValue(value);
+              if (typeof value === "string" && /description|desc|story|effect|passive|skill|burst|setbonus|location/i.test(key)) formatted = await translateText(value);
+              return '<div class="gi-detail-row"><strong>' + esc(fieldLabels[key] || key.replace(/([A-Z])/g, " $1")) + '</strong><span>' + esc(formatted) + '</span></div>';
+            }));
+            const modal = document.createElement("div");
+            modal.className = "gi-detail-backdrop";
+            modal.innerHTML = '<section class="gi-detail-modal" role="dialog" aria-modal="true" aria-label="' + esc(name) + '">' +
+              '<header><div><span class="kicker">GENSHIN IMPACT · ДЭЛГЭРЭНГҮЙ</span><h2>' + esc(name) + '</h2></div><button type="button" class="btn secondary sm" data-gi-detail-close>Хаах</button></header>' +
+              (image && image.src ? '<img class="gi-detail-art" src="' + esc(image.src) + '" alt="' + esc(name) + '">' : '') +
+              '<div class="gi-detail-fields">' + detailRows.join("") + '</div></section>';
+            output.appendChild(modal);
+            modal.querySelector("[data-gi-detail-close]").onclick = () => modal.remove();
+            modal.addEventListener("click", event => { if (event.target === modal) modal.remove(); });
+          };
+          output.querySelectorAll("[data-gi-item-index]").forEach(card => {
+            const open = () => openItemDetail(Number(card.dataset.giItemIndex));
+            card.addEventListener("click", open);
+            card.addEventListener("keydown", event => {
+              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
+            });
+          });
           const imagePlaceholders = [...output.querySelectorAll("[data-fandom-image]")];
           for (const placeholder of imagePlaceholders) {
             const image = document.createElement("img");
