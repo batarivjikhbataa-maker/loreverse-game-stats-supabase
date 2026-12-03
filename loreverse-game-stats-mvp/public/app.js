@@ -70,6 +70,8 @@
     roomVoiceChannel: null,
     roomVoiceStream: null,
     roomVoicePeers: {},
+    roomVoiceMuted: false,
+    roomVoiceMembers: [],
     roomCustomEmojis: [],
     roomMediaFiles: [],
     friendRequests: [],
@@ -1864,6 +1866,9 @@
     state.roomVoicePeers = {};
     if (state.roomVoiceStream) state.roomVoiceStream.getTracks().forEach(track => track.stop());
     state.roomVoiceStream = null;
+    state.roomVoiceMuted = false;
+    state.roomVoiceMembers = [];
+    document.querySelectorAll("[id^=\"room-voice-audio-\"]").forEach(el=>el.remove());
     if (state.roomVoiceChannel && state.supabase) await state.supabase.removeChannel(state.roomVoiceChannel).catch(() => {});
     state.roomVoiceChannel = null;
   }
@@ -1915,11 +1920,15 @@
           await sendSignal(peerId,{type:"offer",description:pc.localDescription});
         }catch(err){console.warn("Room voice offer:",err);}
       }
-      const count=Object.keys(peers).length;
+      const entries=Object.entries(peers).flatMap(([id,items])=>(items||[]).map(item=>({id,name:item.user_name||"Тоглогч"})));
+      state.roomVoiceMembers=entries;
+      const count=entries.length;
       const status=$("room-voice-status-text");
-      if(status) status.textContent=count+" холбогдсон";
+      if(status) status.textContent=count+" хүн дуут чатад холбогдсон";
+      const memberList=$("room-voice-members");
+      if(memberList) memberList.innerHTML=entries.map(item=>'<span class="room-voice-member">'+esc(item.name)+(item.id===userId?' (Та)':'')+'</span>').join("")||'<small class="muted">Одоогоор хүн алга</small>';
     }).subscribe(async status=>{
-      if(status==="SUBSCRIBED") await channel.track({user_id:userId,joined_at:new Date().toISOString()});
+      if(status==="SUBSCRIBED") await channel.track({user_id:userId,user_name:state.userProfile?.display_name||state.userProfile?.username||"Тоглогч",joined_at:new Date().toISOString()});
     });
   }
 
@@ -1972,7 +1981,7 @@
     panel.innerHTML = `<div class="room-chat-header"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)} · ${esc(room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө")}</div></div><div class="room-header-tools">${canManageEmojis?'<button type="button" class="btn secondary sm" id="room-emoji-manage">Өрөөний эможи</button>':""}<button type="button" class="btn secondary sm" id="room-leave-btn">Гарах</button></div></div>
       <div id="room-emoji-manager" class="room-emoji-manager" hidden><strong>Энэ өрөөний эможи</strong><div class="room-custom-emoji-list">${(state.roomCustomEmojis||[]).map(em=>`<span><img src="${esc(safeHttps(em.image_url))}" alt=""><small>${esc(em.name)}</small>${canManageEmojis?`<button type="button" data-room-emoji-delete="${esc(em.id)}" aria-label="Устгах">×</button>`:""}</span>`).join("")||'<small class="muted">Одоогоор эможи нэмээгүй.</small>'}</div>${canManageEmojis?'<form id="room-emoji-form"><input name="name" maxlength="32" required placeholder="Эможигийн нэр"><input name="file" type="file" accept="image/png,image/gif,image/webp" required><button class="btn secondary sm" type="submit">Эможи нэмэх</button><small class="muted">PNG/GIF/WEBP · 512KB хүртэл</small></form>':""}</div>
       <div class="room-chat-messages" id="room-chat-messages">${messages.length ? messages.map(m => `<div class="room-message"><strong>${esc(m.author?.display_name || m.author?.username || "Тоглогч")}</strong><p>${esc(m.body||"")}</p>${mediaHtml(m.media)}<time>${new Date(m.created_at).toLocaleString("mn-MN")}</time></div>`).join("") : '<div class="muted small">Эхний мессежийг бичээрэй.</div>'}</div>
-      <div class="room-voice-status"><span class="voice-status-dot"></span><span id="room-voice-status-text">Дуут чат холбогдоогүй</span><button type="button" class="btn secondary sm" id="room-voice-join">Дуут чатад нэгдэх</button><button type="button" class="btn secondary sm" id="room-voice-leave" hidden>Дуудлагаас гарах</button></div>
+      <div class="room-voice-status"><span class="voice-status-dot"></span><span id="room-voice-status-text">Дуут чат холбогдоогүй</span><button type="button" class="btn secondary sm" id="room-voice-join">Дуут чатад нэгдэх</button><button type="button" class="btn secondary sm" id="room-voice-mute" hidden>Микрофон унтраах</button><button type="button" class="btn secondary sm" id="room-voice-leave" hidden>Дуудлагаас гарах</button><div id="room-voice-members" class="room-voice-members" aria-live="polite"></div></div>
       <form id="room-message-form" class="room-message-form"><input id="room-message-input" maxlength="1500" placeholder="Багтаа мессеж бичих…"><label class="room-media-pick">Зураг / Видео<input id="room-message-media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple></label><button class="btn sm" type="submit">Илгээх</button></form><small class="muted room-upload-note">Зураг 8MB · Видео 40MB · Нэг мессежид 6 файл хүртэл</small>`;
     const msgBox = $("room-chat-messages");
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
@@ -1982,10 +1991,17 @@
     };
     $("room-voice-join").onclick = async () => {
       const btn=$("room-voice-join"); btn.disabled=true;
-      try { await startRoomVoiceChat(room.id); btn.hidden=true; $("room-voice-leave").hidden=false; }
+      try { await startRoomVoiceChat(room.id); btn.hidden=true; $("room-voice-leave").hidden=false; $("room-voice-mute").hidden=false; }
       catch(err) { showGlobalNotice(err.message,"error"); btn.disabled=false; }
     };
-    $("room-voice-leave").onclick = async () => { await stopRoomVoiceChat(); $("room-voice-join").hidden=false; $("room-voice-join").disabled=false; $("room-voice-leave").hidden=true; $("room-voice-status-text").textContent="Дуут чат холбогдоогүй"; };
+    $("room-voice-mute").onclick = () => {
+      const tracks=state.roomVoiceStream?.getAudioTracks()||[];
+      if(!tracks.length)return;
+      state.roomVoiceMuted=!state.roomVoiceMuted;
+      tracks.forEach(track=>track.enabled=!state.roomVoiceMuted);
+      $("room-voice-mute").textContent=state.roomVoiceMuted?"Микрофон асаах":"Микрофон унтраах";
+    };
+    $("room-voice-leave").onclick = async () => { await stopRoomVoiceChat(); $("room-voice-mute").hidden=true; $("room-voice-mute").textContent="Микрофон унтраах"; $("room-voice-members").innerHTML=""; $("room-voice-join").hidden=false; $("room-voice-join").disabled=false; $("room-voice-leave").hidden=true; $("room-voice-status-text").textContent="Дуут чат холбогдоогүй"; };
     const emojiManage=$("room-emoji-manage"), emojiManager=$("room-emoji-manager");
     if(emojiManage) emojiManage.onclick=()=>{emojiManager.hidden=!emojiManager.hidden;};
     const emojiForm=$("room-emoji-form");
