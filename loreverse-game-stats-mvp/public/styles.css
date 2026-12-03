@@ -597,6 +597,14 @@ h3 {
   object-fit: cover;
 }
 
+/* Roblox artwork uses the official square logo; keep it fully visible. */
+.thumb-box img[src*="Roblox_Logo_2025"],
+.thumb-box img[src*="Roblox_Icon_Transparent"] {
+  object-fit: contain;
+  background: #fff;
+  padding: 20px;
+}
+
 .thumb-fallback {
   display: flex;
   flex-direction: column;
