@@ -3222,3 +3222,53 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-community .community-room-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #sec-community #community-compose-panel { padding:12px; }
 }
+
+
+/* Community layout correction: compact touch-first Discord workspace */
+#sec-community .community-three-column {
+  display:grid !important;
+  grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(200px,240px) !important;
+  gap:12px !important;
+}
+#sec-community .community-mobile-section { min-width:0; }
+#sec-community .community-left-column,
+#sec-community .community-center-column,
+#sec-community .community-right-column { width:100%; min-width:0; }
+#sec-community .community-hero { display:none !important; }
+#sec-community .rooms-panel,
+#sec-community #community-compose-panel,
+#sec-community .community-players-panel,
+#sec-community .community-room-members-panel {
+  background:#111b2a;
+  border:1px solid #26364b;
+  border-radius:9px;
+  box-shadow:none;
+}
+#sec-community .rooms-panel { padding:12px; }
+#sec-community .rooms-panel .section-header { align-items:flex-start; gap:8px; }
+#sec-community .room-header-actions { flex-wrap:wrap; }
+#sec-community .community-room-list { display:grid; grid-template-columns:1fr; gap:6px; }
+#sec-community .community-room-card { background:#172438; border:1px solid #26364b; border-radius:7px; }
+#sec-community .community-room-profile-trigger { min-height:48px; }
+#sec-community #community-compose-panel { padding:14px; }
+#sec-community .community-feed-heading { display:grid; gap:8px; }
+#sec-community .community-post-list { display:grid; gap:10px; }
+#sec-community .community-players-panel { padding:12px; }
+#sec-community .community-player-list { display:grid; grid-template-columns:1fr; gap:6px; }
+#sec-community .community-player-card { border-radius:7px; }
+@media(max-width:1024px) {
+  #sec-community .community-three-column {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:10px !important;
+  }
+  #sec-community .community-mobile-section { grid-column:1 !important; }
+  #sec-community .rooms-panel,
+  #sec-community .community-players-panel { position:static !important; }
+  #sec-community .community-room-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #sec-community .community-player-list { display:flex; flex-wrap:wrap; }
+}
+@media(max-width:520px) {
+  #sec-community .community-room-list { grid-template-columns:1fr; }
+  #sec-community #community-compose-panel { padding:10px; }
+  #sec-community .community-feed-tabs { display:flex; flex-wrap:wrap; }
+}
