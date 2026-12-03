@@ -173,15 +173,55 @@
     });
   }
 
+  function renderDashboardGameCategories() {
+    const totalEl = $("dash-total-games");
+    const grid = $("dash-game-categories");
+    if (!totalEl || !grid) return;
+
+    const games = Array.isArray(state.catalog) ? state.catalog : [];
+    totalEl.textContent = String(games.length);
+    if (!games.length) {
+      grid.innerHTML = `<div class="muted small">Тоглоомын каталог ачаалагдаагүй байна.</div>`;
+      return;
+    }
+
+    const groups = new Map();
+    games.forEach(game => {
+      const genre = String(game.genre || "Бусад").trim() || "Бусад";
+      groups.set(genre, (groups.get(genre) || 0) + 1);
+    });
+
+    const genreIcons = {
+      "FPS": "🎯", "Tactical FPS": "🎯", "MOBA": "⚔️",
+      "Battle Royale": "🏆", "Action RPG": "🗡️", "RPG": "✨",
+      "Sandbox": "🧱", "Racing": "🏎️", "Sports": "🏅",
+      "Strategy": "♟️", "Simulation": "🛠️", "Бусад": "🎮"
+    };
+    grid.innerHTML = [...groups.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([genre, count]) => `
+        <button class="game-category-card" type="button" data-game-genre="${esc(genre)}">
+          <span class="game-category-icon" aria-hidden="true">${genreIcons[genre] || "🎮"}</span>
+          <span class="game-category-name">${esc(genre)}</span>
+          <strong class="game-category-count">${count}</strong>
+          <span class="game-category-caption">тоглоом</span>
+        </button>`)
+      .join("");
+
+    grid.querySelectorAll("[data-game-genre]").forEach(button => {
+      button.addEventListener("click", () => {
+        switchSection("games");
+        const search = $("games-search");
+        if (search) {
+          search.value = button.dataset.gameGenre;
+          renderGamesCatalog();
+        }
+      });
+    });
+  }
+
   function renderDashboard() {
-    $("kpi-library").textContent = String(state.library.length);
-    $("kpi-profiles").textContent = String(state.profiles.length);
-    const totalHours = state.stats.reduce((sum, s) => sum + Number(s.hoursPlayed || 0), 0);
-    const verifiedCount = state.stats.filter(s => s.verified).length;
-    const manualCount = state.stats.filter(s => !s.verified).length;
-    $("kpi-hours").textContent = totalHours.toFixed(1) + " ц";
-    $("kpi-stats-breakdown").textContent = `Баталгаажсан: ${verifiedCount} · Гараар: ${manualCount}`;
-    $("kpi-listings").textContent = String(state.myListings.length);
+    renderDashboardGameCategories();
 
     const recentLib = state.library.slice(0, 5);
     $("dash-recent-library").innerHTML = recentLib.length
