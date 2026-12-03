@@ -507,16 +507,31 @@
                   const statsResponse = await fetch("/api/profiles/genshin-stats?" + statsParams.toString());
                   if (statsResponse.ok) {
                     const statsPayload = await statsResponse.json();
-                    const statsValue = statsPayload.result;
-                    if (statsValue && Object.keys(statsValue).length) {
-                      const statsText = formatValue(statsValue);
-                      statsSection = '<section class="gi-detail-section"><h3>Түвшний өсөлт ба суурь үзүүлэлт</h3><div class="gi-detail-fields"><div class="gi-detail-row"><strong>Түвшин / өсөлтийн өгөгдөл</strong><span>' + esc(await translateText(statsText)) + '</span></div></div></section>';
+                    const rawStats = statsPayload.result;
+                    const statsValue = rawStats && typeof rawStats === "object" && rawStats.result !== undefined ? rawStats.result : rawStats;
+                    const statEntries = statsValue && typeof statsValue === "object" ? Object.entries(statsValue) : [];
+                    const statLabel = key => ({
+                      hp:"HP", basehp:"Суурь HP", atk:"Довтолгоо", baseatk:"Суурь довтолгоо",
+                      def:"Хамгаалалт", basedef:"Суурь хамгаалалт", critical:"Крит. магадлал",
+                      criticaldamage:"Крит. гэмтэл", physicaldmg:"Биеийн гэмтэл",
+                      pyro:"Галын гэмтэл", hydro:"Усны гэмтэл", anemo:"Салхины гэмтэл",
+                      electro:"Цахилгааны гэмтэл", dendro:"Байгалийн гэмтэл", cryo:"Мөсний гэмтэл",
+                      geo:"Газрын гэмтэл", mastery:"Элементийн эзэмшил", recharge:"Энерги нөхөлт"
+                    }[String(key).toLowerCase().replace(/[^a-z]/g,"")] || String(key).replace(/([A-Z])/g," $1"));
+                    const rows = statEntries.map(([level, values]) => {
+                      const stats = values && typeof values === "object" ? Object.entries(values) : [["Үзүүлэлт", values]];
+                      const cells = stats.map(([key, value]) => '<td>' + esc(statLabel(key)) + ': <b>' + esc(formatValue(value)) + '</b></td>').join("");
+                      return '<tr><th>' + esc(level) + '</th>' + cells + '</tr>';
+                    }).join("");
+                    if (rows) {
+                      statsSection = '<section class="gi-detail-section"><h3>' + (folder === "characters" ? "Түвшний үзүүлэлт ба өсөлт" : "Зэвсгийн түвшний үзүүлэлт") + '</h3><p class="muted small">Түвшин бүрийн суурь үзүүлэлт. “+” тэмдэгтэй түвшин нь өргөлтийн дараах үзүүлэлт.</p><div class="table-wrap gi-stats-table"><table><tbody>' + rows + '</tbody></table></div></section>';
                     }
                   }
-                } catch { /* Stats are optional if the upstream endpoint is unavailable. */ }
+                } catch { /* Keep details usable if upstream stats are unavailable. */ }
               }
               const categoryTitle = ({characters:"Дүрийн мэдээлэл",weapons:"Зэвсгийн мэдээлэл",artifacts:"Артефактын мэдээлэл",materials:"Материалын мэдээлэл",talents:"Авьяас чадварын мэдээлэл",constellations:"Одны орны мэдээлэл",domains:"Домэйны мэдээлэл"})[folder] || "Дэлгэрэнгүй мэдээлэл";
-              content.innerHTML = '<section class="gi-detail-section"><h3>' + categoryTitle + '</h3><div class="gi-detail-fields">' + detailRows.join("") + '</div></section>' + statsSection;
+              const sourceUrl = "https://genshin-impact.fandom.com/wiki/" + encodeURIComponent(name.replace(/ /g, "_"));
+              content.innerHTML = '<section class="gi-detail-section"><h3>' + categoryTitle + '</h3><div class="gi-detail-fields">' + detailRows.join("") + '</div></section>' + statsSection + '<p class="gi-source-note">Мэдээллийн сан: genshin-db · Эх сурвалж: <a href="' + esc(sourceUrl) + '" target="_blank" rel="noopener noreferrer">Genshin Impact Wiki (Fandom)</a>.</p>';
               modal.querySelector("[data-gi-detail-loading]")?.remove();
             } catch (error) {
               modal.querySelector("[data-gi-detail-loading]").textContent = "Мэдээлэл ачаалж чадсангүй. Дахин оролдоно уу.";
