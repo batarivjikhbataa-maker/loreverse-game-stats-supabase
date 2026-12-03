@@ -29,15 +29,14 @@ const communityPresence = new Map<string, number>();
 const COMMUNITY_ONLINE_WINDOW_MS = 90_000;
 
 export function createCommunityRouter(provider: SupabaseProvider) {
+  const router = express.Router();
+  const requireAuth = makeRequireSupabaseAuth(provider);
+
   router.post("/presence", requireAuth, (req, res) => {
     communityPresence.set(req.authUser!.id, Date.now());
     res.setHeader("Cache-Control", "no-store");
     res.status(204).end();
   });
-
-
-  const router = express.Router();
-  const requireAuth = makeRequireSupabaseAuth(provider);
 
   router.get("/posts", async (_req, res, next) => {
     try {
