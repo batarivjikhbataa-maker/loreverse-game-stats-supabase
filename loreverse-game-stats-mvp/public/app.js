@@ -60,7 +60,8 @@
     community: [],
     communityPosts: [],
     friendRequests: [],
-    friendSearchResults: []
+    friendSearchResults: [],
+    steamProfile: null
   };
 
   window.loreverseGetAccessToken = () => state.session?.access_token || null;
@@ -811,6 +812,39 @@
         <p class="small muted">${esc(meta.bio || "Танилцуулга оруулаагүй байна.")}</p>
         <span class="small muted">${meta.visibility === "public" ? "Нийтийн профайл" : "Хувийн профайл"}</span>
       </div>`;
+    const steamLink = (state.links || []).find(link => link.provider === "steam" && link.verified);
+    const steam = state.steamProfile;
+    let steamCard = preview.querySelector(".account-steam-profile");
+    if (steamLink) {
+      if (!steamCard) {
+        steamCard = document.createElement("section");
+        steamCard.className = "account-steam-profile";
+        steamCard.style.cssText = "grid-column:1/-1;margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface,transparent)";
+        preview.appendChild(steamCard);
+      }
+      const steamName = steam?.displayName || steamLink.displayName || "Steam хэрэглэгч";
+      const steamAvatar = safeHttps(steam?.avatarUrl || "");
+      const steamHours = steam?.hoursPlayed;
+      steamCard.innerHTML = `
+        <div class="row" style="display:flex;align-items:center;gap:12px">
+          ${steamAvatar ? `<img src="${esc(steamAvatar)}" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover" referrerpolicy="no-referrer">` : ""}
+          <div style="min-width:0;flex:1">
+            <strong>Steam профайл</strong>
+            <div>${esc(steamName)}</div>
+            <div class="small muted mono">${esc(steamLink.externalId)}</div>
+          </div>
+          <span class="small verified-text">Баталгаажсан</span>
+        </div>
+        <div class="small muted" style="margin-top:8px">
+          ${steam?.steamLevel != null ? `Steam түвшин: ${esc(steam.steamLevel)} · ` : ""}
+          ${steamHours != null ? `CS2: ${esc(steamHours)} цаг · ` : ""}
+          <a href="https://steamcommunity.com/profiles/${encodeURIComponent(steamLink.externalId)}" target="_blank" rel="noopener noreferrer">Steam профайл нээх ↗</a>
+        </div>
+        ${steam ? "" : '<div class="small muted" style="margin-top:6px">Steam-ийн нэмэлт мэдээлэл ачаалж байна эсвэл профайл нууцлалтай байна.</div>'}
+      `;
+    } else if (steamCard) {
+      steamCard.remove();
+    }
   }
 
   function renderProfiles() {
@@ -1567,12 +1601,31 @@
   async function loadLinks() {
     if (!state.session) {
       state.links = [];
+      state.steamProfile = null;
       renderSteamLinkUI();
+      renderAccountProfile();
       return;
     }
     const data = await api("/api/links");
     state.links = data.links || [];
+    const steamLink = state.links.find(link => link.provider === "steam" && link.verified);
+    state.steamProfile = null;
+    if (steamLink && /^\\d{17}$/.test(String(steamLink.externalId || ""))) {
+      try {
+        const lookup = await api("/api/profiles/lookup", {
+          method: "POST",
+          body: JSON.stringify({ gameId: "cs2", playerIdentifier: steamLink.externalId })
+        });
+        state.steamProfile = lookup.profile || null;
+        if (state.steamProfile) {
+          state.steamProfile.steamLevel = lookup.details?.steam?.steamLevel ?? null;
+        }
+      } catch (err) {
+        console.warn("Steam profile details unavailable:", err);
+      }
+    }
     renderSteamLinkUI();
+    renderAccountProfile();
   }
 
   async function loadAllData() {
