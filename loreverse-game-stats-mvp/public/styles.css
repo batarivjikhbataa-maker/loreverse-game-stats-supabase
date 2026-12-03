@@ -2772,3 +2772,73 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .home-room-facts strong { font-size: 22px; }
   .home-room-facts span { font-size: 10px; }
 }
+
+
+/* LOREVERSE Community page refresh — scoped to the community section */
+#sec-community { gap: 22px; }
+#sec-community > .community-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  min-height: 190px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid rgba(91, 151, 226, .38);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 84% 20%, rgba(68, 133, 220, .25), transparent 34%),
+    radial-gradient(circle at 8% 100%, rgba(48, 89, 153, .2), transparent 42%),
+    linear-gradient(120deg, #142640 0%, #0d1728 75%);
+}
+#sec-community .community-hero-copy { position: relative; z-index: 1; max-width: 720px; }
+#sec-community .community-hero-copy .kicker { display: inline-block; margin-bottom: 9px; color: #8db9f3; font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+#sec-community .community-hero-copy h2 { margin: 0 0 8px; font-size: clamp(25px, 4vw, 36px); line-height: 1.12; letter-spacing: -.035em; }
+#sec-community .community-hero-copy p { max-width: 58ch; margin: 0; color: #aab9ce; line-height: 1.65; }
+#sec-community .community-hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+#sec-community .community-refresh { align-self: flex-start; position: relative; z-index: 1; }
+#sec-community .rooms-panel,
+#sec-community .community-players-panel,
+#sec-community > .panel { padding: clamp(14px, 2.4vw, 22px); border-radius: 16px; }
+#sec-community .rooms-panel > .section-header,
+#sec-community .community-players-panel > .section-header { margin-bottom: 18px; }
+#sec-community #rooms-title,
+#sec-community #community-players-title { margin: 0 0 5px; font-size: 17px; letter-spacing: .01em; }
+#sec-community .room-create-form {
+  padding: clamp(14px, 2.2vw, 20px);
+  border-color: rgba(115, 153, 205, .24);
+  background: linear-gradient(145deg, rgba(22, 39, 62, .86), rgba(13, 24, 40, .94));
+}
+#sec-community .room-create-form h4 { margin-bottom: 14px; font-size: 14px; }
+#sec-community .room-code-join {
+  border-color: rgba(115, 153, 205, .2);
+  background: rgba(8, 16, 29, .42);
+}
+#sec-community .room-list-heading { padding: 4px 2px; }
+#sec-community .community-room-card {
+  padding: 16px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(21, 37, 59, .95), rgba(13, 24, 40, .96));
+  transition: border-color .18s ease, transform .18s ease;
+}
+#sec-community .community-room-card:hover { border-color: rgba(91, 151, 226, .55); transform: translateY(-1px); }
+#sec-community .room-chat-panel { border-radius: 14px; background: linear-gradient(160deg, rgba(17, 31, 50, .98), rgba(10, 19, 33, .98)); }
+#sec-community .room-chat-empty { color: var(--text); }
+#sec-community .community-player-card,
+#sec-community .community-post-card { border-radius: 14px; background: linear-gradient(145deg, rgba(19, 34, 54, .96), rgba(12, 22, 37, .98)); }
+#sec-community .community-player-card { padding: 16px; }
+#sec-community #community-compose-panel { border-color: rgba(91, 151, 226, .28); }
+#sec-community .community-rules { padding: 11px 13px; border-left: 3px solid var(--blue-primary); border-radius: 7px; background: rgba(8, 16, 29, .42); line-height: 1.6; }
+#sec-community .community-post-list { gap: 12px; }
+@media (max-width: 700px) {
+  #sec-community { gap: 15px; }
+  #sec-community > .community-hero { align-items: flex-start; min-height: 0; padding: 20px 16px; }
+  #sec-community .community-hero-copy h2 { font-size: 25px; }
+  #sec-community .community-refresh { position: absolute; top: 14px; right: 14px; }
+  #sec-community .community-hero-copy { padding-top: 22px; }
+  #sec-community .community-hero-actions .btn { flex: 1 1 auto; }
+  #sec-community .room-create-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  #sec-community .room-layout { grid-template-columns: minmax(0, 1fr); }
+  #sec-community .community-player-list { grid-template-columns: minmax(0, 1fr); }
+}
