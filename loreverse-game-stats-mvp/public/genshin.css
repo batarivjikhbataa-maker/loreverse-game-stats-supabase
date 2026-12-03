@@ -1,0 +1,10 @@
+/* HoYoLAB-inspired Genshin UID character detail selector */
+.enka-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#3c7774,#123d43 72%);color:#e8d8a4;font-weight:800;font-size:12px}
+.enka-avatar-tab{display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.enka-character-title{margin:0 0 12px;border-radius:12px;background:rgba(13,67,68,.55)}
+.enka-character-title h2 small{display:inline-block;padding:3px 7px;border-radius:4px;background:#d6c18c;color:#263b39;font:700 12px sans-serif;vertical-align:middle}
+.enka-details-summary{padding:13px 16px;cursor:pointer;list-style-position:inside;color:#c8e0dc;font-weight:700}
+.enka-talent-list{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.enka-talent-list span{padding:7px 9px;border-radius:8px;background:rgba(126,194,181,.1);font-size:12px}
+@media(max-width:560px){.enka-avatar-strip{gap:8px}.enka-avatar-tab{width:46px;height:46px;flex-basis:46px}.enka-character-title h2{font-size:20px}.enka-stat-row{padding:10px 11px}}
+
