@@ -3159,38 +3159,89 @@ body.room-create-popup-open { overflow:hidden; }
 }
 
 
-/* LOREVERSE ROOMS — compact logo-only room launcher */
-#sec-community .room-layout { grid-template-columns:minmax(0,1fr) !important; }
-#sec-community .room-layout > div:first-child { min-width:0; }
-#sec-community .room-list-heading { display:none !important; }
+/* LOREVERSE ROOMS — Discord-style vertical icon rail */
+#sec-community .community-three-column {
+  grid-template-columns: minmax(68px,.42fr) minmax(0,2.1fr) minmax(0,.72fr) !important;
+}
+#sec-community .rooms-panel {
+  position:relative !important; display:flex !important; flex-direction:column !important;
+  align-items:center !important; min-width:0 !important; min-height:360px;
+  padding:12px 7px 82px !important; border-radius:16px !important;
+  background:#111318 !important; border-color:rgba(255,255,255,.08) !important;
+}
+#sec-community .rooms-panel > .section-header {
+  display:none !important;
+}
+#sec-community .room-create-popup { z-index:130 !important; }
+#sec-community .room-layout,
+#sec-community .room-layout > div:first-child {
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  width:100% !important; min-width:0 !important; gap:0 !important;
+}
+#sec-community .room-list-heading,
+#sec-community #room-count { display:none !important; }
 #sec-community .community-room-list {
-  display:flex !important; flex-wrap:wrap; align-items:flex-start; gap:9px;
-  min-height:0 !important; padding:8px 0 2px;
+  display:flex !important; flex-direction:column !important; flex-wrap:nowrap !important;
+  align-items:center !important; justify-content:flex-start !important; gap:12px !important;
+  width:100% !important; min-height:0 !important; padding:0 !important;
 }
 #sec-community .community-room-card {
-  flex:0 0 58px !important; width:58px !important; min-width:58px !important;
-  padding:0 !important; border:0 !important; background:transparent !important;
+  display:block !important; flex:0 0 56px !important; width:56px !important;
+  min-width:56px !important; margin:0 !important; padding:0 !important;
+  border:0 !important; border-radius:0 !important; background:transparent !important;
   box-shadow:none !important;
 }
 #sec-community .community-room-profile-trigger {
-  display:grid !important; place-items:center !important; width:58px !important;
-  height:58px !important; min-height:58px !important; padding:5px !important;
-  border:1px solid var(--border) !important; border-radius:15px !important;
-  background:var(--surface-elevated) !important; text-align:center !important;
+  display:grid !important; place-items:center !important;
+  width:56px !important; height:56px !important; min-height:56px !important;
+  padding:4px !important; border:1px solid rgba(255,255,255,.09) !important;
+  border-radius:16px !important; background:#202127 !important;
+  cursor:pointer !important; transition:transform .15s,border-color .15s !important;
+}
+#sec-community .community-room-profile-trigger:hover,
+#sec-community .community-room-profile-trigger:focus-visible {
+  transform:translateY(-2px); border-color:var(--blue-accent) !important;
 }
 #sec-community .community-room-logo {
-  width:42px !important; height:42px !important; margin:0 !important;
-  border-radius:12px !important; font-size:13px !important;
+  display:grid !important; place-items:center !important;
+  width:46px !important; height:46px !important; margin:0 !important;
+  border-radius:13px !important; font-size:13px !important;
 }
+#sec-community .room-header-actions {
+  position:absolute !important; left:50% !important; bottom:12px !important;
+  transform:translateX(-50%) !important; display:flex !important;
+  justify-content:center !important; width:auto !important; margin:0 !important;
+}
+#sec-community #room-create-open-btn {
+  display:grid !important; place-items:center !important;
+  width:56px !important; height:56px !important; min-width:56px !important;
+  padding:0 !important; border:0 !important; border-radius:17px !important;
+  background:#25262c !important; color:#e5e7eb !important;
+  font-size:0 !important; box-shadow:none !important;
+}
+#sec-community #room-create-open-btn::before {
+  content:"+"; font-size:36px; line-height:1; font-weight:400;
+}
+#sec-community #rooms-refresh-btn { display:none !important; }
 #sec-community #room-chat-panel:not(.is-active) { display:none !important; }
-#sec-community .room-layout { align-items:start; }
+#sec-community .room-chat-panel.is-active {
+  width:100% !important; min-width:0 !important; margin-top:12px !important;
+}
+#sec-community .room-layout { grid-template-columns:minmax(0,1fr) !important; }
 @media(max-width:1000px) {
-  #sec-community .room-layout { grid-template-columns:minmax(0,1fr) !important; }
-  #sec-community .community-room-list { gap:7px; }
+  #sec-community .community-three-column {
+    grid-template-columns:minmax(64px,.42fr) minmax(0,2.1fr) minmax(0,.72fr) !important;
+    gap:7px !important;
+  }
+  #sec-community .rooms-panel { min-height:340px; padding:10px 4px 76px !important; }
   #sec-community .community-room-card,
-  #sec-community .community-room-profile-trigger { width:54px !important; min-width:54px !important; }
-  #sec-community .community-room-profile-trigger { height:54px !important; min-height:54px !important; }
-  #sec-community .community-room-logo { width:40px !important; height:40px !important; }
+  #sec-community .community-room-profile-trigger {
+    width:50px !important; min-width:50px !important;
+  }
+  #sec-community .community-room-card { flex-basis:50px !important; }
+  #sec-community .community-room-profile-trigger { height:50px !important; min-height:50px !important; }
+  #sec-community .community-room-logo { width:42px !important; height:42px !important; }
+  #sec-community #room-create-open-btn { width:50px !important; height:50px !important; min-width:50px !important; }
 }
 
 
