@@ -103,16 +103,37 @@
     const libraryMount = $("profile-library-mount");
     const statsMount = $("profile-stats-mount");
     if (!profile || !library || !stats || !libraryMount || !statsMount) return;
+
     const top = profile.querySelector(".profile-top-header");
     if (top) top.id = "profile-overview";
     const friends = profile.querySelector(".friends-panel");
     if (friends) friends.id = "profile-friends";
+
+    // Keep all account features in one profile page and preserve their existing handlers.
     while (library.firstChild) libraryMount.appendChild(library.firstChild);
     while (stats.firstChild) statsMount.appendChild(stats.firstChild);
     library.remove();
     stats.remove();
+
+    const gameHeading = [...profile.querySelectorAll(":scope > .section-header")]
+      .find(node => node.textContent.includes("Миний тоглоомын профайлууд"));
+    const gameForm = $("profile-form-panel");
+    const gameList = $("profiles-list");
+    if (gameHeading && gameForm && gameList) {
+      const gameSection = document.createElement("section");
+      gameSection.id = "profile-game-profiles";
+      gameSection.className = "profile-dashboard-section";
+      gameHeading.parentNode.insertBefore(gameSection, gameHeading);
+      gameSection.append(gameHeading, gameForm, gameList);
+    }
+
+    // The Steam Web API panel is the target of the profile's Steam information tab.
     const steamPanel = $("steam-profile-fetch-btn")?.closest(".panel");
     if (steamPanel) steamPanel.id = "profile-steam-details";
+
+    // Put friends last so the profile flows from identity -> accounts -> games -> stats -> social.
+    if (friends) profile.appendChild(friends);
+
     document.querySelectorAll('[data-goto="library"], [data-goto="stats"]').forEach(button => {
       button.dataset.goto = "profiles";
     });
