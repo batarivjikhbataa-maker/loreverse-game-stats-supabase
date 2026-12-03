@@ -627,7 +627,7 @@
     form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = false; });
     const meta = user.user_metadata?.loreverse_profile || {};
     form.hidden = true;
-    const editButton = $("account-profile-edit");
+    const editButton = $("profile-top-edit");
     if (editButton) editButton.hidden = false;
     const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
     const displayName = String(meta.displayName || fallbackName).slice(0, 40);
