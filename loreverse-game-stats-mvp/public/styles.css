@@ -3386,3 +3386,18 @@ body.room-create-popup-open { overflow:hidden; }
 .community-media-preview-item button{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:26px;height:26px;background:#111;color:#fff;font-size:18px}
 .community-post-media{margin:12px 0}
 .community-post-media video{grid-column:1/-1}
+
+/* LOREVERSE BOT chat inside Community */
+.community-bot-panel{border:1px solid var(--border);border-radius:14px;padding:14px;margin:14px 0;background:var(--surface)}
+.community-bot-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.community-bot-heading h3{margin:3px 0}
+.community-bot-status{font-size:11px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;color:var(--muted)}
+.community-bot-messages{display:flex;flex-direction:column;gap:9px;max-height:280px;overflow:auto;padding:10px 0}
+.community-bot-message{max-width:90%;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-elevated)}
+.community-bot-message.user{align-self:flex-end}
+.community-bot-message.bot{align-self:flex-start}
+.community-bot-message strong{font-size:11px;color:var(--muted)}
+.community-bot-message p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.community-bot-form{display:flex;gap:8px;align-items:center}
+.community-bot-form input{min-width:0;flex:1}
+@media(max-width:700px){.community-bot-panel{padding:11px}.community-bot-message{max-width:96%}}
