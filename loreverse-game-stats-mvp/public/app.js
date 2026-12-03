@@ -1809,7 +1809,7 @@
         msg.className = "small muted";
         return;
       }
-      if (!/^\\d{17}$/.test(playerIdentifier)) {
+      if (!/^\d{17}$/.test(playerIdentifier)) {
         msg.textContent = "SteamID64 17 оронтой байх ёстой. Steam профайлын URL-аас ID64-г ашиглана уу.";
         msg.className = "small error-text";
         return;
