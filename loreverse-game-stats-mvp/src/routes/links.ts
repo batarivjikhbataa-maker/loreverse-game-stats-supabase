@@ -4,10 +4,18 @@ import type { SupabaseProvider } from "../supabase.js";
 import { makeRequireSupabaseAuth } from "../supabase.js";
 
 function getRequestOrigin(req: express.Request): string {
-  if (process.env.BASE_URL) return new URL(process.env.BASE_URL).origin;
-  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${process.env.PORT || 3000}`;
-  const proto = (req.get("x-forwarded-proto") || req.protocol || "http").split(",")[0].trim();
-  return `${proto}://${host}`;
+  // Steam OpenID callback must return to this Render app, never the Supabase project URL.
+  const forwardedHost = req.get("x-forwarded-host") || req.get("host");
+  if (forwardedHost) {
+    const proto = (req.get("x-forwarded-proto") || req.protocol || "https").split(",")[0].trim();
+    return `${proto}://${forwardedHost.split(",")[0].trim()}`;
+  }
+  const configuredBase = process.env.BASE_URL?.trim();
+  if (configuredBase) {
+    const parsed = new URL(configuredBase);
+    if (!parsed.hostname.endsWith(".supabase.co")) return parsed.origin;
+  }
+  return `http://localhost:${process.env.PORT || 3000}`;
 }
 
 export function createLinksRouter(provider: SupabaseProvider, steamClient: SteamClient) {
