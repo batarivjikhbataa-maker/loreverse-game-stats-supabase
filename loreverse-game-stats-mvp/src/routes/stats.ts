@@ -338,7 +338,12 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
     const idCheck = uuidSchema.safeParse(req.params.id);
     if (!idCheck.success) return res.status(400).json({ error: "Статистикийн ID буруу байна" });
     try {
-      const { data, error } = await req.userDb!
+      // Verified users may delete their own manual and API-synced statistics.
+      // Use the server-only admin client because game_stats RLS intentionally
+      // restricts direct client DELETE to manual/unverified rows.
+      const adminDb = provider.createAdminClient();
+      if (!adminDb) return res.status(503).json({ error: "Статистик устгах серверийн тохиргоо бэлэн биш байна." });
+      const { data, error } = await adminDb
         .from("game_stats")
         .delete()
         .eq("id", idCheck.data)
