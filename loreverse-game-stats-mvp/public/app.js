@@ -2529,6 +2529,22 @@
     $("steam-unlink-btn").onclick = disconnectSteam;
     if ($("profile-steam-unlink-btn")) $("profile-steam-unlink-btn").onclick = disconnectSteam;
 
+    const steamImportButton = $("steam-library-import-btn");
+    if (steamImportButton) steamImportButton.onclick = async () => {
+      if (!state.session) return openAuthModal("signin");
+      steamImportButton.disabled = true;
+      $("steam-library-import-msg").textContent = "Steam тоглоомын санг татаж байна…";
+      try {
+        const result = await api("/api/library/import/steam", { method: "POST", body: JSON.stringify({}) });
+        $("steam-library-import-msg").textContent = `Импорт амжилттай: ${result.imported} тоглоом шинэчлэгдлээ. Нийт Steam тоглоом: ${result.total}.`;
+        await loadLibrary();
+      } catch (err) {
+        $("steam-library-import-msg").textContent = err.message;
+      } finally {
+        steamImportButton.disabled = false;
+      }
+    };
+
     $("steam-sync-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) return openAuthModal("signin");
