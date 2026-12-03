@@ -1780,7 +1780,10 @@
       msg.className = "small muted";
       try {
         const result = await api("/api/profiles/lookup", { method: "POST", body: JSON.stringify({ gameId, playerIdentifier }) });
-        msg.textContent = result.notice || "Steam профайл олдлоо.";
+        const found = result.profile || {};
+        if (found.displayName) $("account-profile-name").value = found.displayName;
+        if (found.avatarUrl) $("account-profile-avatar-url").value = found.avatarUrl;
+        msg.textContent = result.notice || "Steam профайлын мэдээллийг бөгөллөө. Хадгалах товч дарж баталгаажуулна уу.";
         msg.className = "small verified-text";
       } catch (err) {
         msg.textContent = err.message || "UID хайхад алдаа гарлаа.";
