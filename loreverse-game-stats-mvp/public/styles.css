@@ -2464,3 +2464,18 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .gi-catalog-item p{margin:0 0 5px;color:#c7a9ef;font-size:10px}
 .gi-catalog-item small{display:block;color:#c7c1d3;font-size:10px;line-height:1.45}
 @media(max-width:560px){.gi-catalog-controls{grid-template-columns:1fr 1fr}.gi-catalog-controls [data-gi-query]{grid-column:1/-1;grid-row:2}.gi-catalog-results{grid-template-columns:1fr}}
+
+
+/* Public game catalogue in Genshin game detail view */
+.gi-public-catalog{margin:20px 0;padding:18px;border:1px solid #49336a;border-radius:15px;background:linear-gradient(145deg,rgba(45,27,73,.42),rgba(16,25,43,.82))}
+.gi-public-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;align-items:end;gap:10px;margin:14px 0}
+.gi-public-search label{display:grid;gap:6px;color:var(--text-muted);font-size:12px}
+.gi-public-search input,.gi-public-search select{width:100%;min-width:0}
+.gi-public-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.gi-public-item{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:13px;border:1px solid rgba(196,164,255,.2);border-radius:11px;background:rgba(7,12,26,.48)}
+.gi-public-item img,.gi-public-icon{flex:0 0 54px;width:54px;height:54px;object-fit:contain;border-radius:9px;background:rgba(255,255,255,.06)}
+.gi-public-icon{display:grid;place-items:center;color:#d5b7ff;font-size:25px}
+.gi-public-item h3{margin:0 0 4px;color:var(--text);font-size:14px}
+.gi-public-item p{margin:0 0 7px;color:#c5a4ff;font-size:10px}
+.gi-public-item div div{color:var(--text-muted);font-size:11px;line-height:1.5}
+@media(max-width:620px){.gi-public-search{grid-template-columns:1fr 1fr}.gi-public-search label:nth-child(2){grid-column:1/-1;grid-row:2}.gi-public-results{grid-template-columns:1fr}}
