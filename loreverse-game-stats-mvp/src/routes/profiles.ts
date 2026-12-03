@@ -222,7 +222,7 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
             displayName: String(player.nickname || `Genshin ${uid}`),
             avatarUrl: "",
             playerIdentifier: uid,
-            levelRank: player.worldLevel == null ? (player.level == null ? "" : `AR ${player.level}`) : `World Level ${player.worldLevel}`,
+            levelRank: `AR ${player.level ?? "—"} · WL ${player.worldLevel ?? "—"}`,
             bio: String(player.signature || ""),
             gameName: "Genshin Impact",
             gameId, source: "enka_network_public_showcase", verified: false
