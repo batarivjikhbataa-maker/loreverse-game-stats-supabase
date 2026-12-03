@@ -255,10 +255,15 @@
 
     <!-- 3. PLAYER PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
-      <div class="section-header">
+      <div class="section-header profile-top-header">
         <div>
           <h2>Миний профайл</h2>
-          <p class="muted small">LOREVERSE үндсэн бүртгэлийн мэдээллээ удирдаж, тоглоомын профайлуудаа нэг дороос хараарай</p>
+          <p class="muted small">Үндсэн мэдээлэл, аватар болон тоглоомын профайлаа нэг дороос удирдаарай</p>
+        </div>
+        <div class="actions-row profile-top-actions">
+          <button class="btn secondary sm" type="button" id="profile-top-edit">Үндсэн профайл засах</button>
+          <button class="btn sm" type="button" id="profile-top-add-game">+ Тоглоомын профайл</button>
+          <button class="btn secondary sm" type="button" id="profile-top-uid-lookup">UID-аар хайх</button>
         </div>
       </div>
 
@@ -268,7 +273,6 @@
             <h3>Үндсэн профайл</h3>
             <p class="muted small">Таны LOREVERSE тоглогчийн нэр, зураг болон танилцуулга</p>
           </div>
-          <button class="btn sm" type="button" id="account-profile-edit">Профайл засах</button>
         </div>
         <div id="account-profile-preview" class="account-profile-preview"></div>
         <form id="account-profile-form" class="account-profile-form" hidden>
