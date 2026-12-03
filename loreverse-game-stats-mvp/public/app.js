@@ -1706,6 +1706,44 @@
   }
 
 
+  async function openCommunityRoomRoles(room) {
+    const backdrop=document.createElement("div");backdrop.className="room-roles-backdrop";
+    backdrop.innerHTML=`<section class="room-roles-dialog" role="dialog" aria-modal="true" aria-labelledby="room-roles-title">
+      <header><h3 id="room-roles-title">Өрөөний эрх удирдах</h3><button type="button" class="room-roles-close" aria-label="Хаах">×</button></header>
+      <p class="small muted">Зөвхөн өрөөний эзэмшигч эрх олгоно. Дээд хэмжээ: 3 админ, 5 модератор.</p>
+      <div class="room-roles-list"><div class="muted small">Гишүүд ачаалж байна…</div></div>
+      <small class="room-roles-status muted" aria-live="polite"></small>
+    </section>`;
+    document.body.append(backdrop);
+    const close=()=>backdrop.remove();
+    backdrop.querySelector(".room-roles-close").onclick=close;
+    backdrop.addEventListener("click",e=>{if(e.target===backdrop)close();});
+    const list=backdrop.querySelector(".room-roles-list"),status=backdrop.querySelector(".room-roles-status");
+    const roleNames={owner:"Эзэмшигч",admin:"Админ",moderator:"Модератор",member:"Гишүүн"};
+    try{
+      const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/members");
+      const members=data.members||[];
+      list.innerHTML=members.map(m=>{
+        const name=m.profile?.display_name||m.profile?.username||("Гишүүн "+String(m.user_id).slice(0,8));
+        const role=m.isOwner?"owner":m.role;
+        return `<div class="room-role-row" data-user-id="${esc(m.user_id)}">
+          <div class="room-role-person"><strong>${esc(name)}</strong><small>${esc(roleNames[role]||role)}</small></div>
+          ${m.isOwner?'<span class="room-role-owner">Эзэмшигч</span>':`<select aria-label="${esc(name)} эрх"><option value="member" ${role==="member"?"selected":""}>Гишүүн</option><option value="admin" ${role==="admin"?"selected":""}>Админ</option><option value="moderator" ${role==="moderator"?"selected":""}>Модератор</option></select><button type="button" class="btn secondary sm" data-save-role>Хадгалах</button>`}
+        </div>`;
+      }).join("")||'<div class="empty-box">Гишүүн алга.</div>';
+      list.querySelectorAll("[data-save-role]").forEach(button=>button.onclick=async()=>{
+        const row=button.closest(".room-role-row"),userId=row.dataset.userId,role=row.querySelector("select").value;
+        button.disabled=true;status.textContent="Эрх шинэчилж байна…";
+        try{
+          await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/members/"+encodeURIComponent(userId)+"/role",{method:"PATCH",body:JSON.stringify({role})});
+          status.textContent="Эрх шинэчлэгдлээ.";
+          row.querySelector(".room-role-person small").textContent=roleNames[role];
+          button.textContent="Хадгаллаа";
+        }catch(err){status.textContent=err.message||"Эрх шинэчилж чадсангүй.";button.disabled=false;}
+      });
+    }catch(err){list.innerHTML='<div class="empty-box">'+esc(err.message)+'</div>';}
+  }
+
   function openCommunityRoomEdit(room) {
     const host=document.body;
     const modal=document.createElement("div"); modal.className="room-edit-backdrop";
@@ -2030,6 +2068,7 @@
     host.innerHTML=`<button class="btn secondary sm community-room-admin-trigger" type="button" aria-haspopup="true" aria-expanded="false">Админ цэс ▾</button>
       <div class="community-room-admin-dropdown" hidden>
         <button type="button" data-room-admin-action="edit">Өрөө засах</button>
+        <button type="button" data-room-admin-action="roles">Эрх удирдах</button>
         <button type="button" data-room-admin-action="close" class="danger-text">Өрөө хаах</button>
       </div>`;
     const trigger=host.querySelector(".community-room-admin-trigger");
@@ -2038,6 +2077,10 @@
       const open=dropdown.hidden;
       dropdown.hidden=!open;
       trigger.setAttribute("aria-expanded",String(open));
+    };
+    host.querySelector('[data-room-admin-action="roles"]').onclick=()=>{
+      dropdown.hidden=true;trigger.setAttribute("aria-expanded","false");
+      openCommunityRoomRoles(room);
     };
     host.querySelector('[data-room-admin-action="edit"]').onclick=()=>{
       dropdown.hidden=true;trigger.setAttribute("aria-expanded","false");
