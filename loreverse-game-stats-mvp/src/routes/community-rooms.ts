@@ -25,7 +25,7 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
   router.get("/", requireAuth, async (req,res,next) => {
     try {
       const {data,error}=await req.userDb!.from("community_rooms")
-        .select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,member_count,created_by,created_at")
+        .select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,member_count,created_by,created_at,logo_url")
         .eq("status","open").order("created_at",{ascending:false}).limit(100);
       if(error) return res.status(400).json({error:error.message});
       const rooms=data??[];
@@ -59,9 +59,38 @@ export function createCommunityRoomsRouter(provider: SupabaseProvider) {
         game_name:parsed.data.gameName,visibility:parsed.data.visibility,
         invite_code_hash:code?hashCode(code):null,max_members:parsed.data.maxMembers,
         voice_enabled:parsed.data.voiceEnabled,created_by:req.authUser!.id
-      }).select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,created_by,created_at").single();
+      }).select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,created_by,created_at,logo_url").single();
       if(error)return res.status(400).json({error:error.message});
       res.status(201).json({room:{...mapRoom(data),memberCount:1,isMember:true},inviteCode:code});
+    }catch(e){next(e);}
+  });
+
+
+  router.patch("/:roomId",requireAuth,async(req,res,next)=>{
+    const schema=z.object({
+      title:z.string().trim().min(3).max(60),
+      description:z.string().trim().max(500).default(""),
+      gameId:z.string().trim().min(1).max(60),
+      gameName:z.string().trim().min(1).max(80),
+      visibility:z.enum(["public","private"]),
+      maxMembers:z.number().int().min(2).max(20),
+      logoUrl:z.string().url().max(2048).nullable().optional()
+    }).strict();
+    const parsed=schema.safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Өрөөний мэдээллээ шалгана уу."});
+    try{
+      const patch:any={
+        title:parsed.data.title,description:parsed.data.description,game_id:parsed.data.gameId,
+        game_name:parsed.data.gameName,visibility:parsed.data.visibility,max_members:parsed.data.maxMembers,
+        updated_at:new Date().toISOString()
+      };
+      if(parsed.data.logoUrl!==undefined)patch.logo_url=parsed.data.logoUrl;
+      const {data,error}=await req.userDb!.from("community_rooms").update(patch)
+        .eq("id",req.params.roomId).eq("created_by",req.authUser!.id)
+        .select("id,title,description,game_id,game_name,visibility,max_members,status,voice_enabled,member_count,created_by,created_at,logo_url").maybeSingle();
+      if(error)return res.status(400).json({error:error.message});
+      if(!data)return res.status(404).json({error:"Өрөө олдсонгүй эсвэл та эзэмшигч биш байна."});
+      res.json({room:{...mapRoom(data),isMember:true}});
     }catch(e){next(e);}
   });
 
@@ -160,6 +189,6 @@ function mapRoom(row:any){
   return {
     id:row.id,title:row.title,description:row.description,gameId:row.game_id,gameName:row.game_name,
     visibility:row.visibility,maxMembers:row.max_members,status:row.status,
-    voiceEnabled:Boolean(row.voice_enabled),memberCount:Number(row.member_count??0),createdBy:row.created_by,createdAt:row.created_at
+    voiceEnabled:Boolean(row.voice_enabled),logoUrl:row.logo_url??null,memberCount:Number(row.member_count??0),createdBy:row.created_by,createdAt:row.created_at
   };
 }
