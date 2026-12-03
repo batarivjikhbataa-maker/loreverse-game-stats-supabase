@@ -2494,3 +2494,10 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .gi-detail-row strong{display:block;margin-bottom:6px;color:var(--blue-accent);font-size:12px}
 .gi-detail-row span{display:block;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px}
 @media(max-width:640px){.gi-detail-backdrop{padding:10px;align-items:flex-start}.gi-detail-modal{max-height:calc(100dvh - 20px);padding:16px}.gi-detail-fields{grid-template-columns:1fr}}
+
+.gi-stats-table{max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg)}
+.gi-stats-table table{min-width:520px;font-size:12px}
+.gi-stats-table th{position:sticky;left:0;background:var(--surface-elevated);color:var(--blue-accent);white-space:nowrap}
+.gi-stats-table td{white-space:nowrap}
+.gi-source-note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:12px;color:var(--text-muted)}
+.gi-source-note a{color:var(--blue-accent);text-decoration:underline}
