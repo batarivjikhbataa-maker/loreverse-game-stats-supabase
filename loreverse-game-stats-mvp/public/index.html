@@ -344,6 +344,38 @@
         </form>
       </article>
 
+      <article class="panel friends-panel">
+        <div class="section-header">
+          <div>
+            <h3>Найзууд</h3>
+            <p class="muted small">Тоглогч хайж найзын хүсэлт илгээх, ирсэн хүсэлтийг хүлээн авах</p>
+          </div>
+          <button class="btn secondary sm" type="button" id="friends-refresh-btn">Шинэчлэх</button>
+        </div>
+        <div class="toolbar-3">
+          <label>Тоглогч хайх
+            <input id="friends-search-input" maxlength="60" placeholder="Нэр эсвэл username (2+ тэмдэгт)">
+          </label>
+          <button class="btn sm" type="button" id="friends-search-btn">Хайх</button>
+        </div>
+        <div id="friends-search-results" class="friends-list" aria-live="polite"></div>
+        <div class="friends-columns">
+          <div>
+            <h4>Ирсэн хүсэлт</h4>
+            <div id="friends-incoming-list" class="friends-list"></div>
+          </div>
+          <div>
+            <h4>Илгээсэн хүсэлт</h4>
+            <div id="friends-outgoing-list" class="friends-list"></div>
+          </div>
+          <div class="friends-accepted">
+            <h4>Миний найзууд</h4>
+            <div id="friends-accepted-list" class="friends-list"></div>
+          </div>
+        </div>
+        <p id="friends-message" class="small muted" aria-live="polite"></p>
+      </article>
+
       <div class="section-header" style="margin-top:24px">
         <div>
           <h3>Миний тоглоомын профайлууд</h3>
