@@ -1856,6 +1856,7 @@
       populateGameSelects();
       renderGamesCatalog();
       renderDashboardCatalogPreview();
+      renderDashboardGameCategories();
 
       if (state.config && !state.config.steamStatsApiConfigured) {
         $("steam-api-status-text").textContent =
