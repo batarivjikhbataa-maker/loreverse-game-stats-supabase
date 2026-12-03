@@ -195,7 +195,7 @@
           <h2>Тоглоомын сан</h2>
           <p class="muted small">Тоглоом нэмэх, хайх, платформ болон тоглогчийн ID-г тусад нь удирдах</p>
         </div>
-        <button class="btn sm" type="button" id="toggle-library-form">+ Тоглоом нэмэх</button>
+        <div class="actions-row"><button class="btn secondary sm" type="button" id="steam-library-import-btn">Steam-ээс импортлох</button><button class="btn sm" type="button" id="toggle-library-form">+ Тоглоом нэмэх</button></div>
       </div>
 
       <article class="panel" id="library-form-panel" hidden>
@@ -275,6 +275,7 @@
           </label>
           <button class="btn secondary sm" type="button" id="lib-search-btn">Шүүх</button>
         </div>
+        <p id="steam-library-import-msg" class="small muted" aria-live="polite"></p>
         <div id="library-list" class="grid-3"></div>
       </div>
     </section>
