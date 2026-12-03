@@ -96,6 +96,8 @@
     document.querySelectorAll(".app-section").forEach(sec => {
       sec.hidden = sec.id !== "sec-" + name;
     });
+    const hero = $("hero-banner");
+    if (hero) hero.hidden = name !== "dashboard";
     document.querySelectorAll(".nav-btn[data-section]").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.section === name);
     });
