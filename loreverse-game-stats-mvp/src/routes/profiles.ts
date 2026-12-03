@@ -52,6 +52,29 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     }
   });
 
+  // Best-effort English-to-Mongolian translation for Genshin reference text.
+  const genshinTranslationCache = new Map<string, string>();
+  router.get("/genshin-translate", async (req, res) => {
+    const sourceText = typeof req.query.text === "string" ? req.query.text.trim().slice(0, 1200) : "";
+    if (!sourceText) return res.status(400).json({ error: "Орчуулах текст хоосон байна." });
+    const cached = genshinTranslationCache.get(sourceText);
+    if (cached) return res.json({ translatedText: cached, sourceLanguage: "en", targetLanguage: "mn" });
+    try {
+      const url = new URL("https://translate.googleapis.com/translate_a/single");
+      url.searchParams.set("client", "gtx"); url.searchParams.set("sl", "auto");
+      url.searchParams.set("tl", "mn"); url.searchParams.set("dt", "t"); url.searchParams.set("q", sourceText);
+      const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0" }, signal: AbortSignal.timeout(10000) });
+      if (!response.ok) return res.status(502).json({ error: "Орчуулгын үйлчилгээ түр боломжгүй байна." });
+      const payload = await response.json() as any;
+      const translatedText = Array.isArray(payload?.[0]) ? payload[0].map((part: any) => Array.isArray(part) ? part[0] : "").join("") : "";
+      if (!translatedText) return res.status(502).json({ error: "Орчуулга буцаасангүй." });
+      if (genshinTranslationCache.size >= 500) genshinTranslationCache.clear();
+      genshinTranslationCache.set(sourceText, translatedText);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.json({ translatedText, sourceLanguage: "en", targetLanguage: "mn" });
+    } catch { return res.status(502).json({ error: "Орчуулгын үйлчилгээтэй холбогдож чадсангүй." }); }
+  });
+
   // Resolve Genshin catalogue artwork from the community Fandom image library.
   // Return the real MediaWiki image URL instead of guessing CDN paths.
   router.get("/genshin-image", async (req, res) => {
