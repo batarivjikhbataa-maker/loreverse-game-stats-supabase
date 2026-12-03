@@ -26,7 +26,8 @@
     const propLabels = {
       FIGHT_PROP_HP:"HP",FIGHT_PROP_HP_PERCENT:"HP хувь",FIGHT_PROP_ATTACK:"Довтолгоо",
       FIGHT_PROP_ATTACK_PERCENT:"Довтолгооны хувь",FIGHT_PROP_DEFENSE:"Хамгаалалт",
-      FIGHT_PROP_DEFENSE_PERCENT:"Хамгаалалтын хувь",FIGHT_PROP_CRITICAL:"Крит. магадлал",
+      FIGHT_PROP_DEFENSE_PERCENT:"Хамгаалалтын хувь",FIGHT_PROP_BASE_ATTACK:"Суурь довтолгоо",
+      FIGHT_PROP_CRITICAL:"Крит. магадлал",
       FIGHT_PROP_CRITICAL_HURT:"Крит. гэмтэл",FIGHT_PROP_CHARGE_EFFICIENCY:"Энерги цэнэглэлт",
       FIGHT_PROP_ELEMENT_MASTERY:"Элемент эзэмшил",FIGHT_PROP_PHYSICAL_ADD_HURT:"Биеийн гэмтэл",
       FIGHT_PROP_FIRE_ADD_HURT:"Галын гэмтэл",FIGHT_PROP_ELEC_ADD_HURT:"Цахилгааны гэмтэл",
@@ -45,7 +46,7 @@
       if (!Number.isFinite(n)) return esc(value);
       const prop = String(key || "");
       if (percentageStats.has(prop)) return (n * 100).toFixed(1) + "%";
-      if (/PERCENT|CRITICAL|CHARGE_EFFICIENCY|ADD_HURT|HEAL_ADD|HEALED_ADD|SHIELD_COST_REDUCTION/.test(prop)) return n.toFixed(1) + "%";
+      if (/PERCENT|CRITICAL|CHARGE_EFFICIENCY|ADD_HURT|HEAL_ADD|HEALED_ADD|SHIELD_COST_REDUCTION/i.test(prop)) return n.toFixed(1) + "%";
       return n.toLocaleString("en-US",{maximumFractionDigits:1});
     };
     const propLabel = key => propLabels[key] || String(key || "Үзүүлэлт").replace(/^FIGHT_PROP_/,"").replaceAll("_"," ");
