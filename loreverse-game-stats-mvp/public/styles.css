@@ -2575,3 +2575,16 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .home-feature-arrow { position: absolute; right: 10px; top: 9px; }
   .home-feature-card-wide { grid-column: 1 / -1; min-height: 82px; align-items: center; }
 }
+
+/* Community feed */
+.community-post-list{display:grid;gap:14px}
+.community-post-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+.community-post-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px;color:var(--text-muted);font-size:12px}
+.community-post-meta strong{color:var(--text);font-size:14px}
+.community-post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:16px 0}
+.community-comments{display:grid;gap:8px;border-top:1px solid var(--border-subtle);padding-top:12px}
+.community-comment{padding:9px 12px;background:var(--surface-elevated);border-radius:9px}
+.community-comment p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.community-comment-form{display:flex;gap:8px;margin-top:12px}
+.community-comment-form input{flex:1;min-width:0}
+@media(max-width:600px){.community-post-card{padding:13px}.community-comment-form{align-items:stretch}.community-comment-form .btn{white-space:nowrap}}
