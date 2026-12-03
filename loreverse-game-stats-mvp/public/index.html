@@ -591,28 +591,42 @@
     <section id="sec-community" class="app-section" hidden>
       <div class="section-header">
         <div>
-          <h2>LOREVERSE Тоглогчдын нийгэмлэг</h2>
-          <p class="muted small">Нийтэд харагдахаар тохируулсан тоглогчийн профайлууд</p>
+          <h2>LOREVERSE Community</h2>
+          <p class="muted small">Тоглогчдын нийтлэл, хэлэлцүүлэг, асуулт, гарын авлага</p>
         </div>
+        <button class="btn sm" type="button" id="community-refresh-btn">Шинэчлэх</button>
       </div>
-
+      <article class="panel" id="community-compose-panel">
+        <h3>Нийтлэл оруулах</h3>
+        <form id="community-post-form">
+          <div class="form-grid">
+            <label>Тоглоом
+              <select id="community-post-game"><option value="general">Ерөнхий</option></select>
+            </label>
+            <label>Ангилал
+              <select id="community-post-category">
+                <option value="discussion">Хэлэлцүүлэг</option><option value="question">Асуулт</option>
+                <option value="guide">Гарын авлага</option><option value="news">Мэдээ</option>
+                <option value="fanart">Fan art</option><option value="event">Арга хэмжээ</option>
+              </select>
+            </label>
+            <label class="wide">Нийтлэлийн агуулга
+              <textarea id="community-post-body" required maxlength="5000" rows="4" placeholder="Юу хуваалцах вэ?"></textarea>
+            </label>
+          </div>
+          <div class="small muted" id="community-post-message" aria-live="polite">Нийтлэл оруулахын тулд нэвтэрнэ үү.</div>
+          <div class="actions-row"><button class="btn sm" type="submit" id="community-post-submit">Нийтлэх</button></div>
+        </form>
+      </article>
       <div class="panel">
         <div class="toolbar-3">
-          <label>Тоглогч хайх
-            <input id="comm-search" placeholder="Тоглогчийн нэр эсвэл ID…">
-          </label>
-          <label>Тоглоом
-            <select id="comm-filter-game">
-              <option value="">Бүх тоглоом</option>
-            </select>
-          </label>
+          <label>Нийтлэл хайх<input id="comm-search" placeholder="Нийтлэл эсвэл тоглоом хайх…"></label>
+          <label>Тоглоом<select id="comm-filter-game"><option value="">Бүх тоглоом</option></select></label>
           <button class="btn secondary sm" type="button" id="comm-search-btn">Шүүх</button>
         </div>
-        <div id="community-list" class="grid-3"></div>
+        <div id="community-post-list" class="community-post-list" aria-live="polite"></div>
       </div>
-    </section>
-
-    <footer class="site-footer">
+    </section>    <footer class="site-footer">
       <span>LOREVERSE GAME · Minimal Gaming Platform</span>
       <span>Нууц үг болон баталгаажуулалтын кодыг хэзээ ч бүү хуваалц.</span>
     </footer>
@@ -713,7 +727,7 @@
   <script src="/auth-helper.js" defer></script>
   <script src="/storage-helper.js" defer></script>
   <script src="/ui-helper.js" defer></script>
-  <script src="/app.js?v=genshin-player-level-panel-20261203-1" defer></script>
+  <script src="/app.js?v=community-feed-20261203-1" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
