@@ -43,7 +43,7 @@
     };
     const propLabel = key => propLabels[key] || String(key || "Үзүүлэлт").replace(/^FIGHT_PROP_/,"").replaceAll("_"," ");
     const characterName = c => {
-      const key = String(c.assetName || "").replace(/^UI_AvatarIcon_/,"").replace(/_(?:[A-Z]\\d+|Costume\\d+).*$/,"");
+      const key = String(c.assetName || "").replace(/^UI_AvatarIcon_/,"").replace(/_(?:[A-Z]\d+|Costume\d+).*$/,"");
       const names = {
         RaidenShogun:"Raiden Shogun",KamisatoAyaka:"Kamisato Ayaka",KamisatoAyato:"Kamisato Ayato",
         KaedeharaKazuha:"Kaedehara Kazuha",SangonomiyaKokomi:"Sangonomiya Kokomi",HuTao:"Hu Tao",
@@ -110,7 +110,7 @@
       '</nav><div id="enka-selected-character">' + renderCharacter(selectedCharacter,0) +
       '</div><p class="enka-source-note small muted">Эх сурвалж: Enka.Network · Зөвхөн нээлттэй Character Showcase-д байршуулсан мэдээлэл.</p></section>';
     box.innerHTML = content;
-    const ids = characters.map(c=>String(c.avatarId||"")).filter(id=>/^\\d{5,12}$/.test(id));
+    const ids = characters.map(c=>String(c.avatarId||"")).filter(id=>/^\d{5,12}$/.test(id));
     if (ids.length) {
       fetch("/api/genshin/character-assets?ids=" + encodeURIComponent([...new Set(ids)].join(",")), {headers:{Accept:"application/json"}})
         .then(response=>response.ok?response.json():null)
