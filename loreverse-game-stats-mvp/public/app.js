@@ -1635,7 +1635,19 @@
       </article>`;
     }).join("");
     el.querySelectorAll("[data-room-profile]").forEach(btn => {
-      btn.onclick = () => openCommunityRoomProfile(btn.dataset.roomProfile);
+      btn.onclick = async () => {
+        const room = (state.communityRooms || []).find(item => item.id === btn.dataset.roomProfile);
+        if (!room) return;
+        if (!room.isMember) {
+          openCommunityRoomProfile(room.id);
+          return;
+        }
+        state.activeCommunityRoomId = room.id;
+        state.activeCommunityRoom = room;
+        state.communityFeedMode = "room";
+        updateCommunityFeedTabs();
+        await loadCommunityRoomPosts(room.id);
+      };
     });
   }
 
