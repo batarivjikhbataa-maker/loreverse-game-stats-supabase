@@ -3456,3 +3456,18 @@ body.room-create-popup-open { overflow:hidden; }
 .room-edit-footer{display:flex!important;justify-content:flex-end!important;gap:9px!important;padding-top:6px!important}
 #room-edit-status{min-height:18px!important;overflow-wrap:anywhere!important}
 @media(max-width:600px){.room-edit-backdrop{padding:12px!important;align-items:center!important}.room-edit-dialog{padding:17px!important;max-height:90dvh!important}}
+
+/* Room role management dialog */
+.room-roles-backdrop{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,8,18,.8);backdrop-filter:blur(4px)}
+.room-roles-dialog{width:min(560px,100%);max-height:88dvh;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:15px;background:var(--panel,var(--surface));color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.room-roles-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.room-roles-dialog>header h3{margin:0}
+.room-roles-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+.room-roles-list{display:grid;gap:8px;margin:14px 0}
+.room-role-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.room-role-person{display:grid;gap:3px;min-width:0}
+.room-role-person strong{overflow-wrap:anywhere}
+.room-role-person small,.room-role-owner{font-size:12px;color:var(--muted)}
+.room-role-row select{max-width:130px;min-width:95px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--input,var(--surface));color:inherit}
+.room-roles-status{display:block;min-height:18px}
+@media(max-width:520px){.room-roles-dialog{padding:15px}.room-role-row{grid-template-columns:minmax(0,1fr) auto}.room-role-row select{grid-column:1;grid-row:2;max-width:none;width:100%}.room-role-row [data-save-role]{grid-column:2;grid-row:2}}
