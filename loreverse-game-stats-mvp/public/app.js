@@ -1199,18 +1199,21 @@
 
     tbody.querySelectorAll("[data-del-stat]").forEach(btn => {
       btn.onclick = async () => {
-        if (btn.dataset.confirm !== "1") {
-          btn.dataset.confirm = "1";
-          btn.textContent = "Устгах уу?";
-          return;
-        }
+        const statId = btn.dataset.delStat;
+        if (!statId || !window.confirm("Энэ тоглоомын статистикийг бүрмөсөн устгах уу?")) return;
+        btn.disabled = true;
+        const originalText = btn.textContent;
+        btn.textContent = "Устгаж байна…";
         try {
-          await api("/api/stats/" + encodeURIComponent(btn.dataset.delStat), { method: "DELETE" });
+          await api("/api/stats/" + encodeURIComponent(statId), { method: "DELETE" });
           await loadStats();
           renderDashboard();
           if (state.selectedGameId) renderGameDetail();
+          showGlobalNotice("Статистик амжилттай устгагдлаа.", "success");
         } catch (err) {
-          showGlobalNotice(err.message, "error");
+          btn.disabled = false;
+          btn.textContent = originalText || "Устгах";
+          showGlobalNotice("Статистик устгаж чадсангүй: " + err.message, "error");
         }
       };
     });
