@@ -3209,8 +3209,12 @@
         botInput.focus();
       }
     };
+
+  }
+
+  function bindCommunityPostForm() {
     const communityPostForm = $("community-post-form");
-    if (communityPostForm) communityPostForm.addEventListener("submit", async e => {
+    if (communityPostForm) communityPostForm.onsubmit = async e => {
       e.preventDefault();
       const submit = $("community-post-submit");
       const message = $("community-post-message");
@@ -3260,7 +3264,7 @@
       } finally {
         submit.disabled = false;
       }
-    });
+    };
   }
 
   async function init() {
@@ -3268,6 +3272,7 @@
     bindEvents();
     try {
       mountUnifiedProfileDashboard();
+      bindCommunityPostForm();
     } catch (err) {
       console.error("Unified profile dashboard initialization failed:", err);
     }
