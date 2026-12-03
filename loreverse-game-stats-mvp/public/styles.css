@@ -3263,3 +3263,22 @@ body.room-create-popup-open { overflow:hidden; }
     gap: 7px !important;
   }
 }
+\n
+/* Community online players: compact vertical profile stack, scoped only to the player panel */
+#sec-community .community-player-list {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:10px !important;
+}
+#sec-community .community-player-card {
+  position:relative;
+  width:100%;
+}
+#sec-community .community-player-head { display:flex; align-items:center; gap:10px; }
+#sec-community .community-player-identity { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+#sec-community .community-online-dot {
+  flex:0 0 9px; width:9px; height:9px; border-radius:50%;
+  background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.13);
+}
+#sec-community .community-player-list .empty-box { text-align:center; }
