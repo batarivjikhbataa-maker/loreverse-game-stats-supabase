@@ -1835,25 +1835,8 @@
         ${(p.media || []).length ? `<div class="community-post-media">${p.media.map(m => m.media_type === "video" ? `<video src="${esc(safeHttps(m.media_url))}" controls preload="metadata"></video>` : `<img src="${esc(safeHttps(m.media_url))}" alt="Нийтлэлийн зураг" loading="lazy">`).join("")}</div>` : ""}
         ${p.spoilerLevel && p.spoilerLevel !== "none" ? '<span class="badge">Spoiler</span>' : ""}
         <div class="community-comments">${comments || '<span class="muted small">Сэтгэгдэл хараахан алга.</span>'}</div>
-        <form class="community-comment-form" data-community-comment="${esc(p.id)}">
-          <input name="body" maxlength="1500" required placeholder="Сэтгэгдэл бичих…">
-          <button class="btn secondary sm" type="submit">Илгээх</button>
-        </form>
       </article>`;
     }).join("");
-    el.querySelectorAll("[data-community-comment]").forEach(form => {
-      form.onsubmit = async e => {
-        e.preventDefault();
-        if (!state.session) { openAuthModal("signin"); return; }
-        const input = form.elements.body;
-        const button = form.querySelector("button");
-        button.disabled = true;
-        try {
-          await api("/api/community/posts/" + encodeURIComponent(form.dataset.communityComment) + "/comments", {method:"POST",body:JSON.stringify({body:input.value})});
-          await loadCommunity();
-        } catch(err) { showGlobalNotice(err.message,"error"); button.disabled=false; }
-      };
-    });
   }
 
   function renderSteamLinkUI() {
