@@ -359,6 +359,12 @@
                 
                 <button class="btn" type="button" id="gd-catalog-search">Мэдээлэл ачаалах</button>
               </div>
+              <div class="gi-uid-lookup">
+                <div><strong>UID-аар Character Tracker нээх</strong><p class="small muted">Тоглоомын UID оруулж, нээлттэй Character Showcase мэдээллээ татна.</p></div>
+                <form id="gd-uid-form" class="gi-uid-form"><input id="gd-uid-input" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{9,10}" placeholder="Genshin UID (9–10 орон)" aria-label="Genshin UID" required><button class="btn" type="submit" id="gd-uid-submit">UID хайх</button></form>
+                <div id="gd-uid-status" class="small muted" aria-live="polite">Show Character Details тохиргоо асаалттай байх шаардлагатай.</div>
+                <div id="gd-uid-output"></div>
+              </div>
               <div id="gd-catalog-output" class="gi-public-results"><div class="empty-box">Ангиллаа сонгоод хайх нэрээ оруулна уу.</div></div>
               <p class="small muted">Эх сурвалж: genshin-db · MIT license. Тоглоомын лавлах мэдээлэл; таны UID профайлаас тусдаа.</p>
             </section>`
@@ -566,6 +572,49 @@
           }
         } catch (error) { output.innerHTML = '<div class="empty-box">' + esc(error.message || "Каталог ачааллахад алдаа гарлаа.") + '</div>'; }
         finally { searchBtn.disabled = false; }
+      };
+      const uidForm = $("gd-uid-form");
+      const uidInput = $("gd-uid-input");
+      const uidStatus = $("gd-uid-status");
+      const uidOutput = $("gd-uid-output");
+      if (uidForm) uidForm.onsubmit = async event => {
+        event.preventDefault();
+        const uid = String(uidInput.value || "").trim();
+        if (!/^\\d{9,10}$/.test(uid)) { uidStatus.textContent = "UID нь 9–10 оронтой тоо байх ёстой."; return; }
+        const submit = $("gd-uid-submit");
+        submit.disabled = true;
+        uidStatus.textContent = "Enka.Network-оос Character Showcase татаж байна…";
+        uidOutput.innerHTML = "";
+        try {
+          const response = await fetch("/api/profiles/genshin-uid/" + encodeURIComponent(uid));
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || "UID мэдээлэл татаж чадсангүй.");
+          const player = data.playerInfo || {};
+          const characters = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+          const statNames = {1:"HP",2:"ATK",3:"DEF",4:"Elemental Mastery",5:"CRIT Rate",6:"CRIT DMG",7:"Energy Recharge",8:"Healing Bonus",9:"Incoming Healing Bonus",20:"Physical DMG Bonus",40:"Pyro DMG Bonus",41:"Electro DMG Bonus",42:"Hydro DMG Bonus",43:"Dendro DMG Bonus",44:"Anemo DMG Bonus",45:"Geo DMG Bonus",46:"Cryo DMG Bonus"};
+          const fmt = value => typeof value === "number" ? (value < 1 && value > 0 ? (value * 100).toFixed(1) + "%" : Number(value.toFixed(1)).toLocaleString("en-US")) : String(value ?? "—");
+          const playerName = player.nickname || "Нэр тодорхойгүй";
+          const profile = '<section class="gi-uid-player"><div><span class="kicker">PLAYER PROFILE</span><h3>' + esc(playerName) + '</h3><small>UID: ' + esc(uid) + '</small></div><div class="gi-uid-player-stats"><span>Adventure Rank <b>' + esc(player.level ?? "—") + '</b></span><span>World Level <b>' + esc(player.worldLevel ?? "—") + '</b></span><span>Achievements <b>' + esc(player.finishAchievementNum ?? "—") + '</b></span><span>Spiral Abyss <b>' + esc(player.towerFloorIndex ? player.towerFloorIndex + "-" + (player.towerLevelIndex || 0) : "—") + '</b></span></div></section>';
+          const cards = characters.map((character, index) => {
+            const props = character.fightPropMap || {};
+            const stats = Object.entries(props).filter(([key]) => statNames[Number(key)]).slice(0, 14);
+            const equips = Array.isArray(character.equipList) ? character.equipList : [];
+            const weapon = equips.find(item => item.weapon);
+            const artifacts = equips.filter(item => item.reliquary);
+            const statsHtml = stats.length ? stats.map(([key,value]) => '<div><span>' + esc(statNames[Number(key)]) + '</span><b>' + esc(fmt(value)) + '</b></div>').join("") : '<p class="muted small">Энэ дүрийн stat мэдээлэл ирсэнгүй.</p>';
+            const equipHtml = equips.length ? equips.map(item => {
+              const weaponData = item.weapon || {};
+              const relic = item.reliquary || {};
+              const detail = item.weapon ? 'Weapon · Lv. ' + (weaponData.level ?? "—") + ' · R' + (weaponData.affixMap ? Object.values(weaponData.affixMap)[0] ?? "—" : "—") : 'Artifact · Lv. ' + (relic.level ?? "—");
+              return '<span class="gi-uid-equip">' + esc(detail) + '</span>';
+            }).join("") : '<span class="muted small">Зэвсэг / artifact мэдээлэл байхгүй</span>';
+            return '<article class="gi-uid-character"><header><div><span class="kicker">CHARACTER ' + (index + 1) + '</span><h4>Character ID ' + esc(character.avatarId) + '</h4><small>Lv. ' + esc(character.propMap?.["4001"]?.val ?? "—") + ' · Constellation ' + esc(character.talentIdList?.length ?? 0) + ' · Friendship ' + esc(character.fetterInfo?.expLevel ?? "—") + '</small></div></header><div class="gi-uid-stats">' + statsHtml + '</div><div class="gi-uid-equips">' + equipHtml + '</div></article>';
+          }).join("");
+          uidOutput.innerHTML = profile + '<div class="gi-uid-character-grid">' + cards + '</div><p class="gi-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын нээлттэй Character Showcase-д байршуулсан дүрүүд харагдана.</p>';
+          uidStatus.textContent = characters.length + " дүрийн мэдээлэл амжилттай татагдлаа. Cache TTL: " + Math.max(1, Math.round((Number(data.ttl) || 60) / 60)) + " мин.";
+        } catch (error) {
+          uidStatus.textContent = error.message || "Алдаа гарлаа.";
+        } finally { submit.disabled = false; }
       };
       searchBtn.onclick = runCatalogSearch;
       $("gd-catalog-type")?.addEventListener("change", runCatalogSearch);
