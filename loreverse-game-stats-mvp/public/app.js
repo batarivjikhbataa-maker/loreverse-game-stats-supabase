@@ -1646,6 +1646,12 @@
     if (!el) return;
     const joined = Boolean(room.isMember);
     const mine = room.createdBy === state.session?.user?.id;
+    // Selecting a joined room enables its post tab without forcing the user into room chat.
+    if (joined) {
+      state.activeCommunityRoomId = room.id;
+      state.activeCommunityRoom = room;
+      updateCommunityFeedTabs();
+    }
     const profile = document.createElement("div");
     profile.className = "room-profile-backdrop";
     profile.innerHTML = `<section class="room-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="room-profile-title">
