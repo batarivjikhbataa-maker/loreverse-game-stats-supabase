@@ -15,7 +15,7 @@
   // Distinct cover artwork per catalog game. External artwork sources are used until
   // approved copies are stored in the platform's own public assets directory.
   const GAME_COVERS = {
-    genshin_impact: "/images/genshin-banner.jpg",
+    genshin_impact: "https://loreversegame.wordpress.com/wp-content/uploads/2026/12/loreverse-game-banner.webp",
     cs2: "https://m.media-amazon.com/images/M/MV5BYjdlZjZlMTQtMTQwNS00MTBjLWE3YjQtM2Y3NjQ5ZWEzMzRmXkEyXkFqcGc%40._V1_FMjpg_UX1000_.jpg",
     valorant: "https://cdn.mos.cms.futurecdn.net/QotLyoh6LR4VT8KvE3tGze.jpg",
     pubg_mobile: "https://1.bp.blogspot.com/-5Pac6QAl42g/X2Czl-uMwnI/AAAAAAAABMA/zcz9A2QHm08vbK8NE9qDOcu4UPZR0YYiACNcBGAsYHQ/s1304/pubg-mobile-1.png",
@@ -28,7 +28,7 @@
   };
   const getGameCover = gameId => GAME_COVERS[gameId] || "/images/game-scifi-rpg.jpg";
   const getGameCoverFallback = gameId => {
-    if (gameId === "genshin_impact") return "/images/genshin-banner.jpg";
+    if (gameId === "genshin_impact") return "https://loreversegame.wordpress.com/wp-content/uploads/2026/12/loreverse-game-banner.webp";
     if (gameId === "mobile_legends") return "https://cdn.prod.website-files.com/65956e2711516206d2d1258f/67d16acac5515372f3f3af70_MLBB%20rank%20cover.jpeg";
     if (gameId === "roblox") return "";
     return "";
