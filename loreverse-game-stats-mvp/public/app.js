@@ -24,12 +24,14 @@
     mobile_legends: "https://img.gamesatis.com/editor-files/mobile-legends-ppp-3962.jpg",
     league_of_legends: "https://static1-es.millenium.gg/articles/1/49/86/1/%40/273016-league-of-legends-event-pass-orig-1-full-1.jpg",
     honkai_star_rail: "https://image.jeuxvideo.com/medias/170652/1706516871-7124-jaquette-avant.jpg",
-    roblox: "https://thumb.klasgame.com/roblox-hesaba-yukleme.jpg-6654af407e0e6.jpg"
+    roblox: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Roblox_Logo_2025.png"
   };
   const getGameCover = gameId => GAME_COVERS[gameId] || "/images/game-scifi-rpg.jpg";
-  const getGameCoverFallback = gameId => gameId === "mobile_legends"
-    ? "https://cdn.prod.website-files.com/65956e2711516206d2d1258f/67d16acac5515372f3f3af70_MLBB%20rank%20cover.jpeg"
-    : "";
+  const getGameCoverFallback = gameId => {
+    if (gameId === "mobile_legends") return "https://cdn.prod.website-files.com/65956e2711516206d2d1258f/67d16acac5515372f3f3af70_MLBB%20rank%20cover.jpeg";
+    if (gameId === "roblox") return "https://upload.wikimedia.org/wikipedia/commons/1/1e/Roblox_Icon_Transparent.png";
+    return "";
+  };
 
   const state = {
     config: null,
