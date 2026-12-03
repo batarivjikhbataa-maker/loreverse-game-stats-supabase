@@ -513,6 +513,18 @@
               <button class="btn danger sm" id="steam-unlink-btn" type="button" hidden>Холболт салгах</button>
             </div>
           </div>
+          <div class="divider" style="margin:16px 0"></div>
+          <h4>Steam аккаунтын дэлгэрэнгүй</h4>
+          <p class="muted small">ISteamUser болон IPlayerService: профайл, түвшин, тэмдэг, VAC/Game ban төлөв.</p>
+          <button class="btn secondary sm" id="steam-profile-fetch-btn" type="button">Steam профайл мэдээлэл татах</button>
+          <div id="steam-profile-result" class="small muted" aria-live="polite" style="margin-top:10px"></div>
+          <h4 style="margin-top:18px">Тоглоомын achievement / stats</h4>
+          <p class="muted small">ISteamUserStats: тухайн тоглоом AppID-аар achievement, user stats, schema болон global achievement хувь татна.</p>
+          <div class="actions-row">
+            <input id="steam-game-appid" type="number" min="1" max="2147483647" placeholder="Steam AppID (жишээ: 730)" style="max-width:220px">
+            <button class="btn secondary sm" id="steam-game-stats-btn" type="button">Тоглоомын stats татах</button>
+          </div>
+          <div id="steam-game-stats-result" class="small muted" aria-live="polite" style="margin-top:10px"></div>
           <form id="steam-sync-form">
             <label>Steam API дэмждэг тоглоом
               <select id="steam-sync-game">
