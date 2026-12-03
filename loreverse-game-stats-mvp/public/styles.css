@@ -2430,6 +2430,19 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .gi-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:8px;background:rgba(255,255,255,.055)}
 .gi-stat span{color:#c7c1d3;font-size:11px}
 .gi-stat b{color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+.gi-level-panel{margin-bottom:14px;padding:18px;border:1px solid rgba(86,174,238,.34);border-left:4px solid #56aeef;background:linear-gradient(115deg,rgba(65,132,176,.18),rgba(15,19,32,.72))}
+.gi-level-panel h3{margin:4px 0 18px;color:#fff;font-size:21px}
+.gi-level-badge{display:inline-flex;padding:9px 14px;border:1px solid rgba(86,174,238,.55);background:rgba(57,142,199,.13);color:#eaf6ff;font-size:13px;font-weight:800;letter-spacing:.04em}
+.gi-level-track{position:relative;height:8px;margin:34px 0 8px;border:1px solid #83909a;border-radius:20px;background:#16191f}
+.gi-level-track span{position:absolute;inset:0 auto 0 0;border-radius:20px;background:linear-gradient(90deg,#398bc5,#63c0fa)}
+.gi-level-track i{position:absolute;top:50%;width:19px;height:19px;transform:translate(-50%,-50%);border:3px solid #3e9bd8;border-radius:50%;background:#65c2f7;box-shadow:0 0 0 4px rgba(79,174,235,.16)}
+.gi-level-ticks{display:flex;justify-content:space-between;margin:0 0 18px;color:#8795a3;font-size:9px}
+.gi-level-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gi-level-stat-grid>div{display:grid;gap:7px;min-width:0;padding:13px;background:#17191f;border:1px solid rgba(255,255,255,.04)}
+.gi-level-stat-grid small{color:#9ba5b0;font-size:10px;font-weight:800;letter-spacing:.04em}
+.gi-level-stat-grid b{color:#fff;font-size:22px;font-variant-numeric:tabular-nums}
+.gi-level-stat-grid .gi-level-stat-highlight{border-color:rgba(86,174,238,.25);background:rgba(57,142,199,.08)}
+.gi-level-note{margin:12px 0 0;color:#9ba5b0;font-size:10px;line-height:1.5}
 .gi-weapon{display:flex;align-items:center;gap:12px;margin-top:13px;padding:12px;border:1px solid rgba(194,158,255,.22);border-radius:10px;background:rgba(9,8,22,.28)}
 .gi-weapon-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:rgba(193,151,255,.14);color:#e0c5ff;font-size:22px}
 .gi-weapon div{display:grid;gap:3px}
