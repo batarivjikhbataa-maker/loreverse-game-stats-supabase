@@ -3282,3 +3282,58 @@ body.room-create-popup-open { overflow:hidden; }
   background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.13);
 }
 #sec-community .community-player-list .empty-box { text-align:center; }
+
+
+/* Online community profiles: avatar-only vertical rail */
+#sec-community .community-right-column .community-players-panel {
+  padding: 8px !important;
+}
+#sec-community .community-right-column .community-players-panel > .section-header {
+  display: none !important;
+}
+#sec-community .community-right-column .community-player-list {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+#sec-community .community-right-column .community-player-card {
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 3px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#sec-community .community-right-column .community-player-head {
+  position: relative !important;
+  display: block !important;
+  width: 48px !important;
+  height: 48px !important;
+}
+#sec-community .community-right-column .community-player-avatar {
+  display: block !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 14px !important;
+  object-fit: cover !important;
+}
+#sec-community .community-right-column .community-online-dot {
+  position: absolute !important;
+  right: -2px !important;
+  bottom: -2px !important;
+  width: 11px !important;
+  height: 11px !important;
+  border: 2px solid var(--surface) !important;
+  border-radius: 50% !important;
+}
+#sec-community .community-right-column .community-player-list > .empty-box {
+  width: 100%;
+  padding: 10px 3px;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+}
