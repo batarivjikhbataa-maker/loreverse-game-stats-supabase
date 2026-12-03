@@ -345,21 +345,18 @@
         </div>
       </div>
 
-      ${
+      \${ 
         isGenshin
-          ? `<div class="notice" style="margin-bottom:16px">
-              <div style="font-weight:700;margin-bottom:6px">Genshin Impact — Мэдээллийн сангийн төлөв</div>
-              <p class="small muted" style="margin:0 0 10px">
-                Энэ платформ дээр таны Genshin Impact профайл, тоглоомын сан, гараар хөтөлдөг статистик болон аккаунтын зах зээл бодит өгөгдөлтэй холбогдсон.
-                Дараах лавлах сангууд одоогоор сервер/өгөгдлийн санд холбогдоогүй тул зохиомол өгөгдөл харуулахгүй:
-              </p>
-              <div class="small muted">
-                Дүрийн жагсаалт · Зэвсэг · Artifact · Материал · Дайсан · Tier List · Banner / Wish · Character Build
+          ? \`<section class="gi-public-catalog" id="gd-public-catalog">
+              <div class="section-header"><div><div class="kicker">GENSHIN IMPACT DATABASE</div><h2 style="margin:0">Тоглоомын каталог</h2><p class="small muted">Дүр, зэвсэг, Artifact болон хөгжүүлэлтийн мэдээлэл</p></div><span class="small muted">Нийтийн каталог</span></div>
+              <div class="gi-public-search">
+                <label>Ангилал<select id="gd-catalog-type"><option value="characters">Characters · Дүр</option><option value="weapons">Weapons · Зэвсэг</option><option value="artifacts">Artifacts · Artifact</option><option value="materials">Materials · Материал</option><option value="talents">Talents · Чадвар</option><option value="constellations">Constellations · Одны орд</option><option value="domains">Domains · Domain</option></select></label>
+                <label>Нэрээр хайх<input id="gd-catalog-query" placeholder="Beidou, Wolf's Gravestone..." maxlength="80"></label>
+                <button class="btn" type="button" id="gd-catalog-search">Хайх</button>
               </div>
-              <div class="actions-row" style="margin-top:12px">
-                <button class="btn secondary sm" type="button" id="gd-ask-ai">LOREVERSE AI-аас Genshin асуух</button>
-              </div>
-            </div>`
+              <div id="gd-catalog-output" class="gi-public-results"><div class="empty-box">Ангиллаа сонгоод хайх нэрээ оруулна уу.</div></div>
+              <p class="small muted">Эх сурвалж: genshin-db · MIT license. Тоглоомын лавлах мэдээлэл; таны UID профайлаас тусдаа.</p>
+            </section>\`
           : ""
       }
 
@@ -406,6 +403,36 @@
       state.selectedGameId = null;
       renderGameDetail();
     };
+    if (isGenshin) {
+      const searchBtn = $("gd-catalog-search");
+      const queryInput = $("gd-catalog-query");
+      const output = $("gd-catalog-output");
+      const runCatalogSearch = async () => {
+        const folder = $("gd-catalog-type")?.value || "characters";
+        const query = queryInput?.value?.trim() || "";
+        if (!query) { output.innerHTML = '<div class="empty-box">Хайх нэрээ оруулна уу.</div>'; return; }
+        searchBtn.disabled = true;
+        output.innerHTML = '<div class="empty-box">Мэдээлэл хайж байна…</div>';
+        try {
+          const data = await api('/api/profiles/genshin-catalog/' + encodeURIComponent(folder) + '?q=' + encodeURIComponent(query));
+          const raw = data.result;
+          const items = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? Object.entries(raw).map(([key,value]) => value && typeof value === "object" ? { name:key, ...value } : { name:key, description:value }) : [];
+          if (!items.length) { output.innerHTML = '<div class="empty-box">Илэрц олдсонгүй. Англи нэрээр хайж үзнэ үү.</div>'; return; }
+          output.innerHTML = items.slice(0,12).map(item => {
+            const name = item.name || item.Name || item.title || item.key || query;
+            const rarity = item.rarity || item.Rarity || item.stars || "";
+            const subtitle = [item.element,item.weaponType,item.type,rarity ? rarity + "★" : ""].filter(Boolean).join(" · ");
+            const desc = item.description || item.desc || item.effect || item.setbonus || item.location || "";
+            const image = item.images && (item.images.filename_icon || item.images.filename || item.images.icon) || item.icon || "";
+            const iconUrl = typeof image === "string" && /^https?:\/\//i.test(image) ? image : "";
+            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div></div></article>';
+          }).join("");
+        } catch (error) { output.innerHTML = '<div class="empty-box">' + esc(error.message || "Каталог ачааллахад алдаа гарлаа.") + '</div>'; }
+        finally { searchBtn.disabled = false; }
+      };
+      searchBtn.onclick = runCatalogSearch;
+      queryInput?.addEventListener("keydown", event => { if (event.key === "Enter") runCatalogSearch(); });
+    }
     const gdLogin = $("gd-login-cta");
     if (gdLogin) gdLogin.onclick = () => openAuthModal("signin");
     const gdAskAi = $("gd-ask-ai");
