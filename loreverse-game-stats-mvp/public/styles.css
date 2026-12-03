@@ -3366,3 +3366,9 @@ body.room-create-popup-open { overflow:hidden; }
     padding: 5px 3px !important;
   }
 }
+
+/* Presence selector and Community avatar status colors */
+#sec-community .community-right-column .community-status-online { background:#22c55e !important; }
+#sec-community .community-right-column .community-status-away { background:#eab308 !important; }
+#sec-community .community-right-column .community-status-dnd { background:#ef4444 !important; }
+#sec-community .community-right-column .community-status-playing { background:#a855f7 !important; }
