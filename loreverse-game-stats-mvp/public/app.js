@@ -1733,18 +1733,8 @@
     $("onboarding-form").onsubmit = async e => { e.preventDefault(); await saveOnboarding(); };
     $("onboard-skip").onclick = async () => { await saveOnboarding({ skipped: true }); };
 
-    // Quick actions at the top of the profile section
+    // Single profile edit action; game UID is managed inside the edit form.
     $("profile-top-edit").onclick = () => $("account-profile-edit").click();
-    $("profile-top-add-game").onclick = () => $("toggle-profile-form").click();
-    $("profile-top-uid-lookup").onclick = () => {
-      if (!state.session) return openAuthModal("signin");
-      if ($("profile-form-panel").hidden) $("toggle-profile-form").click();
-      $("profile-form-panel").hidden = false;
-      $("profile-form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-      $("prof-player-id").focus({ preventScroll: true });
-      $("profile-lookup-msg").textContent = "Тоглоомоо сонгоод UID оруулна уу. CS2 болон Dota 2-д SteamID64 автоматаар хайна.";
-      $("profile-lookup-msg").className = "small muted";
-    };
 
     // Main LOREVERSE account profile edit controls
     $("account-profile-edit").onclick = () => {
@@ -1752,11 +1742,50 @@
       $("account-profile-form").hidden = false;
       $("account-profile-edit").hidden = true;
       $("account-profile-msg").textContent = "";
+      const gameSelect = $("account-profile-game");
+      gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+      const existingGameProfile = state.profiles[0] || null;
+      if (existingGameProfile) {
+        gameSelect.value = existingGameProfile.gameId;
+        $("account-profile-game-uid").value = existingGameProfile.playerIdentifier || "";
+      } else {
+        $("account-profile-game-uid").value = "";
+      }
+      $("account-profile-uid-msg").textContent = "";
       $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     $("account-profile-cancel").onclick = () => {
       renderAccountProfile();
       $("account-profile-msg").textContent = "";
+    };
+
+    $("account-profile-uid-lookup").onclick = async () => {
+      const gameId = $("account-profile-game").value;
+      const playerIdentifier = $("account-profile-game-uid").value.trim();
+      const msg = $("account-profile-uid-msg");
+      if (!state.session) return openAuthModal("signin");
+      if (!["cs2", "dota2"].includes(gameId)) {
+        msg.textContent = "Энэ тоглоомын автомат хайлт холбогдоогүй. UID-г гараар хадгална.";
+        msg.className = "small muted";
+        return;
+      }
+      if (!/^\\d{17}$/.test(playerIdentifier)) {
+        msg.textContent = "SteamID64 нь 17 оронтой байх ёстой.";
+        msg.className = "small error-text";
+        return;
+      }
+      const btn = $("account-profile-uid-lookup");
+      btn.disabled = true;
+      msg.textContent = "Steam профайл хайж байна…";
+      msg.className = "small muted";
+      try {
+        const result = await api("/api/profiles/lookup", { method: "POST", body: JSON.stringify({ gameId, playerIdentifier }) });
+        msg.textContent = result.notice || "Steam профайл олдлоо.";
+        msg.className = "small verified-text";
+      } catch (err) {
+        msg.textContent = err.message || "UID хайхад алдаа гарлаа.";
+        msg.className = "small error-text";
+      } finally { btn.disabled = false; }
     };
 
     // Main LOREVERSE account profile
@@ -1781,6 +1810,28 @@
         });
         if (error) throw error;
         if (data?.user) state.session.user = data.user;
+        const gameUid = $("account-profile-game-uid").value.trim();
+        if (gameUid) {
+          const gameId = $("account-profile-game").value;
+          const game = state.catalog.find(g => g.id === gameId);
+          const existing = state.profiles.find(p => p.gameId === gameId);
+          const gamePayload = {
+            displayName: profile.displayName,
+            gameId,
+            gameName: game?.name || gameId,
+            playerIdentifier: gameUid,
+            levelRank: existing?.levelRank || "",
+            avatarUrl: existing?.avatarUrl || "",
+            isPublic: existing?.isPublic ?? false,
+            bio: existing?.bio || ""
+          };
+          if (existing) {
+            await api("/api/profiles/" + encodeURIComponent(existing.id), { method: "PATCH", body: JSON.stringify(gamePayload) });
+          } else {
+            await api("/api/profiles", { method: "POST", body: JSON.stringify(gamePayload) });
+          }
+          await loadProfiles();
+        }
         $("account-profile-avatar-file").value = "";
         renderAccountProfile();
         msg.textContent = "Үндсэн профайл амжилттай хадгалагдлаа.";
