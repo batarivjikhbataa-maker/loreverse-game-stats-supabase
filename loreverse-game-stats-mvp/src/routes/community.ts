@@ -7,7 +7,11 @@ const postSchema = z.object({
   body: z.string().trim().min(1).max(5000),
   gameSlug: z.string().trim().min(1).max(60).default("general"),
   category: z.enum(["discussion","news","question","guide","fanart","event"]).default("discussion"),
-  spoilerLevel: z.enum(["none","minor","major"]).default("none")
+  spoilerLevel: z.enum(["none","minor","major"]).default("none"),
+  media: z.array(z.object({
+    url: z.string().url().max(2048),
+    type: z.enum(["image","video"])
+  }).strict()).max(6).default([])
 }).strict();
 const commentSchema = z.object({ body: z.string().trim().min(1).max(1500) }).strict();
 // Community is for discussion only. Sales, service promotion and referral advertising belong elsewhere.
@@ -79,6 +83,13 @@ export function createCommunityRouter(provider: SupabaseProvider) {
         body:parsed.data.body,spoiler_level:parsed.data.spoilerLevel,status:"published"
       }).select("id,author_id,game_slug,category,body,spoiler_level,status,created_at").single();
       if(error) return res.status(400).json({error:error.message});
+      if (parsed.data.media.length) {
+        const mediaRows = parsed.data.media.map(item => ({
+          post_id: data.id, media_url: item.url, media_type: item.type
+        }));
+        const { error: mediaError } = await req.userDb!.from("community_post_media").insert(mediaRows);
+        if (mediaError) return res.status(400).json({error: mediaError.message});
+      }
       res.status(201).json({post:data});
     } catch(e){next(e);}
   });
