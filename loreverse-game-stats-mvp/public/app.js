@@ -60,6 +60,10 @@
     community: [],
     communityPosts: [],
     communityPlayers: [],
+    communityRooms: [],
+    activeCommunityRoomId: null,
+    activeCommunityRoom: null,
+    communityRoomMessages: [],
     friendRequests: [],
     friendSearchResults: [],
     steamProfile: null
@@ -168,6 +172,7 @@
     $("mkt-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
     $("comm-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
     if ($("community-player-game")) $("community-player-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    if ($("room-game")) $("room-game").innerHTML = options;
     $("community-post-game").innerHTML = `<option value="general">Ерөнхий</option>` + options;
     if (state.catalog[0]) {
       $("stat-game-title").value = state.catalog[0].name;
@@ -1572,6 +1577,151 @@
     }
   }
 
+
+  async function loadCommunityRooms() {
+    const list = $("community-room-list");
+    if (!list) return;
+    if (!state.session) {
+      list.innerHTML = '<div class="empty-box">Өрөө үзэх, нэгдэхийн тулд LOREVERSE-д нэвтэрнэ үү.</div>';
+      $("room-create-message").textContent = "Өрөө үүсгэхийн тулд нэвтэрнэ үү.";
+      return;
+    }
+    list.innerHTML = '<div class="muted small">Өрөөнүүдийг ачаалж байна…</div>';
+    const [publicResult, mineResult] = await Promise.allSettled([
+      api("/api/community/rooms"),
+      api("/api/community/rooms/mine")
+    ]);
+    if (publicResult.status === "rejected") {
+      list.innerHTML = '<div class="empty-box">' + esc(publicResult.reason.message) + '</div>';
+      return;
+    }
+    const publicRooms = publicResult.value.rooms || [];
+    const mine = mineResult.status === "fulfilled" ? (mineResult.value.rooms || []) : [];
+    const byId = new Map();
+    [...publicRooms,...mine].forEach(room => byId.set(room.id,{...(byId.get(room.id)||{}),...room,isMember:room.isMember ?? Boolean(room.role)}));
+    state.communityRooms = [...byId.values()].filter(r => r.status === "open");
+    renderCommunityRooms();
+  }
+
+  function renderCommunityRooms() {
+    const el = $("community-room-list");
+    if (!el) return;
+    const rooms = state.communityRooms || [];
+    $("room-count").textContent = rooms.length + " өрөө";
+    if (!rooms.length) {
+      el.innerHTML = '<div class="empty-box">Одоогоор нээлттэй өрөө алга. Эхний өрөөг та үүсгээрэй.</div>';
+      return;
+    }
+    el.innerHTML = rooms.map(room => {
+      const mine = room.createdBy === state.session?.user?.id;
+      const joined = Boolean(room.isMember);
+      const full = Number(room.memberCount || 0) >= Number(room.maxMembers || 0);
+      return `<article class="community-room-card">
+        <div class="community-room-card-head"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)}</div></div><span class="room-visibility">${room.visibility === "private" ? "Хувийн" : "Нээлттэй"}</span></div>
+        ${room.description ? `<p class="small muted room-description">${esc(room.description)}</p>` : ""}
+        <div class="room-meta"><span><strong>${Number(room.memberCount || (joined ? 1 : 0))}</strong> / ${Number(room.maxMembers)} гишүүн</span><span>${room.voiceEnabled ? "Дуут чаттай" : "Текст чат"}</span></div>
+        <div class="room-card-actions">
+          ${joined ? `<button class="btn sm" type="button" data-room-open="${esc(room.id)}">Өрөөнд орох</button>` : room.visibility === "public" ? `<button class="btn sm" type="button" data-room-join="${esc(room.id)}" ${full ? "disabled" : ""}>${full ? "Дүүрсэн" : "Нэгдэх"}</button>` : '<span class="small muted">Урилгын код шаардлагатай</span>'}
+          ${mine ? `<button class="btn danger sm" type="button" data-room-close="${esc(room.id)}">Хаах</button>` : ""}
+        </div>
+      </article>`;
+    }).join("");
+    el.querySelectorAll("[data-room-join]").forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try { await api("/api/community/rooms/"+encodeURIComponent(btn.dataset.roomJoin)+"/join",{method:"POST",body:"{}"}); await loadCommunityRooms(); await openCommunityRoom(btn.dataset.roomJoin); }
+      catch(err) { showGlobalNotice(err.message,"error"); btn.disabled=false; }
+    });
+    el.querySelectorAll("[data-room-open]").forEach(btn => btn.onclick = () => openCommunityRoom(btn.dataset.roomOpen));
+    el.querySelectorAll("[data-room-close]").forEach(btn => btn.onclick = async () => {
+      if (!confirm("Энэ өрөөг хаах уу?")) return;
+      try { await api("/api/community/rooms/"+encodeURIComponent(btn.dataset.roomClose)+"/close",{method:"POST",body:"{}"}); state.activeCommunityRoomId=null; state.activeCommunityRoom=null; $("room-chat-panel").innerHTML='<div class="room-chat-empty"><strong>Өрөө хаагдлаа</strong></div>'; await loadCommunityRooms(); }
+      catch(err) { showGlobalNotice(err.message,"error"); }
+    });
+  }
+
+  async function openCommunityRoom(roomId) {
+    const room = state.communityRooms.find(r => r.id === roomId);
+    if (!room) return;
+    state.activeCommunityRoomId = roomId;
+    state.activeCommunityRoom = room;
+    const panel = $("room-chat-panel");
+    panel.innerHTML = '<div class="muted small">Чат ачаалж байна…</div>';
+    try {
+      const data = await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/messages");
+      state.communityRoomMessages = data.messages || [];
+      renderCommunityRoomChat();
+    } catch(err) {
+      panel.innerHTML = '<div class="empty-box">'+esc(err.message)+'</div>';
+    }
+  }
+
+  function renderCommunityRoomChat() {
+    const room = state.activeCommunityRoom;
+    const panel = $("room-chat-panel");
+    if (!room || !panel) return;
+    const messages = state.communityRoomMessages || [];
+    panel.innerHTML = `<div class="room-chat-header"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)} · ${esc(room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө")}</div></div><button type="button" class="btn secondary sm" id="room-leave-btn">Гарах</button></div>
+      <div class="room-chat-messages" id="room-chat-messages">${messages.length ? messages.map(m => `<div class="room-message"><strong>${esc(m.author?.display_name || m.author?.username || "Тоглогч")}</strong><p>${esc(m.body)}</p><time>${new Date(m.created_at).toLocaleString("mn-MN")}</time></div>`).join("") : '<div class="muted small">Эхний мессежийг бичээрэй.</div>'}</div>
+      <div class="room-voice-status"><span class="voice-status-dot"></span><span>Дуут чат: дараагийн шатанд LiveKit холболт идэвхжинэ.</span><button type="button" class="btn secondary sm" disabled title="Дуут чатны серверийн тохиргоо хийгдээгүй">Микрофон</button></div>
+      <form id="room-message-form" class="room-message-form"><input id="room-message-input" maxlength="1500" required placeholder="Багтаа мессеж бичих…"><button class="btn sm" type="submit">Илгээх</button></form>`;
+    const msgBox = $("room-chat-messages");
+    if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+    $("room-leave-btn").onclick = async () => {
+      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
+      catch(err) { showGlobalNotice(err.message,"error"); }
+    };
+    $("room-message-form").onsubmit = async e => {
+      e.preventDefault();
+      const input=$("room-message-input"), body=input.value.trim();
+      if(!body)return;
+      const submit=e.submitter; if(submit)submit.disabled=true;
+      try {
+        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages",{method:"POST",body:JSON.stringify({body})});
+        const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages");
+        state.communityRoomMessages=data.messages||[];
+        renderCommunityRoomChat();
+      } catch(err) { showGlobalNotice(err.message,"error"); }
+      finally { const current=$("room-message-input"); if(current)current.focus(); }
+    };
+  }
+
+  async function createCommunityRoom(event) {
+    event.preventDefault();
+    if (!state.session) { openAuthModal("signin"); return; }
+    const game=state.catalog.find(g=>g.id===$("room-game").value);
+    if(!game){showGlobalNotice("Тоглоом сонгоно уу.","error");return;}
+    const submit=$("room-create-submit"), message=$("room-create-message");
+    submit.disabled=true; message.textContent="Өрөө үүсгэж байна…";
+    try {
+      const data=await api("/api/community/rooms",{method:"POST",body:JSON.stringify({
+        title:$("room-title").value,description:$("room-description").value,gameId:game.id,gameName:game.name,
+        visibility:$("room-visibility").value,maxMembers:Number($("room-capacity").value),voiceEnabled:true
+      })});
+      $("room-title").value=""; $("room-description").value="";
+      if(data.inviteCode) {
+        message.textContent="Хувийн өрөө үүслээ. Урилгын код (дахин харагдахгүй): "+data.inviteCode;
+        try { await navigator.clipboard.writeText(data.inviteCode); message.textContent += " · Код хуулсан."; } catch {}
+      } else message.textContent="Өрөө амжилттай үүслээ.";
+      await loadCommunityRooms();
+      if(data.room) await openCommunityRoom(data.room.id);
+    } catch(err) { message.textContent=err.message; }
+    finally { submit.disabled=false; }
+  }
+
+  async function joinPrivateRoomByCode() {
+    const id=$("room-invite-room-id").value.trim(), code=$("room-invite-code").value.trim();
+    if(!id||!code){showGlobalNotice("Өрөөний ID болон урилгын код оруулна уу.","error");return;}
+    const btn=$("room-code-join-btn");btn.disabled=true;
+    try {
+      await api("/api/community/rooms/"+encodeURIComponent(id)+"/join",{method:"POST",body:JSON.stringify({inviteCode:code})});
+      $("room-invite-code").value="";
+      await loadCommunityRooms();
+      await openCommunityRoom(id);
+      showGlobalNotice("Хувийн өрөөнд нэгдлээ.","ok");
+    } catch(err){showGlobalNotice(err.message,"error");}
+    finally{btn.disabled=false;}
+  }
+
   async function loadCommunity() {
     const el = $("community-post-list");
     const playersEl = $("community-player-list");
@@ -1597,6 +1747,8 @@
       const retry = $("community-players-retry-btn");
       if (retry) retry.onclick = () => loadCommunity().catch(() => {});
     }
+    if (state.session) await loadCommunityRooms().catch(err => console.warn("Community rooms failed to load:",err));
+    else if ($("community-room-list")) $("community-room-list").innerHTML = '<div class="empty-box">Өрөө үзэхийн тулд нэвтэрнэ үү.</div>';
     if (results[0].status === "rejected") throw results[0].reason;
   }
 
@@ -2754,6 +2906,9 @@
     $("community-player-search").onkeydown = e => { if (e.key === "Enter") renderCommunityPlayers(); };
     $("community-player-game").onchange = renderCommunityPlayers;
     $("community-refresh-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message,"error"));
+    $("rooms-refresh-btn").onclick = () => loadCommunityRooms().catch(err => showGlobalNotice(err.message,"error"));
+    $("room-create-form").onsubmit = createCommunityRoom;
+    $("room-code-join-btn").onclick = joinPrivateRoomByCode;
     $("community-post-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) { openAuthModal("signin"); return; }
