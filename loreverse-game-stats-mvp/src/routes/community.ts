@@ -12,14 +12,14 @@ const postSchema = z.object({
 const commentSchema = z.object({ body: z.string().trim().min(1).max(1500) }).strict();
 // Community is for discussion only. Sales, service promotion and referral advertising belong elsewhere.
 const commercialPatterns = [
-  /\\b(sell|selling|buy|buying|for\\s+sale|account\\s+for\\s+sale|wts|wtb|promo(code)?|discount|coupon|sponsor(ed)?|advertis(e|ement|ing))\\b/i,
+  /\b(sell|selling|buy|buying|for\s+sale|account\s+for\s+sale|wts|wtb|promo(code)?|discount|coupon|sponsor(ed)?|advertis(e|ement|ing))\b/i,
   /зар(на|наа|ж|ж байна|на уу)|худалдан ав|худалдаж ав|данс(аа)? зар|аккаунт(аа)? зар|үнэ( нь)? тохир|үнэ бич|зарын|зар тавих|борлуул(на|алт)|үйлчилгээ санал|сурталчилгаа|хямдрал|урамшуулал|купон|промо код/i,
   /солилц(оно|ъё)|арилж(ина|ъя)|захиалга ав|үйлчилгээ авна|үйлчилгээ үзүүлнэ/i
 ];
-const promotionalContactPattern = /(https?:\\/\\/|www\\.|t\\.me\\/|discord\\.gg\\/|facebook\\.com\\/|instagram\\.com\\/|telegram|whatsapp|dm me|inbox me|личкээр|чатаар холбогд|холбоо бариарай)/i;
+const promotionalContactPattern = /(https?:\/\/|www\.|t\.me\/|discord\.gg\/|facebook\.com\/|instagram\.com\/|telegram|whatsapp|dm me|inbox me|личкээр|чатаар холбогд|холбоо бариарай)/i;
 
 function isCommunityAdOrSale(value: string): boolean {
-  const normalized = value.normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").replace(/[\\s\\p{P}]+/gu, " ").trim();
+  const normalized = value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[\s\p{P}]+/gu, " ").trim();
   if (commercialPatterns.some(pattern => pattern.test(normalized))) return true;
   // Contact links combined with commercial intent are treated as advertising.
   return promotionalContactPattern.test(value) && /(зар|зарна|үнэ|худалда|борлуул|үйлчилгээ|захиалга|promo|discount|sell|buy|sale)/i.test(normalized);
