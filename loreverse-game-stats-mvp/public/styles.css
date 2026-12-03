@@ -3425,3 +3425,14 @@ body.room-create-popup-open { overflow:hidden; }
 
 .community-feed-tabs{display:flex;gap:8px;align-items:center;margin:8px 0 5px}.community-feed-tabs button{min-width:130px}.community-feed-tabs button:disabled{opacity:.45;cursor:not-allowed}#community-feed-context{margin:0 0 10px}
 @media(max-width:700px){.community-feed-tabs button{flex:1;min-width:0}}
+
+
+/* Community room owner controls in the feed header */
+.community-feed-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.community-room-admin-menu{position:relative;display:inline-flex;align-items:center}
+.community-room-admin-trigger{white-space:nowrap}
+.community-room-admin-dropdown{position:absolute;z-index:30;right:0;top:calc(100% + 6px);min-width:160px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface-elevated,var(--surface));box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.community-room-admin-dropdown[hidden],.community-room-admin-menu[hidden]{display:none}
+.community-room-admin-dropdown button{display:block;width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.community-room-admin-dropdown button:hover{background:rgba(100,150,220,.14)}
+.community-room-admin-dropdown .danger-text{color:var(--danger,#ef6b75)}
