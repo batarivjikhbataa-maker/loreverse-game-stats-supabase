@@ -345,6 +345,20 @@
               <input id="account-profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
               <small class="muted">PNG, JPG эсвэл WEBP зураг. Supabase Storage-д хадгална.</small>
             </label>
+            <label>Онлайн төлөв
+              <select id="account-profile-presence">
+                <option value="auto">Автомат</option>
+                <option value="online">Онлайн</option>
+                <option value="away">Түр эзгүй</option>
+                <option value="dnd">Бүү саад бол</option>
+                <option value="playing">Тоглож байна</option>
+                <option value="invisible">Үл үзэгдэгч</option>
+              </select>
+              <small class="muted">Community-д профайл зурагтай хамт харагдах төлөв.</small>
+            </label>
+            <label id="account-profile-playing-game-wrap" hidden>Тоглож буй тоглоом
+              <select id="account-profile-playing-game"></select>
+            </label>
             <label>Профайлын харагдах байдал
               <select id="account-profile-visibility">
                 <option value="private">Зөвхөн надад</option>
