@@ -1711,6 +1711,17 @@
     backdrop.innerHTML=`<section class="room-roles-dialog" role="dialog" aria-modal="true" aria-labelledby="room-roles-title">
       <header><h3 id="room-roles-title">Өрөөний эрх удирдах</h3><button type="button" class="room-roles-close" aria-label="Хаах">×</button></header>
       <p class="small muted">Зөвхөн өрөөний эзэмшигч эрх олгоно. Дээд хэмжээ: 3 админ, 5 модератор.</p>
+      <button type="button" class="btn secondary sm" id="room-owner-emoji-toggle">Эможи удирдах</button>
+      <div class="room-owner-emoji-manager" id="room-owner-emoji-manager" hidden>
+        <strong>Өрөөний эможи</strong>
+        <div class="room-custom-emoji-list" id="room-owner-emoji-list"><small class="muted">Эможи ачаалж байна…</small></div>
+        <form id="room-owner-emoji-form">
+          <input name="name" maxlength="32" required placeholder="Эможигийн нэр">
+          <input name="file" type="file" accept="image/png,image/gif,image/webp" required>
+          <button class="btn secondary sm" type="submit">Эможи нэмэх</button>
+          <small class="muted">PNG/GIF/WEBP · 512KB хүртэл. Зөвхөн энэ өрөөнд ашиглана.</small>
+        </form>
+      </div>
       <div class="room-roles-add">
         <label for="room-role-member-search">Админ эсвэл модератор нэмэх</label>
         <input id="room-role-member-search" type="search" placeholder="Гишүүний нэрээр хайх…" autocomplete="off">
@@ -1725,6 +1736,43 @@
     backdrop.addEventListener("click",e=>{if(e.target===backdrop)close();});
     const list=backdrop.querySelector(".room-roles-list"),status=backdrop.querySelector(".room-roles-status");
     const search=backdrop.querySelector("#room-role-member-search");
+    const emojiToggle=backdrop.querySelector("#room-owner-emoji-toggle");
+    const emojiManager=backdrop.querySelector("#room-owner-emoji-manager");
+    const emojiList=backdrop.querySelector("#room-owner-emoji-list");
+    const loadOwnerEmojis=async()=>{
+      const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis");
+      const emojis=data.emojis||[];
+      emojiList.innerHTML=emojis.map(em=>`<span><img src="${esc(safeHttps(em.image_url))}" alt=""><small>${esc(em.name)}</small><button type="button" data-owner-emoji-delete="${esc(em.id)}" aria-label="Устгах">×</button></span>`).join("")||'<small class="muted">Одоогоор эможи нэмээгүй.</small>';
+      emojiList.querySelectorAll("[data-owner-emoji-delete]").forEach(btn=>btn.onclick=async()=>{
+        btn.disabled=true;
+        try{
+          await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis/"+encodeURIComponent(btn.dataset.ownerEmojiDelete),{method:"DELETE"});
+          await loadOwnerEmojis();
+          if(state.activeCommunityRoomId===room.id){const fresh=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis");state.roomCustomEmojis=fresh.emojis||[];renderCommunityRoomChat();}
+        }catch(err){status.textContent=err.message||"Эможи устгаж чадсангүй.";btn.disabled=false;}
+      });
+    };
+    emojiToggle.onclick=async()=>{
+      emojiManager.hidden=!emojiManager.hidden;
+      if(!emojiManager.hidden){emojiList.innerHTML='<small class="muted">Ачаалж байна…</small>';try{await loadOwnerEmojis();}catch(err){emojiList.textContent=err.message;}}
+    };
+    backdrop.querySelector("#room-owner-emoji-form").onsubmit=async e=>{
+      e.preventDefault();
+      const form=e.currentTarget,file=form.elements.file.files[0],name=form.elements.name.value.trim();
+      if(!file||file.size>512*1024){status.textContent="Эможи 512KB-аас бага PNG/GIF/WEBP файл байна.";return;}
+      if(!state.supabase){status.textContent="Зураг хадгалах үйлчилгээ холбогдоогүй.";return;}
+      const submit=form.querySelector('button[type="submit"]');submit.disabled=true;status.textContent="Эможи хадгалж байна…";
+      try{
+        const ext=file.name.split(".").pop().toLowerCase(),storagePath=room.id+"/"+crypto.randomUUID()+"."+ext;
+        const {error}=await state.supabase.storage.from("room-emojis").upload(storagePath,file,{contentType:file.type,upsert:false});
+        if(error)throw error;
+        const {data}=state.supabase.storage.from("room-emojis").getPublicUrl(storagePath);
+        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis",{method:"POST",body:JSON.stringify({name,imageUrl:data.publicUrl,storagePath})});
+        form.reset();await loadOwnerEmojis();status.textContent="Эможи нэмэгдлээ.";
+        if(state.activeCommunityRoomId===room.id){const fresh=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis");state.roomCustomEmojis=fresh.emojis||[];renderCommunityRoomChat();}
+      }catch(err){status.textContent=err.message||"Эможи нэмэхэд алдаа гарлаа.";}
+      finally{submit.disabled=false;}
+    };
     const roleNames={owner:"Эзэмшигч",admin:"Админ",moderator:"Модератор",member:"Гишүүн"};
     let members=[];
     const renderMembers=()=>{
@@ -1920,7 +1968,7 @@
     const mediaHtml = media => (media||[]).map(item => item.type==="video"
       ? `<video class="room-message-media" controls playsinline preload="metadata" src="${esc(safeHttps(item.url))}"></video>`
       : `<img class="room-message-media" loading="lazy" src="${esc(safeHttps(item.url))}" alt="Өрөөний зураг">`).join("");
-    const canManageEmojis = room.createdBy===state.session?.user?.id || ["owner","admin"].includes(room.role);
+    const canManageEmojis = room.createdBy===state.session?.user?.id;
     panel.innerHTML = `<div class="room-chat-header"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)} · ${esc(room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө")}</div></div><div class="room-header-tools">${canManageEmojis?'<button type="button" class="btn secondary sm" id="room-emoji-manage">Өрөөний эможи</button>':""}<button type="button" class="btn secondary sm" id="room-leave-btn">Гарах</button></div></div>
       <div id="room-emoji-manager" class="room-emoji-manager" hidden><strong>Энэ өрөөний эможи</strong><div class="room-custom-emoji-list">${(state.roomCustomEmojis||[]).map(em=>`<span><img src="${esc(safeHttps(em.image_url))}" alt=""><small>${esc(em.name)}</small>${canManageEmojis?`<button type="button" data-room-emoji-delete="${esc(em.id)}" aria-label="Устгах">×</button>`:""}</span>`).join("")||'<small class="muted">Одоогоор эможи нэмээгүй.</small>'}</div>${canManageEmojis?'<form id="room-emoji-form"><input name="name" maxlength="32" required placeholder="Эможигийн нэр"><input name="file" type="file" accept="image/png,image/gif,image/webp" required><button class="btn secondary sm" type="submit">Эможи нэмэх</button><small class="muted">PNG/GIF/WEBP · 512KB хүртэл</small></form>':""}</div>
       <div class="room-chat-messages" id="room-chat-messages">${messages.length ? messages.map(m => `<div class="room-message"><strong>${esc(m.author?.display_name || m.author?.username || "Тоглогч")}</strong><p>${esc(m.body||"")}</p>${mediaHtml(m.media)}<time>${new Date(m.created_at).toLocaleString("mn-MN")}</time></div>`).join("") : '<div class="muted small">Эхний мессежийг бичээрэй.</div>'}</div>
