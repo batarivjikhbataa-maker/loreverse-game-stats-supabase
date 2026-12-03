@@ -32,10 +32,11 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     const folder = String(req.params.folder || "").toLowerCase();
     const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
     if (!allowed.has(folder)) return res.status(400).json({ error: "Каталогын төрөл буруу байна." });
-    if (!query) return res.status(400).json({ error: "Хайх нэрээ оруулна уу." });
     try {
       const url = new URL(`https://genshin-db-api.vercel.app/api/v5/${folder}`);
-      url.searchParams.set("query", query);
+      url.searchParams.set("query", query || "names");
+      url.searchParams.set("matchCategories", "true");
+      url.searchParams.set("verboseCategories", "true");
       url.searchParams.set("dumpResult", "true");
       url.searchParams.set("resultLanguage", "English");
       url.searchParams.set("queryLanguages", "English");
