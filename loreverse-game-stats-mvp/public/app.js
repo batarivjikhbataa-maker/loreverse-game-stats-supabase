@@ -21,12 +21,15 @@
     pubg_mobile: "https://1.bp.blogspot.com/-5Pac6QAl42g/X2Czl-uMwnI/AAAAAAAABMA/zcz9A2QHm08vbK8NE9qDOcu4UPZR0YYiACNcBGAsYHQ/s1304/pubg-mobile-1.png",
     free_fire: "https://pro-wave.net/files/Free%20Fire.webp",
     dota2: "https://i.blogs.es/34f2bc/blob/original.jpeg",
-    mobile_legends: "https://images.1v9.gg/Mobile%20Legends%20Bang%20Bang%20and%20wild%20rift-333456ffa8e8.webp",
+    mobile_legends: "https://img.gamesatis.com/editor-files/mobile-legends-ppp-3962.jpg",
     league_of_legends: "https://static1-es.millenium.gg/articles/1/49/86/1/%40/273016-league-of-legends-event-pass-orig-1-full-1.jpg",
     honkai_star_rail: "https://image.jeuxvideo.com/medias/170652/1706516871-7124-jaquette-avant.jpg",
     roblox: "https://thumb.klasgame.com/roblox-hesaba-yukleme.jpg-6654af407e0e6.jpg"
   };
   const getGameCover = gameId => GAME_COVERS[gameId] || "/images/game-scifi-rpg.jpg";
+  const getGameCoverFallback = gameId => gameId === "mobile_legends"
+    ? "https://cdn.prod.website-files.com/65956e2711516206d2d1258f/67d16acac5515372f3f3af70_MLBB%20rank%20cover.jpeg"
+    : "";
 
   const state = {
     config: null,
@@ -153,7 +156,7 @@
         <article class="item-card">
           <div>
             <div class="thumb-box">
-              <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}">
+              <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}" data-fallback-src="${esc(getGameCoverFallback(g.id))}">
             </div>
             <div class="meta-line" style="margin-top:12px">
               <span>${esc(g.genre)}</span>
@@ -272,7 +275,7 @@
 
       <div class="grid-2" style="margin-bottom:18px">
         <div class="thumb-box" style="aspect-ratio:16/9">
-          <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}">
+          <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}" data-fallback-src="${esc(getGameCoverFallback(g.id))}">
         </div>
         <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
           <div>
@@ -447,7 +450,7 @@
         <article class="item-card">
           <div>
             <div class="thumb-box">
-              <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}">
+              <img src="${esc(getGameCover(g.id))}" alt="${esc(g.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-text="${esc(g.name)}" data-fallback-src="${esc(getGameCoverFallback(g.id))}">
             </div>
             <div class="meta-line" style="margin-top:12px">
               <span>${esc(g.genre)}</span>
