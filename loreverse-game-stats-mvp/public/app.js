@@ -105,6 +105,8 @@
     if (!profile || !library || !stats || !libraryMount || !statsMount) return;
     const top = profile.querySelector(".profile-top-header");
     if (top) top.id = "profile-overview";
+    const friends = profile.querySelector(".friends-panel");
+    if (friends) friends.id = "profile-friends";
     while (library.firstChild) libraryMount.appendChild(library.firstChild);
     while (stats.firstChild) statsMount.appendChild(stats.firstChild);
     library.remove();
