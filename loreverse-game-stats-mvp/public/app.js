@@ -1711,6 +1711,11 @@
     backdrop.innerHTML=`<section class="room-roles-dialog" role="dialog" aria-modal="true" aria-labelledby="room-roles-title">
       <header><h3 id="room-roles-title">Өрөөний эрх удирдах</h3><button type="button" class="room-roles-close" aria-label="Хаах">×</button></header>
       <p class="small muted">Зөвхөн өрөөний эзэмшигч эрх олгоно. Дээд хэмжээ: 3 админ, 5 модератор.</p>
+      <div class="room-roles-add">
+        <label for="room-role-member-search">Админ эсвэл модератор нэмэх</label>
+        <input id="room-role-member-search" type="search" placeholder="Гишүүний нэрээр хайх…" autocomplete="off">
+        <small class="muted">Зөвхөн энэ өрөөнд бүртгэлтэй гишүүдийг сонгоно.</small>
+      </div>
       <div class="room-roles-list"><div class="muted small">Гишүүд ачаалж байна…</div></div>
       <small class="room-roles-status muted" aria-live="polite"></small>
     </section>`;
@@ -1719,28 +1724,40 @@
     backdrop.querySelector(".room-roles-close").onclick=close;
     backdrop.addEventListener("click",e=>{if(e.target===backdrop)close();});
     const list=backdrop.querySelector(".room-roles-list"),status=backdrop.querySelector(".room-roles-status");
+    const search=backdrop.querySelector("#room-role-member-search");
     const roleNames={owner:"Эзэмшигч",admin:"Админ",moderator:"Модератор",member:"Гишүүн"};
-    try{
-      const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/members");
-      const members=data.members||[];
-      list.innerHTML=members.map(m=>{
+    let members=[];
+    const renderMembers=()=>{
+      const query=(search.value||"").trim().toLocaleLowerCase();
+      const filtered=members.filter(m=>{
+        const name=m.profile?.display_name||m.profile?.username||("Гишүүн "+String(m.user_id).slice(0,8));
+        return !query||name.toLocaleLowerCase().includes(query);
+      });
+      list.innerHTML=filtered.map(m=>{
         const name=m.profile?.display_name||m.profile?.username||("Гишүүн "+String(m.user_id).slice(0,8));
         const role=m.isOwner?"owner":m.role;
         return `<div class="room-role-row" data-user-id="${esc(m.user_id)}">
           <div class="room-role-person"><strong>${esc(name)}</strong><small>${esc(roleNames[role]||role)}</small></div>
           ${m.isOwner?'<span class="room-role-owner">Эзэмшигч</span>':`<select aria-label="${esc(name)} эрх"><option value="member" ${role==="member"?"selected":""}>Гишүүн</option><option value="admin" ${role==="admin"?"selected":""}>Админ</option><option value="moderator" ${role==="moderator"?"selected":""}>Модератор</option></select><button type="button" class="btn secondary sm" data-save-role>Хадгалах</button>`}
         </div>`;
-      }).join("")||'<div class="empty-box">Гишүүн алга.</div>';
+      }).join("")||'<div class="empty-box">Тохирох гишүүн олдсонгүй.</div>';
       list.querySelectorAll("[data-save-role]").forEach(button=>button.onclick=async()=>{
         const row=button.closest(".room-role-row"),userId=row.dataset.userId,role=row.querySelector("select").value;
         button.disabled=true;status.textContent="Эрх шинэчилж байна…";
         try{
           await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/members/"+encodeURIComponent(userId)+"/role",{method:"PATCH",body:JSON.stringify({role})});
+          const member=members.find(m=>m.user_id===userId);
+          if(member)member.role=role;
           status.textContent="Эрх шинэчлэгдлээ.";
-          row.querySelector(".room-role-person small").textContent=roleNames[role];
-          button.textContent="Хадгаллаа";
+          renderMembers();
         }catch(err){status.textContent=err.message||"Эрх шинэчилж чадсангүй.";button.disabled=false;}
       });
+    };
+    search.addEventListener("input",renderMembers);
+    try{
+      const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/members");
+      members=data.members||[];
+      renderMembers();
     }catch(err){list.innerHTML='<div class="empty-box">'+esc(err.message)+'</div>';}
   }
 
