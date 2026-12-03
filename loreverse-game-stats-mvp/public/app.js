@@ -1832,7 +1832,7 @@
       }
       const btn = $("account-profile-uid-lookup");
       btn.disabled = true;
-      msg.textContent = "Steam профайл хайж байна…";
+      msg.textContent = gameId === "genshin_impact" ? "Genshin UID мэдээлэл хайж байна…" : "Steam профайл хайж байна…";
       msg.className = "small muted";
       try {
         const result = await api("/api/profiles/lookup", { method: "POST", body: JSON.stringify({ gameId, playerIdentifier }) });
@@ -1927,13 +1927,14 @@
       const playerIdentifier = $("prof-player-id").value.trim();
       const msg = $("profile-lookup-msg");
       if (!state.session) return openAuthModal("signin");
-      if (!["cs2", "dota2"].includes(gameId)) {
-        msg.textContent = "Энэ тоглоомд албан ёсны нийтийн профайл API холбогдоогүй. UID-г гараар хадгалж болно.";
+      if (!["cs2", "dota2", "genshin_impact"].includes(gameId)) {
+        msg.textContent = "Энэ тоглоомын автомат UID хайлт одоогоор холбогдоогүй. UID-г гараар хадгалж болно.";
         msg.className = "small muted";
         return;
       }
-      if (!/^\d{17}$/.test(playerIdentifier)) {
-        msg.textContent = "SteamID64 17 оронтой байх ёстой. Steam профайлын URL-аас ID64-г ашиглана уу.";
+      const validUid = gameId === "genshin_impact" ? /^\d{8,10}$/.test(playerIdentifier) : /^\d{17}$/.test(playerIdentifier);
+      if (!validUid) {
+        msg.textContent = gameId === "genshin_impact" ? "Genshin UID нь 8–10 оронтой байх ёстой." : "SteamID64 17 оронтой байх ёстой. Steam профайлын URL-аас ID64-г ашиглана уу.";
         msg.className = "small error-text";
         return;
       }
