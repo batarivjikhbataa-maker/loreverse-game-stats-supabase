@@ -27,7 +27,7 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
 
   // Genshin reference catalogue. Uses the MIT-licensed genshin-db API data,
   // originally compiled from community wiki and game-data sources; no Fandom scraping.
-  router.get("/genshin-catalog/:folder", requireAuth, async (req, res) => {
+  router.get("/genshin-catalog/:folder", async (req, res) => {
     const allowed = new Set(["characters", "weapons", "artifacts", "materials", "talents", "constellations", "domains"]);
     const folder = String(req.params.folder || "").toLowerCase();
     const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
