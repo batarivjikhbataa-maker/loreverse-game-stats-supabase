@@ -851,11 +851,13 @@
           const d = result.details || {};
           if (d.genshin) {
             const g = d.genshin;
-            const statNames = { "FIGHT_PROP_BASE_HP":"HP","FIGHT_PROP_BASE_ATTACK":"ATK","FIGHT_PROP_BASE_DEFENSE":"DEF","FIGHT_PROP_CRITICAL":"CRIT Rate","FIGHT_PROP_CRITICAL_HURT":"CRIT DMG","FIGHT_PROP_CHARGE_EFFICIENCY":"Energy Recharge","FIGHT_PROP_ELEMENT_MASTERY":"Elemental Mastery","FIGHT_PROP_FIRE_ADD_HURT":"Pyro DMG","FIGHT_PROP_ELEC_ADD_HURT":"Electro DMG","FIGHT_PROP_WATER_ADD_HURT":"Hydro DMG","FIGHT_PROP_WIND_ADD_HURT":"Anemo DMG","FIGHT_PROP_ICE_ADD_HURT":"Cryo DMG","FIGHT_PROP_ROCK_ADD_HURT":"Geo DMG","FIGHT_PROP_GRASS_ADD_HURT":"Dendro DMG","FIGHT_PROP_PHYSICAL_ADD_HURT":"Physical DMG","FIGHT_PROP_HEAL_ADD":"Healing Bonus" };
+            const statNames = { "1":"Суурь HP","2":"Нийт HP","4":"Суурь ATK","5":"Нийт ATK","7":"Суурь DEF","8":"Нийт DEF","20":"CRIT Rate","22":"CRIT DMG","23":"Energy Recharge","28":"Elemental Mastery","30":"Physical DMG","40":"Pyro DMG","41":"Electro DMG","42":"Hydro DMG","43":"Dendro DMG","44":"Anemo DMG","45":"Geo DMG","46":"Cryo DMG" };
             const statLabel = id => statNames[id] || String(id || "Stat");
             const fmt = (v, suffix="") => v == null ? "—" : (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1)) : esc(v)) + suffix;
             const characters = (g.characters || []).map((c, index) => {
               const st = c.stats || {}, weapon = c.weapon || {};
+              const talentEntries = Object.entries(c.talentLevels || {});
+              const talentText = talentEntries.length ? talentEntries.map(([id,level]) => `#${esc(id)} Lv.${fmt(level)}`).join(" · ") : "Нээлттэй өгөгдөл алга";
               const stat = (label,value,suffix="") => `<div class="gi-stat"><span>${label}</span><b>${fmt(value,suffix)}</b></div>`;
               const artRows = (c.artifacts || []).map((a,i) => {
                 const main = a.mainStat || {};
@@ -866,7 +868,7 @@
               }).join("");
               const image = `https://enka.network/ui/UI_AvatarIcon_${encodeURIComponent(c.avatarId)}.png`;
               return `<article class="gi-character">
-                <header class="gi-character-head"><img src="${image}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="gi-char-title"><span class="gi-kicker">SHOWCASE CHARACTER ${String(index+1).padStart(2,"0")}</span><h3>Character ID ${esc(c.avatarId ?? "—")}</h3><p>Lv. ${fmt(c.level)} <span>·</span> C${fmt(c.constellation, "")} <span>·</span> Friendship ${fmt(c.friendship)}</p></div><span class="gi-element">✦</span></header>
+                <header class="gi-character-head"><img src="${image}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="gi-char-title"><span class="gi-kicker">SHOWCASE CHARACTER ${String(index+1).padStart(2,"0")}</span><h3>Character ID ${esc(c.avatarId ?? "—")}</h3><p>Түвшин Lv. ${fmt(c.level)} <span>·</span> Өргөмжлөл ${fmt(c.ascension)} <span>·</span> Одон C${fmt(c.constellation, "")} <span>·</span> Нөхөрлөл ${fmt(c.friendship)}</p><small class="gi-talent-levels">Авьяас: ${talentText}</small></div><span class="gi-element">✦</span></header>
                 <div class="gi-character-body">
                   <section class="gi-combat"><div class="gi-section-title">ҮНДСЭН ҮЗҮҮЛЭЛТ</div><div class="gi-stats-grid">
                     ${stat("Max HP",st.hp)}${stat("ATK",st.atk)}${stat("DEF",st.def)}${stat("Elemental Mastery",st.elementalMastery)}${stat("CRIT Rate",st.critRate,"%")}${stat("CRIT DMG",st.critDmg,"%")}${stat("Energy Recharge",st.energyRecharge,"%")}
