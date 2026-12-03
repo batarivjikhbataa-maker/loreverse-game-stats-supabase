@@ -338,20 +338,29 @@ export function createStatsRouter(provider: SupabaseProvider, steamClient: Steam
     const idCheck = uuidSchema.safeParse(req.params.id);
     if (!idCheck.success) return res.status(400).json({ error: "Статистикийн ID буруу байна" });
     try {
-      // Verified users may delete their own manual and API-synced statistics.
-      // Use the server-only admin client because game_stats RLS intentionally
-      // restricts direct client DELETE to manual/unverified rows.
+      // First resolve the exact row through the authenticated user's RLS-scoped client.
+      // This guarantees the row is visible to this user before the privileged delete.
+      const { data: ownedRow, error: lookupError } = await req.userDb!
+        .from("game_stats")
+        .select("id")
+        .eq("id", idCheck.data)
+        .eq("user_id", req.authUser!.id)
+        .maybeSingle();
+      if (lookupError) return res.status(400).json({ error: lookupError.message });
+      if (!ownedRow) return res.status(404).json({ error: "Энэ статистик таны бүртгэлээс олдсонгүй. Жагсаалтыг шинэчлээд дахин оролдоно уу." });
+
+      // API-synced rows are protected by client RLS; delete only after ownership was verified above.
       const adminDb = provider.createAdminClient();
       if (!adminDb) return res.status(503).json({ error: "Статистик устгах серверийн тохиргоо бэлэн биш байна." });
-      const { data, error } = await adminDb
+      const { data: deletedRow, error: deleteError } = await adminDb
         .from("game_stats")
         .delete()
-        .eq("id", idCheck.data)
+        .eq("id", ownedRow.id)
         .eq("user_id", req.authUser!.id)
         .select("id")
         .maybeSingle();
-      if (error) return res.status(400).json({ error: error.message });
-      if (!data) return res.status(404).json({ error: "Статистик олдсонгүй эсвэл устгах эрхгүй байна" });
+      if (deleteError) return res.status(400).json({ error: deleteError.message });
+      if (!deletedRow) return res.status(409).json({ error: "Статистик устгагдсангүй. Жагсаалтыг шинэчлээд дахин оролдоно уу." });
       res.status(204).end();
     } catch (e) {
       next(e);
