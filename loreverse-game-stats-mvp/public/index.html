@@ -268,9 +268,10 @@
             <h3>Үндсэн профайл</h3>
             <p class="muted small">Таны LOREVERSE тоглогчийн нэр, зураг болон танилцуулга</p>
           </div>
+          <button class="btn sm" type="button" id="account-profile-edit">Профайл засах</button>
         </div>
         <div id="account-profile-preview" class="account-profile-preview"></div>
-        <form id="account-profile-form" class="account-profile-form">
+        <form id="account-profile-form" class="account-profile-form" hidden>
           <div class="form-grid">
             <label>Тоглогчийн нэр
               <input id="account-profile-name" required minlength="2" maxlength="40" placeholder="Таны харагдах нэр">
@@ -297,7 +298,8 @@
           </div>
           <div id="account-profile-msg" class="small muted" aria-live="polite"></div>
           <div class="actions-row">
-            <button class="btn sm" type="submit">Үндсэн профайл хадгалах</button>
+            <button class="btn sm" type="submit">Хадгалах</button>
+            <button class="btn secondary sm" type="button" id="account-profile-cancel">Болих</button>
           </div>
         </form>
       </article>
@@ -637,7 +639,7 @@
   <script src="/auth-helper.js" defer></script>
   <script src="/storage-helper.js" defer></script>
   <script src="/ui-helper.js" defer></script>
-  <script src="/app.js?v=loreverse-hide-hero-subpages-20261203-1" defer></script>
+  <script src="/app.js?v=loreverse-profile-edit-toggle-20261203-1" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
