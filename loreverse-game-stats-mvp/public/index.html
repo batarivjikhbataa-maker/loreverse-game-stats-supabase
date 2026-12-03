@@ -688,13 +688,18 @@
 
     <!-- 6. COMMUNITY -->
     <section id="sec-community" class="app-section" hidden>
-      <div class="section-header">
-        <div>
-          <h2>LOREVERSE Community</h2>
-          <p class="muted small">Тоглогчдын нийтлэл, хэлэлцүүлэг, асуулт, гарын авлага</p>
+      <section class="community-hero" aria-labelledby="community-page-title">
+        <div class="community-hero-copy">
+          <span class="kicker">PLAY · CONNECT · SHARE</span>
+          <h2 id="community-page-title">LOREVERSE Community</h2>
+          <p>Тоглогчидтой танилц, багаа бүрдүүл, туршлагаа хуваалц. Өрөө, профайл, хэлэлцүүлэг нэг дор.</p>
+          <div class="community-hero-actions">
+            <a class="btn" href="#community-compose-panel">Нийтлэл бичих</a>
+            <a class="btn secondary" href="#rooms-title">Өрөөнүүд үзэх</a>
+          </div>
         </div>
-        <button class="btn sm" type="button" id="community-refresh-btn">Шинэчлэх</button>
-      </div>
+        <button class="btn secondary sm community-refresh" type="button" id="community-refresh-btn">Шинэчлэх</button>
+      </section>
       <section class="panel rooms-panel" aria-labelledby="rooms-title">
         <div class="section-header">
           <div><h3 id="rooms-title">LOREVERSE ROOMS</h3><p class="muted small">Тоглоомын баг бүрдүүлж, өрөөнд нэгдэн чатлаарай</p></div>
