@@ -1625,9 +1625,10 @@
     }
     el.innerHTML = rooms.map(room => {
       const logo = (String(room.title || "L").trim().slice(0, 2) || "L").toLocaleUpperCase("mn-MN");
+      const logoMarkup = room.logoUrl ? `<img class="community-room-logo-image" src="${esc(safeHttps(room.logoUrl))}" alt="">` : esc(logo);
       return `<article class="community-room-card">
         <button class="community-room-profile-trigger" type="button" data-room-profile="${esc(room.id)}" aria-label="${esc(room.title)} өрөөний профайл нээх">
-          <span class="community-room-logo" aria-hidden="true">${esc(logo)}</span>
+          <span class="community-room-logo" aria-hidden="true">${logoMarkup}</span>
         </button>
       </article>`;
     }).join("");
@@ -1647,7 +1648,7 @@
     profile.className = "room-profile-backdrop";
     profile.innerHTML = `<section class="room-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="room-profile-title">
       <button class="room-profile-close" type="button" aria-label="Хаах">×</button>
-      <div class="room-profile-logo" aria-hidden="true">${esc((String(room.title || "L").trim().slice(0, 2) || "L").toLocaleUpperCase("mn-MN"))}</div>
+      <div class="room-profile-logo" aria-hidden="true">${room.logoUrl ? `<img src="${esc(safeHttps(room.logoUrl))}" alt="">` : esc((String(room.title || "L").trim().slice(0, 2) || "L").toLocaleUpperCase("mn-MN"))}</div>
       <h3 id="room-profile-title">${esc(room.title)}</h3>
       <p class="room-profile-game">${esc(room.gameName)}</p>
       <div class="room-profile-facts">
@@ -1658,12 +1659,14 @@
       ${room.description ? `<p class="room-profile-description">${esc(room.description)}</p>` : ""}
       <div class="room-profile-actions">
         ${joined ? '<button class="btn sm" type="button" data-room-profile-open>Өрөөнд орох</button>' : room.visibility === "public" ? `<button class="btn sm" type="button" data-room-profile-join>Нэгдэх</button>` : '<span class="small muted">Хувийн өрөөнд урилгын кодоор нэгдэнэ.</span>'}
-        ${mine ? '<span class="small muted">Та энэ өрөөний эзэмшигч.</span>' : ""}
+        ${mine ? '<button class="btn secondary sm" type="button" data-room-edit>✎ Өрөө засах</button>' : ""}
       </div>
     </section>`;
     el.append(profile);
     const close = () => profile.remove();
     profile.querySelector(".room-profile-close").onclick = close;
+    const editBtn=profile.querySelector("[data-room-edit]");
+    if(editBtn)editBtn.onclick=()=>{close();openCommunityRoomEdit(room);};
     profile.addEventListener("click", event => { if (event.target === profile) close(); });
     const openBtn = profile.querySelector("[data-room-profile-open]");
     if (openBtn) openBtn.onclick = async () => { close(); await openCommunityRoom(room.id); };
@@ -1679,6 +1682,57 @@
         showGlobalNotice(err.message, "error");
         joinBtn.disabled = false;
       }
+    };
+  }
+
+
+  function openCommunityRoomEdit(room) {
+    const host=$("community-room-list"); if(!host)return;
+    const modal=document.createElement("div"); modal.className="room-edit-backdrop";
+    const games=state.catalog||[];
+    modal.innerHTML=`<section class="room-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="room-edit-title">
+      <header class="room-edit-heading"><h3 id="room-edit-title">✎ Өрөө засах</h3><button type="button" class="room-edit-close" aria-label="Хаах">×</button></header>
+      <form id="room-edit-form">
+        <div class="room-edit-logo-wrap"><div class="room-edit-logo-preview">${room.logoUrl?`<img src="${esc(safeHttps(room.logoUrl))}" alt="">`:esc((room.title||"L").slice(0,2).toUpperCase())}</div>
+          <label class="room-edit-logo-button" title="Лого зураг солих">📷<input id="room-edit-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        </div>
+        <label>Өрөөний нэр *<input id="room-edit-title-input" minlength="3" maxlength="60" required value="${esc(room.title)}"></label>
+        <label>Тоглоом / Ангилал<select id="room-edit-game">${games.map(g=>`<option value="${esc(g.id)}" ${g.id===room.gameId?"selected":""}>${esc(g.name)}</option>`).join("")}</select></label>
+        <label>Төрөл<select id="room-edit-visibility"><option value="public" ${room.visibility==="public"?"selected":""}>Нээлттэй өрөө</option><option value="private" ${room.visibility==="private"?"selected":""}>Хувийн өрөө</option></select></label>
+        <label>Гишүүдийн хязгаар<select id="room-edit-capacity">${[2,4,5,8,10,20].map(n=>`<option value="${n}" ${n===Number(room.maxMembers)?"selected":""}>${n} хүртэл гишүүн</option>`).join("")}</select></label>
+        <label>Тодорхойлолт<textarea id="room-edit-description" maxlength="500" rows="3">${esc(room.description||"")}</textarea></label>
+        <div class="room-edit-footer"><button type="button" class="btn danger sm" id="room-edit-cancel">Цуцлах</button><button type="submit" class="btn sm" id="room-edit-save">✓ Хадгалах</button></div>
+        <small id="room-edit-status" class="muted" aria-live="polite"></small>
+      </form>
+    </section>`;
+    host.append(modal);
+    let logoUrl=room.logoUrl||null, selectedFile=null;
+    const close=()=>modal.remove();
+    modal.querySelectorAll(".room-edit-close,#room-edit-cancel").forEach(b=>b.onclick=close);
+    modal.querySelector("#room-edit-logo-file").onchange=e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      if(file.size>5*1024*1024){showGlobalNotice("Лого зураг 5MB-аас бага байх ёстой.","error");e.target.value="";return;}
+      if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){showGlobalNotice("PNG, JPG, WEBP эсвэл GIF зураг сонгоно уу.","error");e.target.value="";return;}
+      selectedFile=file;const preview=modal.querySelector(".room-edit-logo-preview");preview.innerHTML="";const img=document.createElement("img");img.src=URL.createObjectURL(file);preview.append(img);
+    };
+    modal.querySelector("#room-edit-form").onsubmit=async e=>{
+      e.preventDefault();const save=modal.querySelector("#room-edit-save"),status=modal.querySelector("#room-edit-status");save.disabled=true;status.textContent="Хадгалж байна…";
+      try{
+        if(selectedFile){
+          const ext=selectedFile.name.split(".").pop().toLowerCase(),path=room.id+"/"+crypto.randomUUID()+"."+ext;
+          const {error}=await state.supabase.storage.from("room-logos").upload(path,selectedFile,{contentType:selectedFile.type,upsert:true});if(error)throw error;
+          logoUrl=state.supabase.storage.from("room-logos").getPublicUrl(path).data.publicUrl;
+        }
+        const game=games.find(g=>g.id===modal.querySelector("#room-edit-game").value);if(!game)throw new Error("Тоглоом сонгоно уу.");
+        const data=await api("/api/community/rooms/"+encodeURIComponent(room.id),{method:"PATCH",body:JSON.stringify({
+          title:modal.querySelector("#room-edit-title-input").value,description:modal.querySelector("#room-edit-description").value,
+          gameId:game.id,gameName:game.name,visibility:modal.querySelector("#room-edit-visibility").value,
+          maxMembers:Number(modal.querySelector("#room-edit-capacity").value),logoUrl
+        })});
+        Object.assign(room,data.room);if(state.activeCommunityRoomId===room.id)state.activeCommunityRoom=data.room;
+        await loadCommunityRooms();close();showGlobalNotice("Өрөөний мэдээлэл шинэчлэгдлээ.","success");
+        if(state.activeCommunityRoomId===room.id)renderCommunityRoomChat();
+      }catch(err){status.textContent=err.message;save.disabled=false;}
     };
   }
 
