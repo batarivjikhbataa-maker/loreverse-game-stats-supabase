@@ -677,6 +677,34 @@
         </div>
         <button class="btn sm" type="button" id="community-refresh-btn">Шинэчлэх</button>
       </div>
+      <section class="panel rooms-panel" aria-labelledby="rooms-title">
+        <div class="section-header">
+          <div><h3 id="rooms-title">LOREVERSE ROOMS</h3><p class="muted small">Тоглоомын баг бүрдүүлж, өрөөнд нэгдэн чатлаарай</p></div>
+          <button class="btn secondary sm" type="button" id="rooms-refresh-btn">Шинэчлэх</button>
+        </div>
+        <form id="room-create-form" class="room-create-form">
+          <h4>Өрөө үүсгэх</h4>
+          <div class="form-grid">
+            <label>Өрөөний нэр<input id="room-title" minlength="3" maxlength="60" required placeholder="Жишээ: Genshin co-op хайж байна"></label>
+            <label>Тоглоом<select id="room-game" required></select></label>
+            <label>Өрөөний төрөл<select id="room-visibility"><option value="public">Нээлттэй</option><option value="private">Хувийн · урилгын кодтой</option></select></label>
+            <label>Гишүүний дээд тоо<select id="room-capacity"><option value="2">2 хүн</option><option value="4" selected>4 хүн</option><option value="5">5 хүн</option><option value="8">8 хүн</option><option value="10">10 хүн</option><option value="20">20 хүн</option></select></label>
+            <label class="wide">Тайлбар<textarea id="room-description" maxlength="500" rows="2" placeholder="Өрөөний зорилго, шаардлага…"></textarea></label>
+          </div>
+          <div class="actions-row"><button class="btn sm" id="room-create-submit" type="submit">Өрөө үүсгэх</button><span class="small muted" id="room-create-message" aria-live="polite">Өрөө үүсгэхийн тулд нэвтэрнэ үү.</span></div>
+        </form>
+        <div class="room-code-join">
+          <label>Хувийн өрөөнд урилгын кодоор нэгдэх<input id="room-invite-room-id" placeholder="Өрөөний ID" autocomplete="off"></label>
+          <label>Урилгын код<input id="room-invite-code" maxlength="40" placeholder="Урилгын код" autocomplete="off"></label>
+          <button class="btn secondary sm" id="room-code-join-btn" type="button">Кодоор нэгдэх</button>
+        </div>
+        <div class="room-layout">
+          <div><div class="room-list-heading"><h4>Нээлттэй өрөөнүүд</h4><span class="small muted" id="room-count">0 өрөө</span></div><div id="community-room-list" class="community-room-list" aria-live="polite"><div class="muted small">Өрөөнүүдийг ачаалж байна…</div></div></div>
+          <section class="room-chat-panel" id="room-chat-panel" aria-label="Өрөөний чат">
+            <div class="room-chat-empty"><strong>Өрөө сонгоно уу</strong><p class="small muted">Нэгдсэн өрөөгөө нээж багийн чатад орно.</p></div>
+          </section>
+        </div>
+      </section>
       <section class="panel community-players-panel" aria-labelledby="community-players-title">
         <div class="section-header">
           <div><h3 id="community-players-title">Тоглогчдын нийтийн профайл</h3><p class="muted small">Профайлаа нийтийн болгосон тоглогчдын мэдээлэл</p></div>
@@ -821,7 +849,7 @@
   <script src="/storage-helper.js" defer></script>
   <script src="/ui-helper.js" defer></script>
   <script src="/genshin.js?v=genshin-percent-fix-20261203-3" defer></script>
-  <script src="/app.js?v=community-players-20261203-1" defer></script>
+  <script src="/app.js?v=community-rooms-20261203-1" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
