@@ -1258,9 +1258,14 @@
     const el = $("community-list");
     const ui = window.LoreverseUI;
     if (!state.community.length) {
-      el.innerHTML = ui
-        ? ui.emptyStateHtml({ message: "Нийтийн тоглогчийн профайл олдсонгүй. Эхний профайлаа үүсгэж бусадтай хуваалцаарай." })
-        : `<div class="empty-box" style="grid-column:1/-1">Нийтийн тоглогчийн профайл олдсонгүй. Эхний профайлаа үүсгэж бусадтай хуваалцаарай.</div>`;
+      el.innerHTML = `
+        <div class="empty-box" style="grid-column:1/-1">
+          <strong>Одоогоор нийтэд нээлттэй тоглогчийн профайл алга.</strong>
+          <p class="small muted" style="margin:8px 0 12px">Хувийн тохиргоотой профайлууд энд харагдахгүй. Өөрийн тоглоомын профайлыг нийтэд харуулах эсэхээ Профайл хэсгээс тохируулна уу.</p>
+          <button class="btn secondary sm" type="button" data-community-profile-settings>Профайл тохируулах</button>
+        </div>`;
+      const settingsButton = el.querySelector("[data-community-profile-settings]");
+      if (settingsButton) settingsButton.onclick = () => switchSection("profiles");
       return;
     }
     el.innerHTML = state.community
