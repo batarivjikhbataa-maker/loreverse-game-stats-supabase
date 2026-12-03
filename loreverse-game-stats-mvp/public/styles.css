@@ -3494,3 +3494,7 @@ body.room-create-popup-open { overflow:hidden; }
 .room-roles-add label{font-size:13px;font-weight:650}
 .room-roles-add input{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--input,var(--surface));color:inherit;font:inherit}
 .room-roles-add input:focus{outline:2px solid var(--blue-accent);outline-offset:1px}
+
+.room-voice-members{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:8px}
+.room-voice-member{padding:4px 9px;border:1px solid var(--border);border-radius:20px;font-size:12px;background:var(--surface-elevated)}
+.room-voice-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
