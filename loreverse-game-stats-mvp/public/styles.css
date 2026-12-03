@@ -3422,3 +3422,6 @@ body.room-create-popup-open { overflow:hidden; }
 #room-emoji-form input[type="file"]{max-width:180px;font-size:11px}
 .room-voice-status{gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.room-message-form{align-items:stretch}.room-media-pick{flex:1}.room-header-tools{justify-content:flex-end}}
+
+.community-feed-tabs{display:flex;gap:8px;align-items:center;margin:8px 0 5px}.community-feed-tabs button{min-width:130px}.community-feed-tabs button:disabled{opacity:.45;cursor:not-allowed}#community-feed-context{margin:0 0 10px}
+@media(max-width:700px){.community-feed-tabs button{flex:1;min-width:0}}
