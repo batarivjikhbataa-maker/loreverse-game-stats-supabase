@@ -33,6 +33,10 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 400) : "";
     const country = typeof body.country === "string" ? body.country.trim().slice(0, 80) : "";
     const isPublic = body.isPublic === true;
+    const presenceStatus = ["auto", "online", "away", "dnd", "playing", "invisible"].includes(body.presenceStatus) ? body.presenceStatus : "auto";
+    const playingGameId = typeof body.playingGameId === "string" ? body.playingGameId.trim().slice(0, 60) : "";
+    const playingGameName = typeof body.playingGameName === "string" ? body.playingGameName.trim().slice(0, 80) : "";
+    if (presenceStatus === "playing" && (!playingGameId || !playingGameName)) return res.status(400).json({ error: "Тоглож буй тоглоомоо сонгоно уу." });
     if (displayName.length < 2) return res.status(400).json({ error: "Тоглогчийн нэр дор хаяж 2 тэмдэгт байна." });
     if (avatarUrl && !isOwnedGameAssetUrl(avatarUrl, req.authUser!.id, provider.getPublicConfig().supabaseUrl)) {
       return res.status(400).json({ error: "Аватар зургийн холбоос зөвшөөрөгдөхгүй байна." });
@@ -40,8 +44,10 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     try {
       const { data, error } = await req.userDb!.from("user_profiles").upsert({
         user_id: req.authUser!.id, display_name: displayName, avatar_url: avatarUrl,
-        bio, country, is_public: isPublic, updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" }).select("user_id,display_name,avatar_url,bio,country,is_public").single();
+        bio, country, is_public: isPublic, presence_status: presenceStatus,
+        playing_game_id: playingGameId, playing_game_name: playingGameName,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" }).select("user_id,display_name,avatar_url,bio,country,is_public,presence_status,playing_game_id,playing_game_name").single();
       if (error) return res.status(400).json({ error: error.message });
       res.json({ profile: data });
     } catch (e) { next(e); }
