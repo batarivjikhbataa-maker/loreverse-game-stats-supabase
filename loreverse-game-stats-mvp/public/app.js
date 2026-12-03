@@ -922,6 +922,11 @@
     $("account-profile-bio").value = String(meta.bio || "");
     $("account-profile-avatar-url").value = String(meta.avatarUrl || "");
     $("account-profile-visibility").value = meta.visibility === "public" ? "public" : "private";
+    const presence = ["auto","online","away","dnd","playing","invisible"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    $("account-profile-presence").value = presence;
+    $("account-profile-playing-game").innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    $("account-profile-playing-game").value = meta.playingGameId || state.catalog[0]?.id || "";
+    $("account-profile-playing-game-wrap").hidden = presence !== "playing";
     preview.innerHTML = `
       ${avatar
         ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(displayName)}" referrerpolicy="no-referrer">`
@@ -1797,8 +1802,11 @@
       const name = p.displayName || "LOREVERSE тоглогч";
       const avatar = safeHttps(p.avatarUrl || "");
       const face = avatar ? `<img class="community-player-avatar" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="community-player-avatar community-player-fallback">${esc(name.slice(0,1).toUpperCase())}</span>`;
-      return `<article class="community-player-card" title="${esc(name)}" aria-label="${esc(name)} · Онлайн">
-        <div class="community-player-head">${face}<span class="community-online-dot" title="Онлайн"></span></div>
+      const status = ["online","away","dnd","playing"].includes(p.presenceStatus) ? p.presenceStatus : "online";
+      const labels = {online:"Онлайн",away:"Түр эзгүй",dnd:"Бүү саад бол",playing:"Тоглож байна"};
+      const game = status === "playing" && p.gameName ? " · " + p.gameName : "";
+      return `<article class="community-player-card" title="${esc(name)} · ${labels[status]}${esc(game)}" aria-label="${esc(name)} · ${labels[status]}${esc(game)}">
+        <div class="community-player-head">${face}<span class="community-online-dot community-status-${status}" title="${labels[status]}"></span></div>
       </article>`;
     }).join("");
   }
@@ -2494,6 +2502,7 @@
       if (!state.session) return openAuthModal("signin");
       $("account-profile-form").hidden = false;
       $("profile-top-edit").hidden = true;
+      $("account-profile-playing-game-wrap").hidden = $("account-profile-presence").value !== "playing";
       $("account-profile-msg").textContent = "";
       const gameSelect = $("account-profile-game");
       gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
@@ -2506,6 +2515,9 @@
       }
       $("account-profile-uid-msg").textContent = "";
       $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    $("account-profile-presence").onchange = () => {
+      $("account-profile-playing-game-wrap").hidden = $("account-profile-presence").value !== "playing";
     };
     $("account-profile-cancel").onclick = () => {
       renderAccountProfile();
@@ -2560,7 +2572,9 @@
           country: $("account-profile-country").value.trim(),
           bio: $("account-profile-bio").value.trim(),
           avatarUrl,
-          visibility: $("account-profile-visibility").value
+          visibility: $("account-profile-visibility").value,
+          presenceStatus: $("account-profile-presence").value,
+          playingGameId: $("account-profile-presence").value === "playing" ? $("account-profile-playing-game").value : ""
         };
         const { data, error } = await state.supabase.auth.updateUser({
           data: { loreverse_profile: profile }
@@ -2571,7 +2585,9 @@
           method: "PUT",
           body: JSON.stringify({
             displayName: profile.displayName, avatarUrl: profile.avatarUrl,
-            bio: profile.bio, country: profile.country, isPublic: profile.visibility === "public"
+            bio: profile.bio, country: profile.country, isPublic: profile.visibility === "public",
+            presenceStatus: profile.presenceStatus, playingGameId: profile.playingGameId,
+            playingGameName: state.catalog.find(g => g.id === profile.playingGameId)?.name || ""
           })
         });
         const gameUid = $("account-profile-game-uid").value.trim();
