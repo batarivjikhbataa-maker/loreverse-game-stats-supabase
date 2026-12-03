@@ -2625,3 +2625,16 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .profile-steam-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .steam-provider-mark{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--text-muted);border:1px solid var(--border);border-radius:7px;padding:6px 8px}
 @media(max-width:700px){.profile-steam-content{align-items:flex-start;flex-wrap:wrap}.profile-steam-info{padding-top:3px}.profile-steam-actions{width:100%;display:grid;grid-template-columns:1fr}.profile-steam-actions .btn{width:100%}}
+
+
+/* Unified one-page gamer profile dashboard */
+.profile-dashboard-nav{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px;margin:0 0 16px;border:1px solid var(--border);border-radius:12px;background:rgba(12,19,32,.94);backdrop-filter:blur(12px);scrollbar-width:thin}
+.profile-dashboard-nav a{flex:0 0 auto;padding:8px 12px;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.profile-dashboard-nav a:hover,.profile-dashboard-nav a:focus-visible{border-color:var(--blue-accent);background:rgba(61,120,190,.16);outline:none}
+.profile-dashboard-section{margin:22px 0;scroll-margin-top:78px}
+.profile-dashboard-section-heading{margin:0 0 12px}
+.profile-dashboard-section-heading h3{margin:0 0 4px}
+.profile-dashboard-section-heading p{margin:0}
+#profile-steam-details{scroll-margin-top:78px}
+#profile-library-mount>.section-header,#profile-stats-mount>.section-header{margin-top:8px}
+@media(max-width:700px){.profile-dashboard-nav{margin-left:-2px;margin-right:-2px;padding:8px}.profile-dashboard-nav a{padding:8px 10px;font-size:11px}.profile-dashboard-section{margin:18px 0}}
