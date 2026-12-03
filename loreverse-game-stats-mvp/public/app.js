@@ -3061,8 +3061,14 @@
 
       renderAuthUI();
       await loadAllData();
-      const sendCommunityPresence = () => {
-        if (state.session?.access_token) api("/api/community/presence", { method: "POST" }).catch(() => {});
+      const sendCommunityPresence = async () => {
+        if (!state.session?.access_token) return;
+        try {
+          await api("/api/community/presence", { method: "POST" });
+          const online = await api("/api/community/players");
+          state.communityPlayers = online.players || [];
+          renderCommunityPlayers();
+        } catch (err) { console.warn("Community presence update failed:", err); }
       };
       sendCommunityPresence();
       window.setInterval(sendCommunityPresence, 30000);
