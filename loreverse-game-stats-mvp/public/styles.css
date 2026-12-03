@@ -2381,3 +2381,12 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 
 .profile-lookup-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-4px}
 .profile-lookup-row .small{flex:1;min-width:220px}
+
+
+/* Profile section quick actions */
+.profile-top-header{align-items:flex-start}
+.profile-top-actions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:700px){
+  .profile-top-actions{display:grid;grid-template-columns:1fr; width:100%}
+  .profile-top-actions .btn{width:100%;white-space:normal}
+}
