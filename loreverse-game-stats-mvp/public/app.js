@@ -1832,6 +1832,7 @@
       return `<article class="community-post-card">
         <div class="community-post-meta"><strong>${esc(author)}</strong><span>${esc(categories[p.category] || "Хэлэлцүүлэг")}</span><span>${esc(p.gameSlug || "general")}</span><time>${esc(date)}</time></div>
         <p class="community-post-body">${esc(p.body)}</p>
+        ${(p.media || []).length ? `<div class="community-post-media">${p.media.map(m => m.media_type === "video" ? `<video src="${esc(safeHttps(m.media_url))}" controls preload="metadata"></video>` : `<img src="${esc(safeHttps(m.media_url))}" alt="Нийтлэлийн зураг" loading="lazy">`).join("")}</div>` : ""}
         ${p.spoilerLevel && p.spoilerLevel !== "none" ? '<span class="badge">Spoiler</span>' : ""}
         <div class="community-comments">${comments || '<span class="muted small">Сэтгэгдэл хараахан алга.</span>'}</div>
         <form class="community-comment-form" data-community-comment="${esc(p.id)}">
@@ -2962,6 +2963,40 @@
       if (event.key === "Escape") closeRoomCreatePopup();
     });
     $("room-create-form").onsubmit = createCommunityRoom;
+    const mediaInput = $("community-media-input");
+    const mediaPreview = $("community-media-preview");
+    let communityMediaFiles = [];
+    const renderCommunityMediaPreview = () => {
+      if (!mediaPreview) return;
+      mediaPreview.innerHTML = communityMediaFiles.map((file, i) => {
+        const url = URL.createObjectURL(file);
+        return file.type.startsWith("video/")
+          ? `<div class="community-media-preview-item"><video src="${url}" muted playsinline></video><button type="button" data-remove-community-media="${i}" aria-label="Файл хасах">×</button></div>`
+          : `<div class="community-media-preview-item"><img src="${url}" alt=""><button type="button" data-remove-community-media="${i}" aria-label="Файл хасах">×</button></div>`;
+      }).join("");
+      mediaPreview.querySelectorAll("[data-remove-community-media]").forEach(btn => btn.onclick = () => {
+        communityMediaFiles.splice(Number(btn.dataset.removeCommunityMedia), 1);
+        renderCommunityMediaPreview();
+      });
+    };
+    if (mediaInput) mediaInput.onchange = () => {
+      const incoming = [...(mediaInput.files || [])];
+      for (const file of incoming) {
+        const isVideo = file.type.startsWith("video/");
+        const allowed = isVideo ? ["video/mp4","video/webm","video/quicktime"].includes(file.type) : ["image/jpeg","image/png","image/webp","image/gif"].includes(file.type);
+        const limit = isVideo ? 40 * 1024 * 1024 : 8 * 1024 * 1024;
+        if (!allowed || file.size > limit) { showGlobalNotice("Файлын төрөл эсвэл хэмжээ зөвшөөрөгдөхгүй байна.", "error"); continue; }
+        if (communityMediaFiles.length >= 6) { showGlobalNotice("Нэг нийтлэлд 6 хүртэл файл оруулна.", "error"); break; }
+        communityMediaFiles.push(file);
+      }
+      mediaInput.value = "";
+      renderCommunityMediaPreview();
+    };
+    document.querySelectorAll("[data-community-emoji]").forEach(btn => btn.onclick = () => {
+      const body = $("community-post-body");
+      const start = body.selectionStart, end = body.selectionEnd, emoji = btn.dataset.communityEmoji;
+      body.setRangeText(emoji, start, end, "end"); body.focus();
+    });
     $("community-post-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) { openAuthModal("signin"); return; }
@@ -2974,9 +3009,19 @@
           body:$("community-post-body").value,
           gameSlug:$("community-post-game").value,
           category:$("community-post-category").value,
-          spoilerLevel:"none"
+          spoilerLevel:"none",
+          media: await Promise.all(communityMediaFiles.map(async file => {
+            const ext = file.name.split(".").pop()?.toLowerCase() || (file.type.startsWith("video/") ? "mp4" : "jpg");
+            const path = `${state.session.user.id}/${crypto.randomUUID()}.${ext}`;
+            const { error } = await state.supabase.storage.from("community-media").upload(path, file, { contentType:file.type, upsert:false });
+            if (error) throw error;
+            const { data } = state.supabase.storage.from("community-media").getPublicUrl(path);
+            return { url:data.publicUrl, type:file.type.startsWith("video/") ? "video" : "image" };
+          }))
         })});
         $("community-post-body").value = "";
+        communityMediaFiles = [];
+        renderCommunityMediaPreview();
         message.textContent = "Нийтлэл амжилттай нийтлэгдлээ.";
         await loadCommunity();
       } catch(err) { message.textContent = err.message; }
