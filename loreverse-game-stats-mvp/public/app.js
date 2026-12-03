@@ -1707,7 +1707,7 @@
 
 
   function openCommunityRoomEdit(room) {
-    const host=$("community-room-list"); if(!host)return;
+    const host=document.body;
     const modal=document.createElement("div"); modal.className="room-edit-backdrop";
     const games=state.catalog||[];
     modal.innerHTML=`<section class="room-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="room-edit-title">
