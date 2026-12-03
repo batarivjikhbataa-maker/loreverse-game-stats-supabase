@@ -1734,13 +1734,10 @@
     $("onboard-skip").onclick = async () => { await saveOnboarding({ skipped: true }); };
 
     // Single profile edit action; game UID is managed inside the edit form.
-    $("profile-top-edit").onclick = () => $("account-profile-edit").click();
-
-    // Main LOREVERSE account profile edit controls
-    $("account-profile-edit").onclick = () => {
+    $("profile-top-edit").onclick = () => {
       if (!state.session) return openAuthModal("signin");
       $("account-profile-form").hidden = false;
-      $("account-profile-edit").hidden = true;
+      $("profile-top-edit").hidden = true;
       $("account-profile-msg").textContent = "";
       const gameSelect = $("account-profile-game");
       gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
@@ -1769,7 +1766,7 @@
         msg.className = "small muted";
         return;
       }
-      if (!/^\\d{17}$/.test(playerIdentifier)) {
+      if (!/^\d{17}$/.test(playerIdentifier)) {
         msg.textContent = "SteamID64 нь 17 оронтой байх ёстой.";
         msg.className = "small error-text";
         return;
