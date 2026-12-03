@@ -771,6 +771,16 @@
             <label class="wide">Нийтлэлийн агуулга
               <textarea id="community-post-body" required maxlength="5000" rows="4" placeholder="Юу хуваалцах вэ?"></textarea>
             </label>
+            <div class="wide community-composer-tools">
+              <div class="community-emoji-picker" aria-label="Эможи нэмэх">
+                <button type="button" class="community-emoji-btn" data-community-emoji="😀" aria-label="😀">😀</button><button type="button" class="community-emoji-btn" data-community-emoji="😂" aria-label="😂">😂</button><button type="button" class="community-emoji-btn" data-community-emoji="😍" aria-label="😍">😍</button><button type="button" class="community-emoji-btn" data-community-emoji="🥹" aria-label="🥹">🥹</button><button type="button" class="community-emoji-btn" data-community-emoji="🔥" aria-label="🔥">🔥</button><button type="button" class="community-emoji-btn" data-community-emoji="❤️" aria-label="❤️">❤️</button><button type="button" class="community-emoji-btn" data-community-emoji="👍" aria-label="👍">👍</button><button type="button" class="community-emoji-btn" data-community-emoji="🎮" aria-label="🎮">🎮</button><button type="button" class="community-emoji-btn" data-community-emoji="✨" aria-label="✨">✨</button><button type="button" class="community-emoji-btn" data-community-emoji="😭" aria-label="😭">😭</button><button type="button" class="community-emoji-btn" data-community-emoji="🤔" aria-label="🤔">🤔</button><button type="button" class="community-emoji-btn" data-community-emoji="🎉" aria-label="🎉">🎉</button>
+              </div>
+              <label class="community-media-button"> <span>Зураг / видео нэмэх</span>
+                <input id="community-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple>
+              </label>
+              <small class="muted" id="community-media-hint">Зураг: 8MB хүртэл · Видео: 40MB хүртэл · Нийт 6 файл</small>
+              <div id="community-media-preview" class="community-media-preview"></div>
+            </div>
           </div>
           <div class="small muted" id="community-post-message" aria-live="polite">Нийтлэл оруулахын тулд нэвтэрнэ үү.</div>
           <div class="actions-row"><button class="btn sm" type="submit" id="community-post-submit">Нийтлэх</button></div>
