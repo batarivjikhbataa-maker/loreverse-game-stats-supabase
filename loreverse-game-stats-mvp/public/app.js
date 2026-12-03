@@ -2551,6 +2551,61 @@
       }
     };
 
+    const steamProfileButton = $("steam-profile-fetch-btn");
+    if (steamProfileButton) steamProfileButton.onclick = async () => {
+      if (!state.session) return openAuthModal("signin");
+      const output = $("steam-profile-result");
+      steamProfileButton.disabled = true;
+      output.textContent = "Steam профайлын мэдээлэл татаж байна…";
+      try {
+        const data = await api("/api/stats/steam/profile");
+        const p = data.profile || {};
+        const b = data.bans || {};
+        const badges = data.badges || {};
+        output.textContent = [
+          p.personaName || data.steamId,
+          "Steam Level: " + (data.steamLevel ?? "боломжгүй"),
+          "Badge: " + (badges.count ?? 0) + " | XP: " + (badges.totalXp ?? 0),
+          "VAC ban: " + (b.vacBanned ? "Тийм" : b.vacBanned === false ? "Үгүй" : "мэдээлэлгүй"),
+          "Game ban: " + (b.gameBans ?? "мэдээлэлгүй"),
+          "Community ban: " + (b.communityBanned ? "Тийм" : b.communityBanned === false ? "Үгүй" : "мэдээлэлгүй"),
+          p.profileUrl || ""
+        ].filter(Boolean).join("\\n");
+      } catch (err) {
+        output.textContent = err.message || "Steam профайл татахад алдаа гарлаа.";
+      } finally { steamProfileButton.disabled = false; }
+    };
+
+    const steamGameStatsButton = $("steam-game-stats-btn");
+    if (steamGameStatsButton) steamGameStatsButton.onclick = async () => {
+      if (!state.session) return openAuthModal("signin");
+      const output = $("steam-game-stats-result");
+      const appId = $("steam-game-appid").value.trim();
+      if (!appId || !/^\\d+$/.test(appId) || Number(appId) <= 0) {
+        output.textContent = "Зөв Steam AppID оруулна уу.";
+        return;
+      }
+      steamGameStatsButton.disabled = true;
+      output.textContent = "Тоглоомын achievement болон stats татаж байна…";
+      try {
+        const data = await api("/api/stats/steam/game?appid=" + encodeURIComponent(appId));
+        const achievements = data.achievements || [];
+        const unlocked = achievements.filter(a => a.achieved).length;
+        const stats = data.stats || [];
+        const lines = [
+          data.gameName || ("Steam AppID " + data.appId),
+          "Achievement: " + unlocked + " / " + achievements.length + " нээгдсэн",
+          ...achievements.slice(0, 12).map(a => (a.achieved ? "✓ " : "○ ") + a.apiName + (a.globalPercent ? " — global " + Number(a.globalPercent).toFixed(1) + "%" : "")),
+          "Player stats: " + stats.length,
+          ...stats.slice(0, 12).map(s => s.name + ": " + s.value),
+          "Тэмдэглэл: тоглоомын хөгжүүлэгч stats/achievement мэдээллийг нийтлээгүй бол зарим хэсэг хоосон байна."
+        ];
+        output.textContent = lines.join("\\n");
+      } catch (err) {
+        output.textContent = err.message || "Тоглоомын stats татахад алдаа гарлаа.";
+      } finally { steamGameStatsButton.disabled = false; }
+    };
+
     $("steam-sync-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) return openAuthModal("signin");
