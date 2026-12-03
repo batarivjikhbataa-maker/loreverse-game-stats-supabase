@@ -205,7 +205,12 @@ export function createEnvSteamClient(): SteamClient {
       const version = method === "ISteamUser/GetPlayerSummaries" ? "v2" : "v1";
       const url = new URL(`https://api.steampowered.com/${method}/${version}/`);
       url.searchParams.set("key", key);
-      for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+      if (method.startsWith("IPlayerService/")) {
+        // Steam documents IPlayerService as a Service interface: parameters belong in input_json.
+        url.searchParams.set("input_json", JSON.stringify(params));
+      } else {
+        for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+      }
       const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
       if (!response.ok) throw new Error(`Steam API HTTP ${response.status} алдаа буцаалаа`);
       return response.json() as Promise<T>;
