@@ -1268,6 +1268,69 @@
     $("auth-modal").hidden = false;
   }
 
+  const ONBOARDING_GAMES = [
+    ["cs2","CS2"],["dota2","Dota 2"],["pubg_mobile","PUBG Mobile"],["mobile_legends","Mobile Legends"],
+    ["genshin_impact","Genshin Impact"],["valorant","Valorant"],["free_fire","Free Fire"],
+    ["honkai_star_rail","Honkai: Star Rail"],["league_of_legends","League of Legends"],["roblox","Roblox"]
+  ];
+
+  function openOnboardingModal() {
+    const modal = $("onboarding-modal");
+    if (!modal || !state.session?.user) return;
+    const user = state.session.user;
+    const meta = user.user_metadata?.loreverse_profile || {};
+    $("onboard-name").value = meta.displayName || user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
+    $("onboard-country").value = meta.country || "Монгол";
+    $("onboard-bio").value = meta.bio || "";
+    $("onboard-avatar").value = meta.avatarUrl || "";
+    $("onboard-visibility").value = meta.visibility === "public" ? "public" : "private";
+    const selected = new Set(Array.isArray(meta.favoriteGames) ? meta.favoriteGames : []);
+    $("onboard-games").innerHTML = ONBOARDING_GAMES.map(([id,name]) => `
+      <label class="onboarding-game"><input type="checkbox" name="onboard-game" value="${id}" ${selected.has(id)?"checked":""}><span>${esc(name)}</span></label>
+    `).join("");
+    $("onboard-message").textContent = "";
+    modal.hidden = false;
+  }
+
+  function closeOnboardingModal() {
+    $("onboarding-modal").hidden = true;
+  }
+
+  async function saveOnboarding({ skipped = false } = {}) {
+    if (!state.session?.user || !state.supabase) return;
+    const button = $("onboard-submit");
+    const msg = $("onboard-message");
+    button.disabled = true;
+    msg.textContent = "Тохиргоо хадгалж байна…";
+    try {
+      const current = state.session.user.user_metadata?.loreverse_profile || {};
+      const profile = skipped ? current : {
+        ...current,
+        displayName: $("onboard-name").value.trim(),
+        country: $("onboard-country").value.trim(),
+        bio: $("onboard-bio").value.trim(),
+        avatarUrl: safeHttps($("onboard-avatar").value.trim()),
+        visibility: $("onboard-visibility").value,
+        favoriteGames: [...document.querySelectorAll('input[name="onboard-game"]:checked')].map(el => el.value)
+      };
+      if (!skipped && profile.displayName.length < 2) throw new Error("Тоглогчийн нэр дор хаяж 2 тэмдэгт байна.");
+      const { data, error } = await state.supabase.auth.updateUser({
+        data: { loreverse_profile: profile, onboarding_completed: true }
+      });
+      if (error) throw error;
+      if (data?.user) state.session.user = data.user;
+      closeOnboardingModal();
+      renderAccountProfile();
+      showGlobalNotice(skipped ? "Анхны тохиргоог дараа үргэлжлүүлж болно." : "LOREVERSE профайлын тохиргоо хадгалагдлаа.", "ok");
+      await loadAllData();
+    } catch (err) {
+      msg.textContent = err.message || "Хадгалахад алдаа гарлаа.";
+      msg.className = "small error-text";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function openSettingsModal() {
     const modal = $("settings-modal");
     const body = $("settings-body");
@@ -1595,8 +1658,9 @@
           if (error) throw error;
           if (data?.session?.access_token) {
             await completeSignedInTransition(data.session, { fromExplicitLogin: true });
+            openOnboardingModal();
           } else {
-            setAuthStatus("Баталгаажуулах имэйл илгээлээ. Имэйлээ шалгаад холбоос дээр дарна уу.", "ok");
+            setAuthStatus("Баталгаажуулах имэйл илгээлээ. Имэйлээ баталгаажуулсны дараа анхны тохиргоогоо бөглөнө үү.", "ok");
           }
         } else {
           const { error } = await window.LoreverseAuth.withTimeout(
@@ -1665,6 +1729,9 @@
       }
     };
     $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
+
+    $("onboarding-form").onsubmit = async e => { e.preventDefault(); await saveOnboarding(); };
+    $("onboard-skip").onclick = async () => { await saveOnboarding({ skipped: true }); };
 
     // Main LOREVERSE account profile edit controls
     $("account-profile-edit").onclick = () => {
