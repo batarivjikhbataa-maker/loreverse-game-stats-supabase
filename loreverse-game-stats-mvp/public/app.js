@@ -703,13 +703,51 @@
             ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
           </div>
           <div class="actions-row">
+            <button class="btn sm" type="button" data-details-prof="${esc(p.id)}">UID мэдээлэл харах</button>
             <button class="btn secondary sm" type="button" data-edit-prof="${esc(p.id)}">Засах</button>
             <button class="btn danger sm" type="button" data-del-prof="${esc(p.id)}">Устгах</button>
           </div>
+          <div class="profile-details small" data-profile-details="${esc(p.id)}" hidden></div>
         </article>`;
       })
       .join("");
     if (ui) ui.bindImageFallbacks(el);
+
+    el.querySelectorAll("[data-details-prof]").forEach(btn => {
+      btn.onclick = async () => {
+        const p = state.profiles.find(x => x.id === btn.dataset.detailsProf);
+        const box = el.querySelector(`[data-profile-details="${CSS.escape(p.id)}"]`);
+        if (!p || !box) return;
+        if (!box.hidden) { box.hidden = true; btn.textContent = "UID мэдээлэл харах"; return; }
+        box.hidden = false;
+        box.textContent = "Нийтийн тоглоомын мэдээлэл татаж байна…";
+        btn.disabled = true;
+        try {
+          const result = await api("/api/profiles/lookup", {
+            method: "POST", body: JSON.stringify({ gameId: p.gameId, playerIdentifier: p.playerIdentifier })
+          });
+          const d = result.details || {}, st = d.steam || {}, dota = d.dota2;
+          const hours = st.gameHours == null ? "Нууц эсвэл мэдээлэл байхгүй" : st.gameHours + " цаг";
+          const bans = st.bans ? `VAC: ${st.bans.vacBanned ? "Бан-тай" : "Бангүй"} · Game ban: ${st.bans.gameBanCount} · VAC ban: ${st.bans.vacBanCount} · Economy: ${esc(st.bans.economyBan)}` : "Бан мэдээлэл авах боломжгүй";
+          let content = `<div class="profile-details-grid">
+            <div><strong>Steam профайл</strong><p>${st.profileUrl ? `<a href="${esc(st.profileUrl)}" target="_blank" rel="noopener">Нээх</a>` : "—"}</p></div>
+            <div><strong>Steam level</strong><p>${st.steamLevel ?? "Нууц / боломжгүй"}</p></div>
+            <div><strong>${esc(p.gameName)} тоглосон цаг</strong><p>${hours}</p></div>
+            <div><strong>Бан төлөв</strong><p>${bans}</p></div>
+            <div><strong>Сүүлийн тоглосон тоглоомууд</strong><p>${(st.recentlyPlayedGames || []).map(g => `${esc(g.name)} · ${g.hoursTotal}ц нийт / ${g.hoursRecent}ц сүүлийн 2 долоо хоног`).join("<br>") || "Нийтийн мэдээлэл алга"}</p></div>
+          </div>`;
+          if (dota) {
+            content += `<hr><strong>Dota 2 нэмэлт статистик (OpenDota)</strong>
+              <p>Rank tier: ${dota.rankTier ?? "—"} · Leaderboard: ${dota.leaderboardRank ?? "—"} · MMR estimate: ${dota.mmrEstimate ?? "—"}</p>
+              <p>Хожил: ${dota.wins ?? "—"} · Хожигдол: ${dota.losses ?? "—"}</p>
+              <strong>Их тоглодог баатрууд</strong><p>${(dota.topHeroes || []).map(h => `Hero #${h.heroId}: ${h.games} тоглолт, ${h.wins} хожил`).join("<br>") || "Мэдээлэл алга"}</p>
+              <strong>Сүүлийн тоглолтууд</strong><p>${(dota.recentMatches || []).map(m => `#${m.matchId} · K/D/A ${m.kills}/${m.deaths}/${m.assists} · ${m.win ? "Хожил" : "Хожигдол"}`).join("<br>") || "Мэдээлэл алга"}</p>`;
+          }
+          box.innerHTML = content + `<p class="muted">${esc(result.notice || "")}</p>`;
+        } catch (err) { box.textContent = err.message || "Мэдээлэл татаж чадсангүй."; }
+        finally { btn.disabled = false; btn.textContent = "Мэдээлэл нуух"; }
+      };
+    });
 
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
       btn.onclick = () => {
