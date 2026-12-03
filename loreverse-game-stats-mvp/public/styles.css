@@ -3401,3 +3401,64 @@ body.room-create-popup-open { overflow:hidden; }
 .community-bot-form{display:flex;gap:8px;align-items:center}
 .community-bot-form input{min-width:0;flex:1}
 @media(max-width:700px){.community-bot-panel{padding:11px}.community-bot-message{max-width:96%}}
+
+
+/* Final mobile override: stack Community panels instead of forcing three narrow columns. */
+@media (max-width: 1000px) {
+  #sec-community,
+  #sec-community .community-three-column,
+  #sec-community .community-mobile-accordion,
+  #sec-community .community-mobile-accordion-content,
+  #sec-community .community-center-column,
+  #sec-community .community-center-column > .panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #sec-community .community-three-column {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  #sec-community .community-mobile-rooms,
+  #sec-community .community-mobile-feed,
+  #sec-community .community-mobile-players {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  #sec-community .community-mobile-accordion > summary {
+    display: flex !important;
+  }
+  #sec-community .community-mobile-accordion-content {
+    display: grid !important;
+    padding: 10px !important;
+  }
+  #sec-community .community-center-column .form-grid,
+  #sec-community .community-center-column .toolbar-3 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #sec-community input,
+  #sec-community select,
+  #sec-community textarea,
+  #sec-community button {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 700px) {
+  #sec-community .community-center-column > .panel {
+    padding: 12px !important;
+  }
+  #sec-community .community-post-card,
+  #sec-community .community-bot-panel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #sec-community .community-feed-heading,
+  #sec-community .community-bot-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
