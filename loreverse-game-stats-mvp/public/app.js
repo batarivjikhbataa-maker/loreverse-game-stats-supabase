@@ -64,6 +64,7 @@
     activeCommunityRoomId: null,
     activeCommunityRoom: null,
     communityRoomMessages: [],
+    roomRealtimeChannel: null,
     friendRequests: [],
     friendSearchResults: [],
     steamProfile: null
@@ -1650,6 +1651,18 @@
       const data = await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/messages");
       state.communityRoomMessages = data.messages || [];
       renderCommunityRoomChat();
+      if (state.roomRealtimeChannel && state.supabase) {
+        await state.supabase.removeChannel(state.roomRealtimeChannel).catch(() => {});
+        state.roomRealtimeChannel = null;
+      }
+      if (state.supabase?.channel) {
+        state.roomRealtimeChannel = state.supabase.channel("community-room-"+roomId)
+          .on("postgres_changes",{event:"INSERT",schema:"public",table:"community_room_messages",filter:"room_id=eq."+roomId},payload=>{
+            if (state.activeCommunityRoomId !== roomId || state.communityRoomMessages.some(m=>m.id===payload.new.id)) return;
+            state.communityRoomMessages.push({...payload.new,author:null});
+            renderCommunityRoomChat();
+          }).subscribe();
+      }
     } catch(err) {
       panel.innerHTML = '<div class="empty-box">'+esc(err.message)+'</div>';
     }
@@ -1667,7 +1680,7 @@
     const msgBox = $("room-chat-messages");
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
     $("room-leave-btn").onclick = async () => {
-      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
+      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
       catch(err) { showGlobalNotice(err.message,"error"); }
     };
     $("room-message-form").onsubmit = async e => {
