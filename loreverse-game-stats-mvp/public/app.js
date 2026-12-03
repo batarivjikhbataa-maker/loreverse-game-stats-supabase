@@ -1797,13 +1797,8 @@
       const name = p.displayName || "LOREVERSE тоглогч";
       const avatar = safeHttps(p.avatarUrl || "");
       const face = avatar ? `<img class="community-player-avatar" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="community-player-avatar community-player-fallback">${esc(name.slice(0,1).toUpperCase())}</span>`;
-      return `<article class="community-player-card">
-        <div class="community-player-head">${face}<div class="community-player-identity"><strong>${esc(name)}</strong><span>${esc(p.gameName || p.gameId || "Тоглоом")}</span></div><span class="community-online-dot" title="Онлайн"></span></div>
-        <div class="community-player-details">
-          ${p.playerIdentifier ? `<div><small>Тоглогчийн ID</small><strong class="mono">${esc(p.playerIdentifier)}</strong></div>` : ""}
-          ${p.levelRank ? `<div><small>Түвшин / Rank</small><strong>${esc(p.levelRank)}</strong></div>` : ""}
-        </div>
-        ${p.bio ? `<p class="community-player-bio">${esc(p.bio)}</p>` : ""}
+      return `<article class="community-player-card" title="${esc(name)}" aria-label="${esc(name)} · Онлайн">
+        <div class="community-player-head">${face}<span class="community-online-dot" title="Онлайн"></span></div>
       </article>`;
     }).join("");
   }
