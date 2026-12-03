@@ -12,17 +12,19 @@
   };
   const money = v => new Intl.NumberFormat("mn-MN").format(Number(v || 0)) + " ₮";
 
+  // Distinct cover artwork per catalog game. External artwork sources are used until
+  // approved copies are stored in the platform's own public assets directory.
   const GAME_COVERS = {
     genshin_impact: "/images/genshin-banner.jpg",
-    cs2: "/images/game-tactical.jpg",
-    valorant: "/images/game-tactical.jpg",
-    pubg_mobile: "/images/game-tactical.jpg",
-    free_fire: "/images/game-tactical.jpg",
-    dota2: "/images/game-moba.jpg",
-    mobile_legends: "/images/game-moba.jpg",
-    league_of_legends: "/images/game-moba.jpg",
-    honkai_star_rail: "/images/game-scifi-rpg.jpg",
-    roblox: "/images/game-scifi-rpg.jpg"
+    cs2: "https://m.media-amazon.com/images/M/MV5BYjdlZjZlMTQtMTQwNS00MTBjLWE3YjQtM2Y3NjQ5ZWEzMzRmXkEyXkFqcGc%40._V1_FMjpg_UX1000_.jpg",
+    valorant: "https://cdn.mos.cms.futurecdn.net/QotLyoh6LR4VT8KvE3tGze.jpg",
+    pubg_mobile: "https://1.bp.blogspot.com/-5Pac6QAl42g/X2Czl-uMwnI/AAAAAAAABMA/zcz9A2QHm08vbK8NE9qDOcu4UPZR0YYiACNcBGAsYHQ/s1304/pubg-mobile-1.png",
+    free_fire: "https://pro-wave.net/files/Free%20Fire.webp",
+    dota2: "https://i.blogs.es/34f2bc/blob/original.jpeg",
+    mobile_legends: "https://images.1v9.gg/Mobile%20Legends%20Bang%20Bang%20and%20wild%20rift-333456ffa8e8.webp",
+    league_of_legends: "https://static1-es.millenium.gg/articles/1/49/86/1/%40/273016-league-of-legends-event-pass-orig-1-full-1.jpg",
+    honkai_star_rail: "https://image.jeuxvideo.com/medias/170652/1706516871-7124-jaquette-avant.jpg",
+    roblox: "https://thumb.klasgame.com/roblox-hesaba-yukleme.jpg-6654af407e0e6.jpg"
   };
   const getGameCover = gameId => GAME_COVERS[gameId] || "/images/game-scifi-rpg.jpg";
 
