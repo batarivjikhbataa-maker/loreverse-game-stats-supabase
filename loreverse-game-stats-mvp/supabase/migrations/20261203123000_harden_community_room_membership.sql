@@ -1,6 +1,7 @@
 drop policy if exists community_rooms_read on public.community_rooms;
 drop policy if exists community_room_members_read on public.community_room_members;
 drop policy if exists community_room_messages_read on public.community_room_messages;
+drop policy if exists community_room_messages_insert on public.community_room_messages;
 drop function if exists public.is_community_room_member(uuid,uuid);
 create or replace function public.is_community_room_member(p_room_id uuid)
 returns boolean
@@ -23,6 +24,9 @@ using (user_id=auth.uid() or public.is_community_room_member(room_id) or exists(
 create policy community_room_messages_read on public.community_room_messages
 for select to authenticated
 using (public.is_community_room_member(room_id));
+create policy community_room_messages_insert on public.community_room_messages
+for insert to authenticated
+with check (author_id=auth.uid() and public.is_community_room_member(room_id));
 revoke all on function public.is_community_room_member(uuid) from public,anon;
 grant execute on function public.is_community_room_member(uuid) to authenticated;
 create or replace function public.refresh_community_room_member_count()
