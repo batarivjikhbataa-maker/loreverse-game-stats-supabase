@@ -3487,3 +3487,10 @@ body.room-create-popup-open { overflow:hidden; }
 .room-member-profile-close { position:absolute; top:9px; right:10px; width:32px; height:32px; border:1px solid var(--border); border-radius:9px; background:var(--surface-elevated); color:var(--text); font-size:20px; cursor:pointer; }
 .room-member-profile-avatar { width:76px; height:76px; display:grid; place-items:center; object-fit:cover; border-radius:50%; background:var(--surface-elevated); font-size:24px; font-weight:700; }
 .room-member-profile-role { margin-top:5px; padding:5px 10px; border:1px solid var(--border); border-radius:20px; color:var(--text-muted); font-size:11px; }
+
+
+/* Searchable room-role assignment list */
+.room-roles-add{display:grid;gap:7px;margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:rgba(20,40,65,.35)}
+.room-roles-add label{font-size:13px;font-weight:650}
+.room-roles-add input{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--input,var(--surface));color:inherit;font:inherit}
+.room-roles-add input:focus{outline:2px solid var(--blue-accent);outline-offset:1px}
