@@ -3337,3 +3337,32 @@ body.room-create-popup-open { overflow:hidden; }
   line-height: 1.4;
   text-align: center;
 }
+
+
+/* Slightly slimmer online-profile rail */
+#sec-community .community-three-column {
+  grid-template-columns: minmax(0,.48fr) minmax(0,2.1fr) minmax(64px,.48fr) !important;
+}
+#sec-community .community-right-column .community-players-panel {
+  padding: 6px 4px !important;
+}
+#sec-community .community-right-column .community-player-card {
+  padding: 2px !important;
+}
+#sec-community .community-right-column .community-player-head,
+#sec-community .community-right-column .community-player-avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+#sec-community .community-right-column .community-player-avatar {
+  border-radius: 12px !important;
+}
+@media (max-width: 1000px) {
+  #sec-community .community-three-column {
+    grid-template-columns: minmax(64px,.42fr) minmax(0,2.1fr) minmax(56px,.42fr) !important;
+    gap: 6px !important;
+  }
+  #sec-community .community-right-column .community-players-panel {
+    padding: 5px 3px !important;
+  }
+}
