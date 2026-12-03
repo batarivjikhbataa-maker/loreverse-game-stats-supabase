@@ -9,6 +9,7 @@ const postSchema = z.object({
   gameSlug: z.string().trim().min(1).max(60).default("general"),
   category: z.enum(["discussion","news","question","guide","fanart","event"]).default("discussion"),
   spoilerLevel: z.enum(["none","minor","major"]).default("none"),
+  roomId: z.string().uuid().nullable().optional(),
   media: z.array(z.object({
     url: z.string().url().max(2048),
     type: z.enum(["image","video"])
@@ -113,6 +114,33 @@ export function createCommunityRouter(provider: SupabaseProvider) {
     } catch(e) { next(e); }
   });
 
+  router.get("/rooms/:roomId/posts", requireAuth, async (req,res,next) => {
+    try {
+      const roomId = z.string().uuid().safeParse(req.params.roomId);
+      if (!roomId.success) return res.status(400).json({error:"Өрөөний ID буруу байна."});
+      const {data:membership,error:memberError}=await req.userDb!.from("community_room_members")
+        .select("room_id").eq("room_id",roomId.data).eq("user_id",req.authUser!.id).maybeSingle();
+      if(memberError) return res.status(400).json({error:memberError.message});
+      if(!membership) return res.status(403).json({error:"Энэ өрөөний нийтлэлийг харахын тулд эхлээд нэгдэнэ үү."});
+      const db=provider.createAnonClient();
+      const {data,error}=await db.from("community_posts")
+        .select("id,author_id,game_slug,category,body,spoiler_level,status,created_at,room_id")
+        .eq("status","published").eq("room_id",roomId.data).order("created_at",{ascending:false}).limit(50);
+      if(error) return res.status(400).json({error:error.message});
+      const rows=data??[], authorIds=[...new Set(rows.map((p:any)=>p.author_id))];
+      const [{data:profiles},{data:media},{data:comments}]=await Promise.all([
+        authorIds.length?db.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id",authorIds):Promise.resolve({data:[]}),
+        rows.length?db.from("community_post_media").select("id,post_id,media_url,media_type").in("post_id",rows.map((p:any)=>p.id)):Promise.resolve({data:[]}),
+        rows.length?db.from("community_post_comments").select("id,post_id,author_id,body,created_at").eq("status","published").in("post_id",rows.map((p:any)=>p.id)).order("created_at",{ascending:true}):Promise.resolve({data:[]})
+      ]);
+      const profileMap=new Map((profiles??[]).map((p:any)=>[p.user_id,p]));
+      const commentRows=comments??[], commentIds=[...new Set(commentRows.map((p:any)=>p.author_id))];
+      const {data:commentProfiles}=commentIds.length?await db.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id",commentIds):{data:[]};
+      const commentMap=new Map((commentProfiles??[]).map((p:any)=>[p.user_id,p]));
+      res.json({posts:rows.map((p:any)=>({id:p.id,authorId:p.author_id,gameSlug:p.game_slug,category:p.category,body:p.body,spoilerLevel:p.spoiler_level,createdAt:p.created_at,roomId:p.room_id,author:profileMap.get(p.author_id)??null,media:(media??[]).filter((m:any)=>m.post_id===p.id),comments:commentRows.filter((m:any)=>m.post_id===p.id).map((m:any)=>({...m,author:commentMap.get(m.author_id)??null}))}))});
+    } catch(e){next(e);}
+  });
+
   router.post("/posts", requireAuth, async (req,res,next) => {
     const parsed=postSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Нийтлэлийн мэдээлэл буруу байна."});
@@ -120,10 +148,16 @@ export function createCommunityRouter(provider: SupabaseProvider) {
       const moderation = await moderateCommunityPost(parsed.data.body, parsed.data.media);
       if (moderation.decision === "reject") return res.status(400).json({error:"LOREVERSE BOT: Community-д зар сурталчилгаа хориглоно. " + moderation.reason});
       if (moderation.decision === "review") return res.status(202).json({status:"review_required",message:"LOREVERSE BOT таны нийтлэлийг админы хяналтад шилжүүллээ."});
+      if(parsed.data.roomId){
+        const {data:membership,error:memberError}=await req.userDb!.from("community_room_members")
+          .select("room_id").eq("room_id",parsed.data.roomId).eq("user_id",req.authUser!.id).maybeSingle();
+        if(memberError) return res.status(400).json({error:memberError.message});
+        if(!membership) return res.status(403).json({error:"Энэ өрөөнд нийтлэхийн тулд эхлээд нэгдэнэ үү."});
+      }
       const {data,error}=await req.userDb!.from("community_posts").insert({
         author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
-        body:parsed.data.body,spoiler_level:parsed.data.spoilerLevel,status:"published"
-      }).select("id,author_id,game_slug,category,body,spoiler_level,status,created_at").single();
+        body:parsed.data.body,spoiler_level:parsed.data.spoilerLevel,status:"published",room_id:parsed.data.roomId || null
+      }).select("id,author_id,game_slug,category,body,spoiler_level,status,created_at,room_id").single();
       if(error) return res.status(400).json({error:error.message});
       if (parsed.data.media.length) {
         const mediaRows = parsed.data.media.map(item => ({
