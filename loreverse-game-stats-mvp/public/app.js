@@ -2049,9 +2049,20 @@
     }
   }
 
+  function updateCommunityEmojiPicker() {
+    const picker=document.querySelector(".community-emoji-picker");
+    if(!picker)return;
+    const room=state.activeCommunityRoom;
+    const inRoom=state.communityFeedMode==="room" && Boolean(state.activeCommunityRoomId);
+    const isOwner=Boolean(inRoom && room && state.session?.user?.id && room.createdBy===state.session.user.id);
+    picker.style.display=isOwner?"flex":"none";
+    picker.setAttribute("aria-hidden",String(!isOwner));
+  }
+
   function updateCommunityFeedTabs() {
     const globalTab=$("community-global-tab"), roomTab=$("community-room-tab"), context=$("community-feed-context");
     const inRoom=state.communityFeedMode==="room" && Boolean(state.activeCommunityRoomId);
+    updateCommunityEmojiPicker();
     if(globalTab){globalTab.classList.toggle("is-active",!inRoom);globalTab.classList.toggle("secondary",inRoom);globalTab.setAttribute("aria-selected",String(!inRoom));}
     if(roomTab){roomTab.disabled=!state.activeCommunityRoomId;roomTab.classList.toggle("is-active",inRoom);roomTab.classList.toggle("secondary",!inRoom);roomTab.setAttribute("aria-selected",String(inRoom));}
     if(context) context.textContent=inRoom ? "Өрөө: "+(state.activeCommunityRoom?.title||"Сонгосон өрөө")+" · Зөвхөн энэ өрөөний нийтлэл" : "Ерөнхий нийтлэлүүд";
@@ -3272,7 +3283,11 @@
       renderCommunityMediaPreview();
     };
     document.querySelectorAll("[data-community-emoji]").forEach(btn => btn.onclick = () => {
+      const room=state.activeCommunityRoom;
+      const canInsertEmoji=state.communityFeedMode==="room" && Boolean(state.activeCommunityRoomId && room && state.session?.user?.id && room.createdBy===state.session.user.id);
+      if(!canInsertEmoji)return;
       const body = $("community-post-body");
+      if(!body)return;
       const start = body.selectionStart, end = body.selectionEnd, emoji = btn.dataset.communityEmoji;
       body.setRangeText(emoji, start, end, "end"); body.focus();
     });
