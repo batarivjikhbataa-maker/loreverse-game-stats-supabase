@@ -2279,3 +2279,76 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .hero { padding: 22px 18px; }
   .nav-btn { min-height: 38px; padding: 7px 10px; }
 }
+
+
+/* LOREVERSE mobile usability pass — consistent layout on narrow screens */
+@media (max-width: 700px) {
+  html { font-size: 16px; }
+  body { font-size: 15px; line-height: 1.6; }
+
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+  .brand { font-size: 14px; }
+  .nav-links {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .nav-actions { margin-left: auto; gap: 8px; }
+  .user-email-label { max-width: min(42vw, 190px); font-size: 12px; }
+
+  main { width: 100%; max-width: 100%; padding: 16px 12px 76px; }
+  .panel { padding: 14px; }
+  .hero { padding: 20px 16px; }
+  .hero h1 { font-size: clamp(25px, 6vw, 34px); line-height: 1.2; }
+  .hero p, .lead { font-size: 14px; line-height: 1.6; }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi-card { min-width: 0; padding: 13px; }
+  .kpi-label, .kpi-sub { font-size: 11px; line-height: 1.45; }
+  .kpi-value { font-size: 25px; }
+
+  .grid-2, .grid-3, .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .game-catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .game-cover { aspect-ratio: 16 / 9; }
+  .game-catalog-card { width: 100%; }
+  .item-card { padding: 14px; }
+  .section-header { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .section-header h2, .section-header h3 { font-size: 18px; line-height: 1.3; }
+
+  .btn, button, input, select, textarea { font-size: 14px; }
+  .btn { min-height: 42px; }
+  input, select, textarea { min-height: 44px; }
+  .featured-banner { min-height: 0; }
+  .featured-banner-scrim { padding: 16px; }
+}
+
+@media (max-width: 380px) {
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  main { padding-right: 10px; padding-left: 10px; }
+  .nav-btn { padding-right: 9px; padding-left: 9px; }
+}
