@@ -3272,3 +3272,112 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-community #community-compose-panel { padding:10px; }
   #sec-community .community-feed-tabs { display:flex; flex-wrap:wrap; }
 }
+
+
+/* Discord-like Community workspace v3 — presentation layer only */
+#sec-community{
+  --dc-bg:#313338;--dc-panel:#2b2d31;--dc-rail:#1e1f22;--dc-hover:#35373c;
+  --dc-active:#404249;--dc-line:#3f4147;--dc-muted:#949ba4;--dc-text:#f2f3f5;
+  display:block!important;width:100%;min-height:calc(100vh - 58px);
+  margin:0!important;padding:0!important;gap:0!important;
+  background:var(--dc-bg);color:var(--dc-text);
+}
+#sec-community .community-hero{display:none!important}
+#sec-community .community-three-column{
+  display:grid!important;
+  grid-template-columns:240px minmax(0,1fr) 220px!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  align-items:stretch!important;gap:0!important;min-height:calc(100vh - 58px);
+  background:var(--dc-bg);overflow:hidden;
+}
+#sec-community .community-mobile-rooms,
+#sec-community .community-mobile-feed,
+#sec-community .community-mobile-players,
+#sec-community .community-left-column,
+#sec-community .community-center-column,
+#sec-community .community-right-column{display:contents!important}
+#sec-community .rooms-panel{
+  grid-column:1;grid-row:1/3;position:sticky!important;top:58px;
+  height:calc(100vh - 58px);overflow:auto;padding:14px 10px!important;
+  background:var(--dc-panel)!important;border:0!important;border-right:1px solid var(--dc-rail)!important;
+  border-radius:0!important;box-shadow:none!important;
+}
+#sec-community .rooms-panel .section-header{display:flex;flex-direction:column;align-items:stretch!important;gap:10px!important;margin-bottom:12px}
+#sec-community .rooms-panel h3{font-size:12px!important;letter-spacing:.08em;color:var(--dc-muted);text-transform:uppercase}
+#sec-community .rooms-panel .muted{color:var(--dc-muted)}
+#sec-community .room-header-actions{display:flex;gap:6px;flex-wrap:wrap}
+#sec-community .room-header-actions .btn{min-height:34px;padding:6px 10px}
+#sec-community .community-room-list{display:grid!important;grid-template-columns:1fr!important;gap:3px!important}
+#sec-community .community-room-card{
+  background:transparent!important;border:0!important;border-radius:5px!important;
+  color:var(--dc-muted)!important;box-shadow:none!important;
+}
+#sec-community .community-room-card:hover{background:var(--dc-hover)!important;color:var(--dc-text)!important}
+#sec-community .community-room-profile-trigger{min-height:40px!important;padding:6px 8px!important}
+#sec-community .community-room-logo{width:30px!important;height:30px!important;border-radius:7px!important}
+#sec-community .room-chat-panel{
+  grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;
+  min-height:calc(100vh - 58px);height:calc(100vh - 58px);
+  background:var(--dc-bg)!important;border:0!important;border-radius:0!important;
+  border-right:1px solid var(--dc-rail)!important;box-shadow:none!important;
+}
+#sec-community .room-chat-empty{margin:auto;text-align:center;color:var(--dc-muted)}
+#sec-community .community-center-column{
+  grid-column:2;grid-row:2;display:block!important;min-width:0;
+  max-height:42vh;overflow:auto;background:var(--dc-bg);
+}
+#sec-community #community-compose-panel{
+  margin:0!important;padding:16px!important;background:var(--dc-bg)!important;
+  border:0!important;border-top:1px solid var(--dc-line)!important;border-radius:0!important;box-shadow:none!important;
+}
+#sec-community .community-feed-heading h3{font-size:15px}
+#sec-community .community-rules{padding:8px 10px;background:var(--dc-panel);border-radius:6px;color:var(--dc-muted)}
+#sec-community .community-post-list{display:grid;gap:8px}
+#sec-community .community-right-column{
+  grid-column:3;grid-row:1/3;display:block!important;min-width:0;
+  height:calc(100vh - 58px);overflow:auto;padding:14px 10px;
+  background:var(--dc-panel);border:0!important;border-radius:0!important;
+}
+#sec-community .community-players-panel,#sec-community .community-room-members-panel{
+  position:static!important;padding:10px!important;margin:0 0 12px!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#sec-community .community-players-panel h3,#sec-community .community-room-members-panel h3{
+  color:var(--dc-muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em
+}
+#sec-community .community-player-list,#sec-community .community-room-members-list{display:grid!important;grid-template-columns:1fr!important;gap:4px!important}
+#sec-community .community-player-card,#sec-community .room-member-card{
+  background:transparent!important;border:0!important;border-radius:5px!important;padding:7px!important;
+}
+#sec-community .community-player-card:hover,#sec-community .room-member-card:hover{background:var(--dc-hover)!important}
+#sec-community .community-player-card strong,#sec-community .room-member-card strong{color:var(--dc-text)}
+#sec-community .community-player-card small,#sec-community .room-member-card small{color:var(--dc-muted)}
+#sec-community .panel{color:var(--dc-text)}
+#sec-community input,#sec-community textarea,#sec-community select{
+  background:#1e1f22!important;border-color:#1e1f22!important;color:var(--dc-text)!important;border-radius:6px!important;
+}
+#sec-community .btn{border-radius:5px!important}
+#sec-community .btn.secondary{background:var(--dc-hover)!important;border-color:var(--dc-line)!important;color:var(--dc-text)!important}
+#sec-community .community-feed-divider{border-color:var(--dc-line)}
+#sec-community .room-create-popup{z-index:200}
+@media(max-width:1050px){
+  #sec-community .community-three-column{grid-template-columns:220px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;min-height:0}
+  #sec-community .rooms-panel{grid-column:1;grid-row:1/3;height:auto;max-height:calc(100vh - 58px);position:sticky!important}
+  #sec-community .room-chat-panel{grid-column:2;grid-row:1;height:auto;min-height:65vh}
+  #sec-community .community-center-column{grid-column:2;grid-row:2;max-height:none}
+  #sec-community .community-right-column{grid-column:1/-1;grid-row:3;height:auto;display:block!important}
+  #sec-community .community-player-list{display:flex!important;flex-wrap:wrap}
+}
+@media(max-width:700px){
+  #sec-community{min-height:0}
+  #sec-community .community-three-column{display:flex!important;flex-direction:column!important;min-height:0;overflow:visible}
+  #sec-community .community-mobile-rooms,#sec-community .community-left-column,
+  #sec-community .community-mobile-feed,#sec-community .community-center-column,
+  #sec-community .community-mobile-players,#sec-community .community-right-column{display:block!important}
+  #sec-community .rooms-panel{height:auto;max-height:none;position:static!important;border-right:0!important;border-bottom:1px solid var(--dc-rail)!important}
+  #sec-community .room-chat-panel{height:65vh;min-height:420px;border-right:0!important;border-bottom:1px solid var(--dc-line)!important}
+  #sec-community .community-center-column{max-height:none;overflow:visible}
+  #sec-community #community-compose-panel{padding:12px!important}
+  #sec-community .community-right-column{height:auto;padding:10px;border-top:1px solid var(--dc-line)}
+  #sec-community .community-player-list{display:flex!important;flex-wrap:wrap}
+}
