@@ -898,6 +898,25 @@
               const talentEntries = Object.entries(c.talentLevels || {});
               const talentText = talentEntries.length ? talentEntries.map(([id,level]) => `#${esc(id)} Lv.${fmt(level)}`).join(" · ") : "Нээлттэй өгөгдөл алга";
               const stat = (label,value,suffix="") => `<div class="gi-stat"><span>${label}</span><b>${fmt(value,suffix)}</b></div>`;
+              const level = Number(c.level || 0);
+              const levelPercent = Math.max(0, Math.min(100, level / 90 * 100));
+              const levelStats = `
+                <section class="gi-level-panel">
+                  <div class="gi-section-title">ДҮРИЙН ТҮВШНИЙ ҮЗҮҮЛЭЛТ</div>
+                  <h3>Түвшний статистик</h3>
+                  <div class="gi-level-badge">ТҮВШИН ${fmt(level)}/90</div>
+                  <div class="gi-level-track" role="progressbar" aria-label="Дүрийн түвшин" aria-valuemin="1" aria-valuemax="90" aria-valuenow="${level}">
+                    <span style="width:${levelPercent}%"></span><i style="left:${levelPercent}%"></i>
+                  </div>
+                  <div class="gi-level-ticks"><span>1</span><span>20</span><span>40</span><span>60</span><span>80</span><span>90</span></div>
+                  <div class="gi-level-stat-grid">
+                    <div><small>СУУРЬ HP</small><b>${fmt(st.baseHp)}</b></div>
+                    <div><small>СУУРЬ ATK</small><b>${fmt(st.baseAtk)}</b></div>
+                    <div><small>СУУРЬ DEF</small><b>${fmt(st.baseDef)}</b></div>
+                    <div class="gi-level-stat-highlight"><small>ЭЛЕМЕНТИЙН МЭДЛЭГ</small><b>${fmt(st.elementalMastery)}</b></div>
+                  </div>
+                  <p class="gi-level-note">UID Showcase-оос ирсэн одоогийн түвшин болон суурь үзүүлэлт. Нууцалсан эсвэл API-аас ирээгүй утгыг — гэж харуулна.</p>
+                </section>`;
               const artRows = (c.artifacts || []).map((a,i) => {
                 const main = a.mainStat || {};
                 const mainName = statLabel(main.mainPropId || main.name || "Main stat");
@@ -909,7 +928,7 @@
               return `<article class="gi-character">
                 <header class="gi-character-head"><img src="${image}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="gi-char-title"><span class="gi-kicker">SHOWCASE CHARACTER ${String(index+1).padStart(2,"0")}</span><h3>Character ID ${esc(c.avatarId ?? "—")}</h3><p>Түвшин Lv. ${fmt(c.level)} <span>·</span> Өргөмжлөл ${fmt(c.ascension)} <span>·</span> Одон C${fmt(c.constellation, "")} <span>·</span> Нөхөрлөл ${fmt(c.friendship)}</p><small class="gi-talent-levels">Авьяас: ${talentText}</small></div><span class="gi-element">✦</span></header>
                 <div class="gi-character-body">
-                  <section class="gi-combat"><div class="gi-section-title">ҮНДСЭН ҮЗҮҮЛЭЛТ</div><div class="gi-stats-grid">
+                  <section class="gi-combat">${levelStats}<div class="gi-section-title">НИЙТ ТУЛААНЫ ҮЗҮҮЛЭЛТ</div><div class="gi-stats-grid">
                     ${stat("Max HP",st.hp)}${stat("ATK",st.atk)}${stat("DEF",st.def)}${stat("Elemental Mastery",st.elementalMastery)}${stat("CRIT Rate",st.critRate,"%")}${stat("CRIT DMG",st.critDmg,"%")}${stat("Energy Recharge",st.energyRecharge,"%")}
                   </div><div class="gi-weapon"><span class="gi-weapon-symbol">⚔</span><div><small>ЗЭВСЭГ</small><b>${weapon.id ? "Weapon ID "+esc(weapon.id) : "Зэвсгийн мэдээлэл алга"}</b><span>Lv. ${fmt(weapon.level)} · R${fmt(weapon.refinement)} · ${fmt(weapon.rarity)}★</span></div></div></section>
                   <section class="gi-artifacts-wrap"><div class="gi-section-title">ARTIFACT BUILD <span>${(c.artifacts||[]).length}/5</span></div>${artRows || '<p class="gi-empty">Artifact мэдээлэл нээлттэй биш байна.</p>'}</section>
