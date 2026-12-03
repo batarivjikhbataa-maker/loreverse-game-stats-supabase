@@ -2017,6 +2017,47 @@
     if(globalTab){globalTab.classList.toggle("is-active",!inRoom);globalTab.classList.toggle("secondary",inRoom);globalTab.setAttribute("aria-selected",String(!inRoom));}
     if(roomTab){roomTab.disabled=!state.activeCommunityRoomId;roomTab.classList.toggle("is-active",inRoom);roomTab.classList.toggle("secondary",!inRoom);roomTab.setAttribute("aria-selected",String(inRoom));}
     if(context) context.textContent=inRoom ? "Өрөө: "+(state.activeCommunityRoom?.title||"Сонгосон өрөө")+" · Зөвхөн энэ өрөөний нийтлэл" : "Ерөнхий нийтлэлүүд";
+    renderCommunityRoomAdminMenu();
+  }
+
+  function renderCommunityRoomAdminMenu() {
+    const host=$("community-room-admin-menu");
+    if(!host)return;
+    const room=state.activeCommunityRoom;
+    const isOwner=Boolean(room && state.session?.user?.id && room.createdBy===state.session.user.id);
+    if(!isOwner){host.hidden=true;host.innerHTML="";return;}
+    host.hidden=false;
+    host.innerHTML=`<button class="btn secondary sm community-room-admin-trigger" type="button" aria-haspopup="true" aria-expanded="false">Админ цэс ▾</button>
+      <div class="community-room-admin-dropdown" hidden>
+        <button type="button" data-room-admin-action="edit">Өрөө засах</button>
+        <button type="button" data-room-admin-action="close" class="danger-text">Өрөө хаах</button>
+      </div>`;
+    const trigger=host.querySelector(".community-room-admin-trigger");
+    const dropdown=host.querySelector(".community-room-admin-dropdown");
+    trigger.onclick=()=>{
+      const open=dropdown.hidden;
+      dropdown.hidden=!open;
+      trigger.setAttribute("aria-expanded",String(open));
+    };
+    host.querySelector('[data-room-admin-action="edit"]').onclick=()=>{
+      dropdown.hidden=true;trigger.setAttribute("aria-expanded","false");
+      openCommunityRoomEdit(room);
+    };
+    host.querySelector('[data-room-admin-action="close"]').onclick=async()=>{
+      dropdown.hidden=true;trigger.setAttribute("aria-expanded","false");
+      if(!window.confirm("“"+room.title+"” өрөөг хаах уу? Хаасны дараа өрөө нээлттэй жагсаалтаас хасагдана."))return;
+      try{
+        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/close",{method:"POST",body:"{}"});
+        state.communityRooms=(state.communityRooms||[]).filter(item=>item.id!==room.id);
+        if(state.activeCommunityRoomId===room.id){
+          state.activeCommunityRoomId=null;state.activeCommunityRoom=null;
+          state.communityFeedMode="global";state.communityFeedPosts=[];
+          updateCommunityFeedTabs();renderCommunity();
+        }
+        renderCommunityRooms();
+        showGlobalNotice("Өрөө хаагдлаа.","success");
+      }catch(err){showGlobalNotice(err.message||"Өрөө хааж чадсангүй.","error");}
+    };
   }
 
   function renderCommunity() {
