@@ -405,33 +405,34 @@
     };
     if (isGenshin) {
       const searchBtn = $("gd-catalog-search");
-      const queryInput = $("gd-catalog-query");
       const output = $("gd-catalog-output");
       const runCatalogSearch = async () => {
         const folder = $("gd-catalog-type")?.value || "characters";
-        const query = queryInput?.value?.trim() || "";
-        if (!query) { output.innerHTML = '<div class="empty-box">Хайх нэрээ оруулна уу.</div>'; return; }
         searchBtn.disabled = true;
-        output.innerHTML = '<div class="empty-box">Мэдээлэл хайж байна…</div>';
+        output.innerHTML = '<div class="empty-box">Каталогын мэдээлэл ачаалж байна…</div>';
         try {
-          const data = await api('/api/profiles/genshin-catalog/' + encodeURIComponent(folder) + '?q=' + encodeURIComponent(query));
+          const data = await api('/api/profiles/genshin-catalog/' + encodeURIComponent(folder));
           const raw = data.result;
-          const items = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? Object.entries(raw).map(([key,value]) => value && typeof value === "object" ? { name:key, ...value } : { name:key, description:value }) : [];
-          if (!items.length) { output.innerHTML = '<div class="empty-box">Илэрц олдсонгүй. Англи нэрээр хайж үзнэ үү.</div>'; return; }
-          output.innerHTML = items.slice(0,12).map(item => {
-            const name = item.name || item.Name || item.title || item.key || query;
+          const source = raw && typeof raw === "object" && !Array.isArray(raw) && raw.result !== undefined ? raw.result : raw;
+          const items = Array.isArray(source) ? source : source && typeof source === "object" ? Object.entries(source).map(([key,value]) => value && typeof value === "object" ? { name:key, ...value } : { name:key, description:value }) : [];
+          if (!items.length) { output.innerHTML = '<div class="empty-box">Энэ ангиллын мэдээлэл одоогоор олдсонгүй.</div>'; return; }
+          output.innerHTML = items.slice(0,80).map(item => {
+            const name = item.name || item.Name || item.title || item.key || "Тоглоомын мэдээлэл";
             const rarity = item.rarity || item.Rarity || item.stars || "";
             const subtitle = [item.element,item.weaponType,item.type,rarity ? rarity + "★" : ""].filter(Boolean).join(" · ");
-            const desc = item.description || item.desc || item.effect || item.setbonus || item.location || "";
-            const image = item.images && (item.images.filename_icon || item.images.filename || item.images.icon) || item.icon || "";
+            const desc = item.description || item.desc || item.effect || item.setbonus || item.location || item.story || "";
+            const images = item.images || {};
+            const image = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
             const iconUrl = typeof image === "string" && /^https?:\/\//i.test(image) ? image : "";
-            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div></div></article>';
+            const detail = [item.baseatk != null ? "Base ATK: " + item.baseatk : "", item.hp != null ? "HP: " + item.hp : "", item.atk != null ? "ATK: " + item.atk : "", item.def != null ? "DEF: " + item.def : ""].filter(Boolean).join(" · ");
+            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
           }).join("");
         } catch (error) { output.innerHTML = '<div class="empty-box">' + esc(error.message || "Каталог ачааллахад алдаа гарлаа.") + '</div>'; }
         finally { searchBtn.disabled = false; }
       };
       searchBtn.onclick = runCatalogSearch;
-      queryInput?.addEventListener("keydown", event => { if (event.key === "Enter") runCatalogSearch(); });
+      $("gd-catalog-type")?.addEventListener("change", runCatalogSearch);
+      runCatalogSearch();
     }
     const gdLogin = $("gd-login-cta");
     if (gdLogin) gdLogin.onclick = () => openAuthModal("signin");
