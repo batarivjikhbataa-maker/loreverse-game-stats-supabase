@@ -703,11 +703,11 @@
             ${p.bio ? `<p class="small muted" style="margin-bottom:0">${esc(p.bio)}</p>` : ""}
           </div>
           <div class="actions-row">
-            <button class="btn sm" type="button" data-details-prof="${esc(p.id)}">UID мэдээлэл харах</button>
+            <button class="btn sm" type="button" data-details-prof="${esc(p.id)}" hidden aria-hidden="true" tabindex="-1">Load profile data</button>
             <button class="btn secondary sm" type="button" data-edit-prof="${esc(p.id)}">Засах</button>
             <button class="btn danger sm" type="button" data-del-prof="${esc(p.id)}">Устгах</button>
           </div>
-          <div class="profile-details small" data-profile-details="${esc(p.id)}" hidden></div>
+          <div class="profile-details small" data-profile-details="${esc(p.id)}">Тоглоомын мэдээлэл автоматаар татаж байна…</div>
         </article>`;
       })
       .join("");
@@ -768,6 +768,8 @@
         } catch (err) { box.textContent = err.message || "Мэдээлэл татаж чадсангүй."; }
         finally { btn.disabled = false; btn.textContent = "Мэдээлэл нуух"; }
       };
+      // Automatically fetch public game data as soon as the profile card is rendered.
+      btn.click();
     });
 
     el.querySelectorAll("[data-edit-prof]").forEach(btn => {
