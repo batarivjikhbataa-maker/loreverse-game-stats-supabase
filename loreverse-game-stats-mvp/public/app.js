@@ -425,13 +425,28 @@
             const suppliedImage = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
             const suppliedUrl = typeof suppliedImage === "string" && /^https?:\/\//i.test(suppliedImage) ? suppliedImage : "";
             const slug = String(item.name || item.Name || item.title || item.key || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-            const imageType = folder === "characters" ? "icon-big" : folder === "weapons" ? "icon" : folder === "artifacts" ? "flower-of-life" : "";
-            const standardImage = imageType && slug ? "https://genshin.jmp.blue/" + folder + "/" + encodeURIComponent(slug) + "/" + imageType : "";
-            const iconUrl = suppliedUrl || standardImage;
+            const iconUrl = suppliedUrl;
             const detail = [item.baseatk != null ? "Base ATK: " + item.baseatk : "", item.hp != null ? "HP: " + item.hp : "", item.atk != null ? "ATK: " + item.atk : "", item.def != null ? "DEF: " + item.def : ""].filter(Boolean).join(" · ");
-            const fallbackIcon = folder === "characters" ? "https://genshin.jmp.blue/characters/" + encodeURIComponent(slug) + "/icon" : "";
-            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy" onerror="if(this.dataset.fallback!=="1" && ' + JSON.stringify(fallbackIcon) + '){this.dataset.fallback="1";this.src=' + JSON.stringify(fallbackIcon) + '}else{this.hidden=true}">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
+            const imageHtml = iconUrl
+              ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy" onerror="this.hidden=true">'
+              : '<span class="gi-public-icon" data-fandom-image="1" data-name="' + esc(name) + '" data-folder="' + esc(folder) + '">✦</span>';
+            return '<article class="gi-public-item">' + imageHtml + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
           }).join("");
+          const imagePlaceholders = [...output.querySelectorAll("[data-fandom-image]")];
+          for (const placeholder of imagePlaceholders) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.loading = "lazy";
+            image.width = 64;
+            image.height = 64;
+            image.className = "gi-fandom-image";
+            placeholder.replaceWith(image);
+            const params = new URLSearchParams({ name: placeholder.dataset.name || "", folder: placeholder.dataset.folder || folder });
+            fetch("/api/profiles/genshin-image?" + params.toString())
+              .then(response => { if (!response.ok) throw new Error("image unavailable"); return response.json(); })
+              .then(result => { if (result.url) { image.src = result.url; image.title = result.title || ""; } else image.replaceWith(Object.assign(document.createElement("span"), { className: "gi-public-icon", textContent: "✦" })); })
+              .catch(() => image.replaceWith(Object.assign(document.createElement("span"), { className: "gi-public-icon", textContent: "✦" })));
+          }
         } catch (error) { output.innerHTML = '<div class="empty-box">' + esc(error.message || "Каталог ачааллахад алдаа гарлаа.") + '</div>'; }
         finally { searchBtn.disabled = false; }
       };
