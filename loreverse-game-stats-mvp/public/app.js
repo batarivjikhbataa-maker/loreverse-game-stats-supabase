@@ -345,9 +345,9 @@
         </div>
       </div>
 
-      \${ 
+      ${ 
         isGenshin
-          ? \`<section class="gi-public-catalog" id="gd-public-catalog">
+          ? `<section class="gi-public-catalog" id="gd-public-catalog">
               <div class="section-header"><div><div class="kicker">GENSHIN IMPACT DATABASE</div><h2 style="margin:0">Тоглоомын каталог</h2><p class="small muted">Дүр, зэвсэг, Artifact болон хөгжүүлэлтийн мэдээлэл</p></div><span class="small muted">Нийтийн каталог</span></div>
               <div class="gi-public-search">
                 <label>Ангилал<select id="gd-catalog-type"><option value="characters">Characters · Дүр</option><option value="weapons">Weapons · Зэвсэг</option><option value="artifacts">Artifacts · Artifact</option><option value="materials">Materials · Материал</option><option value="talents">Talents · Чадвар</option><option value="constellations">Constellations · Одны орд</option><option value="domains">Domains · Domain</option></select></label>
@@ -356,7 +356,7 @@
               </div>
               <div id="gd-catalog-output" class="gi-public-results"><div class="empty-box">Ангиллаа сонгоод хайх нэрээ оруулна уу.</div></div>
               <p class="small muted">Эх сурвалж: genshin-db · MIT license. Тоглоомын лавлах мэдээлэл; таны UID профайлаас тусдаа.</p>
-            </section>\`
+            </section>`
           : ""
       }
 
