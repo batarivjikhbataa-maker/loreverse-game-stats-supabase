@@ -2741,8 +2741,13 @@
   }
 
   async function init() {
-    mountUnifiedProfileDashboard();
+    // Bind critical navigation and authentication controls before optional DOM restructuring.
     bindEvents();
+    try {
+      mountUnifiedProfileDashboard();
+    } catch (err) {
+      console.error("Unified profile dashboard initialization failed:", err);
+    }
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace("#", "");
     const [initialSection, hashQuery] = rawHash.split("?");
