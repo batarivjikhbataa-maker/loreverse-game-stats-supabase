@@ -59,6 +59,7 @@
     publicListings: [],
     community: [],
     communityPosts: [],
+    communityPlayers: [],
     friendRequests: [],
     friendSearchResults: [],
     steamProfile: null
@@ -1572,17 +1573,58 @@
 
   async function loadCommunity() {
     const el = $("community-post-list");
+    const playersEl = $("community-player-list");
     if (el) el.innerHTML = '<div class="muted small">Нийтлэлүүд ачаалж байна…</div>';
-    try {
-      const data = await api("/api/community/posts");
-      state.communityPosts = data.posts || [];
+    if (playersEl) playersEl.innerHTML = '<div class="muted small">Нийтийн профайлууд ачаалж байна…</div>';
+    const results = await Promise.allSettled([
+      api("/api/community/posts"),
+      api("/api/community/players")
+    ]);
+    if (results[0].status === "fulfilled") {
+      state.communityPosts = results[0].value.posts || [];
       renderCommunity();
-    } catch (err) {
-      if (el) el.innerHTML = `<div class="empty-box">${esc(err.message)} <button class="btn secondary sm" id="community-retry-btn" type="button">Дахин оролдох</button></div>`;
+    } else if (el) {
+      el.innerHTML = `<div class="empty-box">${esc(results[0].reason.message)} <button class="btn secondary sm" id="community-retry-btn" type="button">Дахин оролдох</button></div>`;
       const retry = $("community-retry-btn");
       if (retry) retry.onclick = () => loadCommunity().catch(() => {});
-      throw err;
     }
+    if (results[1].status === "fulfilled") {
+      state.communityPlayers = results[1].value.players || [];
+      renderCommunityPlayers();
+    } else if (playersEl) {
+      playersEl.innerHTML = `<div class="empty-box">${esc(results[1].reason.message)} <button class="btn secondary sm" id="community-players-retry-btn" type="button">Дахин оролдох</button></div>`;
+      const retry = $("community-players-retry-btn");
+      if (retry) retry.onclick = () => loadCommunity().catch(() => {});
+    }
+    if (results[0].status === "rejected") throw results[0].reason;
+  }
+
+  function renderCommunityPlayers() {
+    const el = $("community-player-list");
+    if (!el) return;
+    const q = ($("community-player-search")?.value || "").trim().toLocaleLowerCase();
+    const game = $("community-player-game")?.value || "";
+    const players = state.communityPlayers.filter(p =>
+      (!game || p.gameId === game) &&
+      (!q || [p.displayName,p.gameName,p.playerIdentifier,p.levelRank,p.bio].join(" ").toLocaleLowerCase().includes(q))
+    );
+    if (!players.length) {
+      el.innerHTML = '<div class="empty-box">Нийтийн профайл одоогоор алга. Тоглогчид профайлаа нийтийн болгосны дараа энд харагдана.</div>';
+      return;
+    }
+    el.innerHTML = players.map(p => {
+      const name = p.displayName || "LOREVERSE тоглогч";
+      const avatar = safeHttps(p.avatarUrl || "");
+      const face = avatar ? `<img class="community-player-avatar" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="community-player-avatar community-player-fallback">${esc(name.slice(0,1).toUpperCase())}</span>`;
+      return `<article class="community-player-card">
+        <div class="community-player-head">${face}<div class="community-player-identity"><strong>${esc(name)}</strong><span>${esc(p.gameName || p.gameId || "Тоглоом")}</span></div></div>
+        <div class="community-player-details">
+          ${p.playerIdentifier ? `<div><small>Тоглогчийн ID</small><strong class="mono">${esc(p.playerIdentifier)}</strong></div>` : ""}
+          ${p.levelRank ? `<div><small>Түвшин / Rank</small><strong>${esc(p.levelRank)}</strong></div>` : ""}
+        </div>
+        ${p.bio ? `<p class="community-player-bio">${esc(p.bio)}</p>` : ""}
+      </article>`;
+    }).join("");
   }
 
   function renderCommunity() {
@@ -2707,6 +2749,9 @@
       loadMarketplace().catch(err => showGlobalNotice(err.message, "error"));
     };
     $("comm-search-btn").onclick = renderCommunity;
+    $("community-player-search-btn").onclick = renderCommunityPlayers;
+    $("community-player-search").onkeydown = e => { if (e.key === "Enter") renderCommunityPlayers(); };
+    $("community-player-game").onchange = renderCommunityPlayers;
     $("community-refresh-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message,"error"));
     $("community-post-form").onsubmit = async e => {
       e.preventDefault();
