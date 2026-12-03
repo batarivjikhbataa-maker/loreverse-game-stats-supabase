@@ -3585,3 +3585,83 @@ body.room-create-popup-open { overflow:hidden; }
     min-width: 0 !important;
   }
 }
+
+
+/* Community layout: rooms directly beside the post composer */
+#sec-community .community-three-column {
+  display:grid !important;
+  grid-template-columns:minmax(220px,.78fr) minmax(0,2fr) minmax(170px,.62fr) !important;
+  gap:12px !important;
+  align-items:start !important;
+}
+#sec-community .community-mobile-accordion { min-width:0 !important; width:100% !important; }
+#sec-community .community-mobile-accordion-content { display:block !important; width:100% !important; min-width:0 !important; padding:0 !important; border:0 !important; }
+#sec-community .community-mobile-accordion > summary { display:none !important; }
+#sec-community .community-left-column,
+#sec-community .community-center-column,
+#sec-community .community-right-column { width:100% !important; min-width:0 !important; grid-column:auto !important; }
+#sec-community .community-left-column .rooms-panel {
+  display:block !important; width:100% !important; min-width:0 !important;
+  min-height:0 !important; padding:12px !important; overflow:visible !important;
+}
+#sec-community .community-left-column .room-layout,
+#sec-community .community-left-column .room-layout > div:first-child {
+  display:grid !important; grid-template-columns:minmax(0,1fr) !important;
+  width:100% !important; min-width:0 !important; align-items:stretch !important;
+}
+#sec-community .community-left-column .community-room-list {
+  display:grid !important; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)) !important;
+  justify-items:start !important; align-items:start !important; width:100% !important;
+}
+#sec-community .community-left-column .community-room-card {
+  width:52px !important; min-width:52px !important; flex:none !important;
+}
+#sec-community .community-left-column .room-chat-panel,
+#sec-community .community-left-column .room-chat-panel.is-active {
+  width:100% !important; min-width:0 !important; margin-top:10px !important;
+}
+@media(max-width:700px) {
+  #sec-community .community-three-column {
+    grid-template-columns:minmax(118px,.72fr) minmax(0,1.65fr) !important;
+    gap:8px !important;
+  }
+  #sec-community .community-mobile-rooms { grid-column:1 !important; }
+  #sec-community .community-mobile-feed { grid-column:2 !important; }
+  #sec-community .community-mobile-players { grid-column:1 / -1 !important; }
+  #sec-community .community-left-column .rooms-panel,
+  #sec-community .community-center-column > .panel { padding:8px !important; }
+  #sec-community .community-left-column .section-header { display:grid !important; gap:7px !important; }
+  #sec-community .community-left-column .room-header-actions { justify-content:flex-start !important; }
+  #sec-community .community-left-column #room-create-open-btn {
+    width:auto !important; min-width:0 !important; height:auto !important;
+    flex-direction:row !important; gap:5px !important; padding:7px 9px !important;
+    font-size:11px !important;
+  }
+  #sec-community .community-left-column .community-room-list {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    justify-items:center !important;
+  }
+  #sec-community .community-left-column .community-room-card,
+  #sec-community .community-left-column .community-room-profile-trigger {
+    width:46px !important; min-width:46px !important;
+  }
+  #sec-community .community-left-column .community-room-profile-trigger {
+    height:46px !important; min-height:46px !important;
+  }
+  #sec-community .community-left-column .community-room-logo {
+    width:38px !important; height:38px !important;
+  }
+  #sec-community .community-left-column .room-chat-panel,
+  #sec-community .community-left-column .room-chat-panel.is-active {
+    min-height:220px !important;
+  }
+  #sec-community .community-center-column #community-compose-panel { padding:9px !important; }
+  #sec-community .community-center-column .community-feed-tabs { flex-wrap:wrap !important; }
+  #sec-community .community-center-column .community-feed-tabs button { min-width:0 !important; }
+}
+@media(max-width:390px) {
+  #sec-community .community-three-column {
+    grid-template-columns:minmax(104px,.68fr) minmax(0,1.55fr) !important;
+    gap:6px !important;
+  }
+}
