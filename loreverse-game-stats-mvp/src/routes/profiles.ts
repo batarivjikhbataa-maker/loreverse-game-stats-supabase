@@ -52,6 +52,33 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     }
   });
 
+  // Character and weapon base-stat progression by level (including ascension breakpoints).
+  router.get("/genshin-stats", async (req, res) => {
+    const folder = typeof req.query.folder === "string" ? req.query.folder : "characters";
+    const name = typeof req.query.name === "string" ? req.query.name.trim().slice(0, 80) : "";
+    if (!["characters", "weapons"].includes(folder) || !name) {
+      return res.status(400).json({ error: "Дүр эсвэл зэвсгийн нэр шаардлагатай." });
+    }
+    try {
+      const url = new URL("https://genshin-db-api.vercel.app/api/v5/stats");
+      url.searchParams.set("folder", folder);
+      url.searchParams.set("query", name);
+      url.searchParams.set("dumpResult", "true");
+      url.searchParams.set("queryLanguages", "English");
+      const response = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0" },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return res.status(502).json({ error: "Genshin түвшний үзүүлэлтийн сан түр боломжгүй байна." });
+      const payload = await response.json() as Record<string, any>;
+      const result = payload?.result ?? payload;
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.json({ folder, name, result, source: "genshin-db" });
+    } catch {
+      return res.status(502).json({ error: "Түвшин тус бүрийн үзүүлэлт татаж чадсангүй." });
+    }
+  });
+
   // Best-effort English-to-Mongolian translation for Genshin reference text.
   const genshinTranslationCache = new Map<string, string>();
   router.get("/genshin-translate", async (req, res) => {
