@@ -3113,3 +3113,47 @@ body.room-create-popup-open { overflow:hidden; }
   .room-create-popup .room-create-form .form-grid { grid-template-columns:minmax(0,1fr); }
   .room-create-popup .room-create-form .form-grid .wide { grid-column:auto; }
 }
+
+
+/* LOREVERSE ROOMS — logo-first list and room profile */
+.community-room-card { padding:0; overflow:hidden; }
+.community-room-profile-trigger {
+  display:flex; align-items:center; gap:13px; width:100%; min-height:76px;
+  padding:12px 14px; border:0; background:transparent; color:var(--text);
+  text-align:left; font:inherit; cursor:pointer;
+}
+.community-room-profile-trigger:hover { background:var(--surface-elevated); }
+.community-room-logo,.room-profile-logo {
+  display:grid; place-items:center; flex:0 0 auto; width:48px; height:48px;
+  border-radius:14px; border:1px solid rgba(141,183,244,.38);
+  background:linear-gradient(145deg,#203b60,#12243b); color:var(--blue-accent);
+  font-size:15px; font-weight:800; letter-spacing:.04em;
+}
+.community-room-name { min-width:0; flex:1; font-weight:700; overflow-wrap:anywhere; }
+.community-room-profile-arrow { color:var(--text-muted); font-size:18px; }
+.room-profile-backdrop {
+  position:fixed; inset:0; z-index:120; display:grid; place-items:center;
+  padding:18px; background:rgba(3,8,16,.82); backdrop-filter:blur(5px);
+}
+.room-profile-dialog {
+  position:relative; width:min(440px,100%); padding:26px; text-align:center;
+  border:1px solid var(--border); border-radius:18px; background:var(--surface);
+  box-shadow:0 24px 80px rgba(0,0,0,.42);
+}
+.room-profile-close {
+  position:absolute; top:12px; right:14px; width:36px; height:36px;
+  border:1px solid var(--border); border-radius:10px; background:var(--surface-elevated);
+  color:var(--text); font-size:22px; cursor:pointer;
+}
+.room-profile-logo { width:76px; height:76px; margin:0 auto 14px; border-radius:22px; font-size:21px; }
+.room-profile-dialog h3 { margin:0; overflow-wrap:anywhere; }
+.room-profile-game { margin:5px 0 16px; color:var(--text-muted); font-size:13px; }
+.room-profile-facts { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+.room-profile-facts span { padding:5px 9px; border:1px solid var(--border); border-radius:20px; color:var(--text-muted); font-size:11px; }
+.room-profile-description { margin:16px 0 0; color:var(--text-muted); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.room-profile-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; margin-top:20px; }
+@media(max-width:600px) {
+  .community-room-profile-trigger { min-height:68px; padding:10px 12px; }
+  .community-room-logo { width:44px; height:44px; border-radius:12px; }
+  .room-profile-dialog { padding:24px 18px; }
+}
