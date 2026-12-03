@@ -58,7 +58,9 @@
     myListings: [],
     publicListings: [],
     community: [],
-    communityPosts: []
+    communityPosts: [],
+    friendRequests: [],
+    friendSearchResults: []
   };
 
   window.loreverseGetAccessToken = () => state.session?.access_token || null;
@@ -1349,6 +1351,68 @@
     }
   }
 
+  function renderFriends() {
+    const incoming = $("friends-incoming-list");
+    const outgoing = $("friends-outgoing-list");
+    const accepted = $("friends-accepted-list");
+    if (!incoming || !outgoing || !accepted) return;
+    const card = (r, mode) => {
+      const p = r.user || {};
+      const name = esc(p.display_name || p.displayName || p.username || "LOREVERSE тоглогч");
+      const avatar = safeHttps(p.avatar_url || p.avatarUrl || "");
+      const face = avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="avatar-fallback">${name.slice(0,1).toUpperCase()}</span>`;
+      const actions = mode === "incoming"
+        ? `<button class="btn sm" type="button" data-friend-accept="${esc(r.id)}">Зөвшөөрөх</button><button class="btn secondary sm" type="button" data-friend-reject="${esc(r.id)}">Татгалзах</button>`
+        : mode === "outgoing" ? '<span class="small muted">Хариу хүлээж байна</span>' : '<span class="small verified-text">Найзууд</span>';
+      return `<div class="friend-row">${face}<div class="friend-row-copy"><strong>${name}</strong><small class="muted">${esc(p.username ? "@"+p.username : p.country || "")}</small></div><div class="friend-row-actions">${actions}</div></div>`;
+    };
+    incoming.innerHTML = state.friendRequests.filter(r => r.direction === "incoming" && r.status === "pending").map(r => card(r,"incoming")).join("") || '<p class="small muted">Ирсэн хүсэлт алга.</p>';
+    outgoing.innerHTML = state.friendRequests.filter(r => r.direction === "outgoing" && r.status === "pending").map(r => card(r,"outgoing")).join("") || '<p class="small muted">Илгээсэн хүсэлт алга.</p>';
+    accepted.innerHTML = state.friendRequests.filter(r => r.status === "accepted").map(r => card(r,"accepted")).join("") || '<p class="small muted">Найз хараахан алга.</p>';
+    const results = $("friends-search-results");
+    if (results) results.innerHTML = state.friendSearchResults.map(u => {
+      const name = esc(u.displayName || u.username || "LOREVERSE тоглогч");
+      const avatar = safeHttps(u.avatarUrl);
+      const face = avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="avatar-fallback">${name.slice(0,1).toUpperCase()}</span>`;
+      let action = '<button class="btn sm" type="button" data-friend-send="'+esc(u.userId)+'">Найз болох</button>';
+      if (u.requestStatus === "accepted") action = '<span class="small verified-text">Найзууд</span>';
+      else if (u.requestStatus === "pending" && u.direction === "outgoing") action = '<span class="small muted">Хүсэлт илгээсэн</span>';
+      else if (u.requestStatus === "pending" && u.direction === "incoming") action = '<span class="small muted">Танд хүсэлт илгээсэн</span>';
+      return `<div class="friend-row">${face}<div class="friend-row-copy"><strong>${name}</strong><small class="muted">${esc(u.username ? "@"+u.username : u.country || "")}</small></div><div class="friend-row-actions">${action}</div></div>`;
+    }).join("") || ( $("friends-search-input")?.value.trim().length >= 2 ? '<p class="small muted">Тохирох нийтийн профайл олдсонгүй.</p>' : "");
+  }
+
+  async function loadFriendRequests() {
+    if (!state.session) {
+      state.friendRequests = [];
+      state.friendSearchResults = [];
+      renderFriends();
+      return;
+    }
+    const data = await api("/api/profiles/friends/requests");
+    state.friendRequests = data.requests || [];
+    renderFriends();
+  }
+
+  async function searchFriends() {
+    const input = $("friends-search-input");
+    const q = input?.value.trim() || "";
+    const msg = $("friends-message");
+    if (q.length < 2) {
+      state.friendSearchResults = [];
+      renderFriends();
+      if (msg) msg.textContent = "Хайхын тулд дор хаяж 2 тэмдэгт оруулна уу.";
+      return;
+    }
+    if (msg) msg.textContent = "Хайж байна…";
+    try {
+      const data = await api("/api/profiles/friends/search?q=" + encodeURIComponent(q));
+      state.friendSearchResults = data.users || [];
+      renderFriends();
+      if (msg) msg.textContent = state.friendSearchResults.length ? "Хайлтын үр дүн." : "Тохирох нийтийн профайл олдсонгүй.";
+    } catch (err) { if (msg) msg.textContent = err.message; }
+  }
+
   async function loadStats() {
     if (!state.session) {
       state.stats = [];
@@ -1507,6 +1571,7 @@
       const results = await Promise.allSettled([
         loadLibrary(),
         loadProfiles(),
+        loadFriendRequests(),
         loadStats(),
         loadLinks(),
         loadMarketplace(),
@@ -2062,6 +2127,38 @@
 
     $("onboarding-form").onsubmit = async e => { e.preventDefault(); await saveOnboarding(); };
     $("onboard-skip").onclick = async () => { await saveOnboarding({ skipped: true }); };
+
+    // Friend discovery and request actions on the main account profile.
+    $("friends-search-btn").onclick = searchFriends;
+    $("friends-search-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); searchFriends(); } });
+    $("friends-refresh-btn").onclick = async () => {
+      try { await loadFriendRequests(); $("friends-message").textContent = "Шинэчиллээ."; }
+      catch (err) { $("friends-message").textContent = err.message; }
+    };
+    $("friends-search-results").addEventListener("click", async e => {
+      const btn = e.target.closest("[data-friend-send]");
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        await api("/api/profiles/friends/requests", { method: "POST", body: JSON.stringify({ targetUserId: btn.dataset.friendSend }) });
+        $("friends-message").textContent = "Найзын хүсэлт илгээгдлээ.";
+        await Promise.all([loadFriendRequests(), searchFriends()]);
+      } catch (err) { $("friends-message").textContent = err.message; btn.disabled = false; }
+    });
+    $("friends-incoming-list").addEventListener("click", async e => {
+      const accept = e.target.closest("[data-friend-accept]");
+      const reject = e.target.closest("[data-friend-reject]");
+      const btn = accept || reject;
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        await api("/api/profiles/friends/requests/" + encodeURIComponent(btn.dataset.friendAccept || btn.dataset.friendReject), {
+          method: "PATCH", body: JSON.stringify({ status: accept ? "accepted" : "rejected" })
+        });
+        $("friends-message").textContent = accept ? "Найзын хүсэлтийг зөвшөөрлөө." : "Хүсэлтээс татгалзлаа.";
+        await loadFriendRequests();
+      } catch (err) { $("friends-message").textContent = err.message; btn.disabled = false; }
+    });
 
     // Single profile edit action; game UID is managed inside the edit form.
     $("profile-top-edit").onclick = () => {
