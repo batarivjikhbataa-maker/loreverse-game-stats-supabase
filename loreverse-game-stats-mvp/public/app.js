@@ -1799,6 +1799,42 @@
       $("prof-avatar-clear").hidden = true;
       $("profile-form-msg").textContent = "";
     };
+    $("profile-lookup-btn").onclick = async () => {
+      const gameId = $("prof-game-select").value;
+      const playerIdentifier = $("prof-player-id").value.trim();
+      const msg = $("profile-lookup-msg");
+      if (!state.session) return openAuthModal("signin");
+      if (!["cs2", "dota2"].includes(gameId)) {
+        msg.textContent = "Энэ тоглоомд албан ёсны нийтийн профайл API холбогдоогүй. UID-г гараар хадгалж болно.";
+        msg.className = "small muted";
+        return;
+      }
+      if (!/^\\d{17}$/.test(playerIdentifier)) {
+        msg.textContent = "SteamID64 17 оронтой байх ёстой. Steam профайлын URL-аас ID64-г ашиглана уу.";
+        msg.className = "small error-text";
+        return;
+      }
+      const btn = $("profile-lookup-btn");
+      btn.disabled = true;
+      msg.textContent = "Steam профайл хайж байна…";
+      msg.className = "small muted";
+      try {
+        const result = await api("/api/profiles/lookup", { method: "POST", body: JSON.stringify({ gameId, playerIdentifier }) });
+        const p = result.profile;
+        $("prof-display-name").value = p.displayName || "";
+        $("prof-game-name").value = p.gameName || "";
+        $("prof-avatar-url").value = p.avatarUrl || "";
+        $("prof-level-rank").value = p.levelRank || "";
+        $("prof-bio").value = p.bio || "";
+        msg.textContent = result.notice || "Профайлын мэдээлэл олдлоо. Хадгалахын өмнө шалгана уу.";
+        msg.className = "small muted";
+      } catch (err) {
+        msg.textContent = err.message || "Профайл хайхад алдаа гарлаа.";
+        msg.className = "small error-text";
+      } finally {
+        btn.disabled = false;
+      }
+    };
     $("prof-game-select").onchange = () => {
       const g = state.catalog.find(x => x.id === $("prof-game-select").value);
       if (g) $("prof-game-name").value = g.name;
