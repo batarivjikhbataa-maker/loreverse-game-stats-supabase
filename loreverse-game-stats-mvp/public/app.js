@@ -422,10 +422,15 @@
             const subtitle = [item.element,item.weaponType,item.type,rarity ? rarity + "★" : ""].filter(Boolean).join(" · ");
             const desc = item.description || item.desc || item.effect || item.setbonus || item.location || item.story || "";
             const images = item.images || {};
-            const image = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
-            const iconUrl = typeof image === "string" && /^https?:\/\//i.test(image) ? image : "";
+            const suppliedImage = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
+            const suppliedUrl = typeof suppliedImage === "string" && /^https?:\/\//i.test(suppliedImage) ? suppliedImage : "";
+            const slug = String(item.name || item.Name || item.title || item.key || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            const imageType = folder === "characters" ? "icon-big" : folder === "weapons" ? "icon" : folder === "artifacts" ? "flower-of-life" : "";
+            const standardImage = imageType && slug ? "https://genshin.jmp.blue/" + folder + "/" + encodeURIComponent(slug) + "/" + imageType : "";
+            const iconUrl = suppliedUrl || standardImage;
             const detail = [item.baseatk != null ? "Base ATK: " + item.baseatk : "", item.hp != null ? "HP: " + item.hp : "", item.atk != null ? "ATK: " + item.atk : "", item.def != null ? "DEF: " + item.def : ""].filter(Boolean).join(" · ");
-            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
+            const fallbackIcon = folder === "characters" ? "https://genshin.jmp.blue/characters/" + encodeURIComponent(slug) + "/icon" : "";
+            return '<article class="gi-public-item">' + (iconUrl ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy" onerror="if(this.dataset.fallback!=="1" && ' + JSON.stringify(fallbackIcon) + '){this.dataset.fallback="1";this.src=' + JSON.stringify(fallbackIcon) + '}else{this.hidden=true}">' : '<span class="gi-public-icon">✦</span>') + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
           }).join("");
         } catch (error) { output.innerHTML = '<div class="empty-box">' + esc(error.message || "Каталог ачааллахад алдаа гарлаа.") + '</div>'; }
         finally { searchBtn.disabled = false; }
