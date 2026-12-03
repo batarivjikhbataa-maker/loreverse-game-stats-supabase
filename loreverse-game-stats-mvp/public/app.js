@@ -1389,6 +1389,19 @@
       renderFriends();
       return;
     }
+    const user = state.session.user;
+    const meta = user.user_metadata?.loreverse_profile || {};
+    const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
+    await api("/api/profiles/social-profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        displayName: String(meta.displayName || fallbackName).slice(0, 60),
+        avatarUrl: String(meta.avatarUrl || ""),
+        bio: String(meta.bio || ""),
+        country: String(meta.country || ""),
+        isPublic: meta.visibility === "public"
+      })
+    });
     const data = await api("/api/profiles/friends/requests");
     state.friendRequests = data.requests || [];
     renderFriends();
