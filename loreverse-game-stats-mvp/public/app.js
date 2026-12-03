@@ -419,19 +419,38 @@
           output.innerHTML = items.slice(0,80).map(item => {
             const name = item.name || item.Name || item.title || item.key || "Тоглоомын мэдээлэл";
             const rarity = item.rarity || item.Rarity || item.stars || "";
-            const subtitle = [item.element,item.weaponType,item.type,rarity ? rarity + "★" : ""].filter(Boolean).join(" · ");
+            const translateTerm = value => {
+              const terms = {Pyro:"Гал",Hydro:"Ус",Anemo:"Салхи",Electro:"Цахилгаан",Dendro:"Байгаль",Cryo:"Мөс",Geo:"Газар",Sword:"Нэг гарт сэлэм",Claymore:"Хоёр гарт сэлэм",Polearm:"Жад",Bow:"Нум",Catalyst:"Катализатор",Characters:"Дүр",Weapons:"Зэвсэг",Artifacts:"Артефакт",Materials:"Материал",Talents:"Чадвар",Constellations:"Одны орд",Domains:"Домэйн"};
+              return terms[String(value)] || String(value);
+            };
+            const subtitle = [item.element,item.weaponType,item.type,rarity ? rarity + "★" : ""].filter(Boolean).map(translateTerm).join(" · ");
             const desc = item.description || item.desc || item.effect || item.setbonus || item.location || item.story || "";
             const images = item.images || {};
             const suppliedImage = images.filename_icon || images.filename || images.icon || item.icon || item.iconURL || "";
             const suppliedUrl = typeof suppliedImage === "string" && /^https?:\/\//i.test(suppliedImage) ? suppliedImage : "";
             const slug = String(item.name || item.Name || item.title || item.key || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
             const iconUrl = suppliedUrl;
-            const detail = [item.baseatk != null ? "Base ATK: " + item.baseatk : "", item.hp != null ? "HP: " + item.hp : "", item.atk != null ? "ATK: " + item.atk : "", item.def != null ? "DEF: " + item.def : ""].filter(Boolean).join(" · ");
+            const detail = [item.baseatk != null ? "Үндсэн довтолгоо: " + item.baseatk : "", item.hp != null ? "Эрүүл мэнд: " + item.hp : "", item.atk != null ? "Довтолгоо: " + item.atk : "", item.def != null ? "Хамгаалалт: " + item.def : ""].filter(Boolean).join(" · ");
             const imageHtml = iconUrl
               ? '<img src="' + esc(iconUrl) + '" alt="" loading="lazy" onerror="this.hidden=true">'
               : '<span class="gi-public-icon" data-fandom-image="1" data-name="' + esc(name) + '" data-folder="' + esc(folder) + '">✦</span>';
-            return '<article class="gi-public-item">' + imageHtml + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || folder) + '</p><div>' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
+            return '<article class="gi-public-item">' + imageHtml + '<div><h3>' + esc(name) + '</h3><p>' + esc(subtitle || translateTerm(folder)) + '</p><div data-gi-translate="1">' + esc(String(desc).slice(0,500)) + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div></article>';
           }).join("");
+          const translationNodes = [...output.querySelectorAll("[data-gi-translate]")];
+          let translationIndex = 0;
+          const translateWorker = async () => {
+            while (translationIndex < translationNodes.length) {
+              const node = translationNodes[translationIndex++];
+              const original = node.textContent || "";
+              if (!original.trim()) continue;
+              try {
+                const params = new URLSearchParams({ text: original });
+                const response = await fetch("/api/profiles/genshin-translate?" + params.toString());
+                if (response.ok) { const translated = await response.json(); if (translated.translatedText) node.textContent = translated.translatedText; }
+              } catch { /* Preserve original source text if translation is unavailable. */ }
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(5, translationNodes.length) }, translateWorker));
           const imagePlaceholders = [...output.querySelectorAll("[data-fandom-image]")];
           for (const placeholder of imagePlaceholders) {
             const image = document.createElement("img");
