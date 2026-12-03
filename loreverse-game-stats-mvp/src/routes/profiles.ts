@@ -25,6 +25,32 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
   const router = express.Router();
   const requireAuth = makeRequireSupabaseAuth(provider);
 
+  // Genshin reference catalogue. Uses the MIT-licensed genshin-db API data,
+  // originally compiled from community wiki and game-data sources; no Fandom scraping.
+  router.get("/genshin-catalog/:folder", requireAuth, async (req, res) => {
+    const allowed = new Set(["characters", "weapons", "artifacts", "materials", "talents", "constellations", "domains"]);
+    const folder = String(req.params.folder || "").toLowerCase();
+    const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
+    if (!allowed.has(folder)) return res.status(400).json({ error: "Каталогын төрөл буруу байна." });
+    if (!query) return res.status(400).json({ error: "Хайх нэрээ оруулна уу." });
+    try {
+      const url = new URL(`https://genshin-db-api.vercel.app/api/v5/${folder}`);
+      url.searchParams.set("query", query);
+      url.searchParams.set("dumpResult", "true");
+      url.searchParams.set("resultLanguage", "English");
+      url.searchParams.set("queryLanguages", "English");
+      const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0" }, signal: AbortSignal.timeout(10000) });
+      if (response.status === 429) return res.status(429).json({ error: "Каталогын хүсэлтийн хязгаарт хүрлээ. Түр хүлээнэ үү." });
+      if (!response.ok) return res.status(502).json({ error: "Genshin каталогын эх сурвалж түр ажиллахгүй байна." });
+      const payload = await response.json() as Record<string, any>;
+      const result = payload?.result ?? payload;
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.json({ folder, query, result, source: "genshin-db", license: "MIT" });
+    } catch {
+      return res.status(502).json({ error: "Genshin каталогын мэдээлэл татаж чадсангүй." });
+    }
+  });
+
   // Public Steam profile lookup for CS2 / Dota 2. This does not verify ownership.
   router.post("/lookup", requireAuth, async (req, res) => {
     const gameId = typeof req.body?.gameId === "string" ? req.body.gameId : "";
