@@ -2892,3 +2892,75 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   #sec-community .community-right-column { grid-column: auto; }
   #sec-community .community-right-column .community-player-list { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Mobile collapsible navigation for the three Community columns */
+#sec-community .community-mobile-accordion { min-width: 0; }
+#sec-community .community-mobile-accordion > summary { display: none; }
+#sec-community .community-mobile-accordion-content { display: contents; }
+@media (max-width: 700px) {
+  #sec-community .community-three-column { gap: 11px; }
+  #sec-community .community-mobile-accordion {
+    display: block;
+    overflow: hidden;
+    border: 1px solid rgba(115,153,205,.28);
+    border-radius: 14px;
+    background: rgba(15,27,44,.94);
+  }
+  #sec-community .community-mobile-accordion > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    background: linear-gradient(110deg, rgba(27,48,75,.95), rgba(16,30,49,.96));
+  }
+  #sec-community .community-mobile-accordion > summary::-webkit-details-marker { display: none; }
+  #sec-community .community-mobile-accordion > summary::after {
+    content: "+";
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    border: 1px solid rgba(145,177,219,.28);
+    border-radius: 8px;
+    color: #a9cafa;
+    font-size: 20px;
+    line-height: 1;
+  }
+  #sec-community .community-mobile-accordion[open] > summary::after { content: "−"; }
+  #sec-community .community-mobile-accordion > summary span {
+    color: #f0f5ff;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  #sec-community .community-mobile-accordion > summary small {
+    min-width: 0;
+    color: #9eafc5;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  #sec-community .community-mobile-accordion-content {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+    border-top: 1px solid rgba(115,153,205,.18);
+  }
+  #sec-community .community-mobile-accordion-content > .community-left-column,
+  #sec-community .community-mobile-accordion-content > .community-center-column,
+  #sec-community .community-mobile-accordion-content > .community-right-column {
+    display: grid;
+    gap: 10px;
+  }
+  #sec-community .community-mobile-accordion-content .rooms-panel,
+  #sec-community .community-mobile-accordion-content .community-players-panel,
+  #sec-community .community-mobile-accordion-content > .panel {
+    padding: 12px;
+  }
+}
