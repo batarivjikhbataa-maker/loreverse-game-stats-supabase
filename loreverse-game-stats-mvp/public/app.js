@@ -618,22 +618,40 @@
           const fmt = value => typeof value === "number" ? (value < 1 && value > 0 ? (value * 100).toFixed(1) + "%" : Number(value.toFixed(1)).toLocaleString("en-US")) : String(value ?? "—");
           const playerName = player.nickname || "Нэр тодорхойгүй";
           const profile = '<section class="gi-uid-player"><div><span class="kicker">PLAYER PROFILE</span><h3>' + esc(playerName) + '</h3><small>UID: ' + esc(uid) + '</small></div><div class="gi-uid-player-stats"><span>Adventure Rank <b>' + esc(player.level ?? "—") + '</b></span><span>World Level <b>' + esc(player.worldLevel ?? "—") + '</b></span><span>Achievements <b>' + esc(player.finishAchievementNum ?? "—") + '</b></span><span>Spiral Abyss <b>' + esc(player.towerFloorIndex ? player.towerFloorIndex + "-" + (player.towerLevelIndex || 0) : "—") + '</b></span></div></section>';
-          const cards = characters.map((character, index) => {
+          const statNames = {1:"HP",2:"ATK",3:"DEF",4:"Elemental Mastery",5:"CRIT Rate",6:"CRIT DMG",7:"Energy Recharge",8:"Healing Bonus",9:"Incoming Healing Bonus",20:"Physical DMG Bonus",40:"Pyro DMG Bonus",41:"Electro DMG Bonus",42:"Hydro DMG Bonus",43:"Dendro DMG Bonus",44:"Anemo DMG Bonus",45:"Geo DMG Bonus",46:"Cryo DMG Bonus"};
+          const statLabels = {FIGHT_PROP_MAX_HP:"Max HP",FIGHT_PROP_CUR_ATTACK:"ATK",FIGHT_PROP_CUR_DEFENSE:"DEF",FIGHT_PROP_ELEMENT_MASTERY:"Elemental Mastery",FIGHT_PROP_CRITICAL:"CRIT Rate",FIGHT_PROP_CRITICAL_HURT:"CRIT DMG",FIGHT_PROP_CHARGE效率:"Energy Recharge"};
+          const fmt = value => typeof value === "number" ? (value > 0 && value < 1 ? (value * 100).toFixed(1) + "%" : Number(value.toFixed(1)).toLocaleString("en-US")) : String(value ?? "—");
+          const playerName = player.nickname || "Нэр тодорхойгүй";
+          const profile = '<section class="gi-uid-player"><div><span class="kicker">GENSHIN PLAYER</span><h3>' + esc(playerName) + '</h3><small>UID: ' + esc(uid) + '</small></div><div class="gi-uid-player-stats"><span>Adventure Rank <b>' + esc(player.level ?? "—") + '</b></span><span>World Level <b>' + esc(player.worldLevel ?? "—") + '</b></span><span>Achievements <b>' + esc(player.finishAchievementNum ?? "—") + '</b></span><span>Spiral Abyss <b>' + esc(player.towerFloorIndex ? player.towerFloorIndex + "-" + (player.towerLevelIndex || 0) : "—") + '</b></span></div></section>';
+          const characterTabs = characters.map((character,index) => '<button type="button" class="gi-character-tab' + (index===0?' active':'') + '" data-gi-character="' + index + '"><span>' + esc(character.avatarId || ("#" + (index+1))) + '</span><small>Lv. ' + esc(character.propMap?.["4001"]?.val ?? "—") + '</small></button>').join("");
+          const renderCharacter = (character,index) => {
             const props = character.fightPropMap || {};
-            const stats = Object.entries(props).filter(([key]) => statNames[Number(key)]).slice(0, 14);
+            const stats = Object.entries(props).filter(([key]) => statNames[Number(key)]).map(([key,value]) => '<div class="gi-detail-stat"><span>' + esc(statNames[Number(key)]) + '</span><b>' + esc(fmt(value)) + '</b></div>').join("");
             const equips = Array.isArray(character.equipList) ? character.equipList : [];
             const weapon = equips.find(item => item.weapon);
             const artifacts = equips.filter(item => item.reliquary);
-            const statsHtml = stats.length ? stats.map(([key,value]) => '<div><span>' + esc(statNames[Number(key)]) + '</span><b>' + esc(fmt(value)) + '</b></div>').join("") : '<p class="muted small">Энэ дүрийн stat мэдээлэл ирсэнгүй.</p>';
-            const equipHtml = equips.length ? equips.map(item => {
-              const weaponData = item.weapon || {};
-              const relic = item.reliquary || {};
-              const detail = item.weapon ? 'Weapon · Lv. ' + (weaponData.level ?? "—") + ' · R' + (weaponData.affixMap ? Object.values(weaponData.affixMap)[0] ?? "—" : "—") : 'Artifact · Lv. ' + (relic.level ?? "—");
-              return '<span class="gi-uid-equip">' + esc(detail) + '</span>';
-            }).join("") : '<span class="muted small">Зэвсэг / artifact мэдээлэл байхгүй</span>';
-            return '<article class="gi-uid-character"><header><div><span class="kicker">CHARACTER ' + (index + 1) + '</span><h4>Character ID ' + esc(character.avatarId) + '</h4><small>Lv. ' + esc(character.propMap?.["4001"]?.val ?? "—") + ' · Constellation ' + esc(character.talentIdList?.length ?? 0) + ' · Friendship ' + esc(character.fetterInfo?.expLevel ?? "—") + '</small></div></header><div class="gi-uid-stats">' + statsHtml + '</div><div class="gi-uid-equips">' + equipHtml + '</div></article>';
-          }).join("");
-          uidOutput.innerHTML = profile + '<div class="gi-uid-character-grid">' + cards + '</div><p class="gi-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын нээлттэй Character Showcase-д байршуулсан дүрүүд харагдана.</p>';
+            const weaponData = weapon?.weapon || {};
+            const weaponFlat = weapon?.flat || {};
+            const weaponStats = Array.isArray(weaponFlat.weaponStats) ? weaponFlat.weaponStats.map(x => esc(x.appendPropId || "") + " " + esc(fmt(Number(x.statValue || 0)))).join(" · ") : "";
+            const weaponHtml = weapon ? '<article class="gi-detail-equipment"><div><span class="kicker">WEAPON</span><h4>' + esc(weaponFlat.nameTextMapHash || "Зэвсэг") + '</h4><p>Lv. ' + esc(weaponData.level ?? "—") + ' · Refinement ' + esc(weaponData.affixMap ? Object.values(weaponData.affixMap)[0] ?? "—" : "—") + '</p><small>' + weaponStats + '</small></div></article>' : '<div class="empty-box">Зэвсгийн мэдээлэл байхгүй.</div>';
+            const artifactHtml = artifacts.length ? artifacts.map((item,i) => {
+              const flat=item.flat||{}, relic=item.reliquary||{};
+              const main=flat.reliquaryMainstat||{};
+              const subs=Array.isArray(flat.reliquarySubstats)?flat.reliquarySubstats:[];
+              const mainName=main.mainPropId||"Main stat";
+              return '<article class="gi-artifact-card"><div class="gi-artifact-head"><div><small>ARTIFACT ' + (i+1) + '</small><h4>' + esc(flat.nameTextMapHash || "Artifact") + '</h4><span>Lv. ' + esc(relic.level ?? "—") + ' · ' + esc("★".repeat(Math.max(0,Math.min(5,Number(flat.rankLevel)||0)))) + '</span></div></div><div class="gi-artifact-main"><span>' + esc(mainName) + '</span><b>' + esc(fmt(Number(main.statValue||0))) + '</b></div><div class="gi-artifact-sub">' + (subs.length?subs.map(sub=>'<div><span>' + esc(sub.appendPropId||"") + '</span><b>' + esc(fmt(Number(sub.statValue||0))) + '</b></div>').join(""):'<span class="muted">Нэмэлт үзүүлэлт байхгүй</span>') + '</div></article>';
+            }).join("") : '<div class="empty-box">Artifact мэдээлэл байхгүй.</div>';
+            const talents=character.skillLevelMap||{};
+            const talentHtml=Object.entries(talents).map(([key,value])=>'<div class="gi-talent"><span>Talent ' + esc(key) + '</span><b>Lv. ' + esc(value) + '</b></div>').join("");
+            return '<section class="gi-character-detail"><header class="gi-character-hero"><div><span class="kicker">CHARACTER DETAILS · ' + (index+1) + '</span><h2>Character ID ' + esc(character.avatarId || "—") + '</h2><p>Lv. ' + esc(character.propMap?.["4001"]?.val ?? "—") + ' · Constellation ' + esc(character.talentIdList?.length ?? 0) + ' · Friendship ' + esc(character.fetterInfo?.expLevel ?? "—") + '</p></div></header><section class="gi-detail-panel"><h3>Character Stats</h3><div class="gi-detail-stats">' + (stats || '<p class="muted">Stat мэдээлэл байхгүй.</p>') + '</div></section><section class="gi-detail-panel"><h3>Talents</h3><div class="gi-talent-grid">' + (talentHtml || '<span class="muted">Talent түвшний мэдээлэл байхгүй.</span>') + '</div></section><section class="gi-detail-panel"><h3>Weapons</h3>' + weaponHtml + '</section><section class="gi-detail-panel"><h3>Artifacts</h3><div class="gi-artifact-grid">' + artifactHtml + '</div></section></section>';
+          };
+          uidOutput.innerHTML = profile + '<div class="gi-character-tabs" role="group" aria-label="Дүр сонгох">' + characterTabs + '</div><div id="gi-selected-character">' + (characters.length ? renderCharacter(characters[0],0) : '<div class="empty-box">Нээлттэй Character Showcase-д дүр байхгүй байна.</div>') + '</div><p class="gi-source-note">Эх сурвалж: Enka.Network · Зөвхөн тоглоомын нээлттэй Character Showcase-д байршуулсан дүрүүд харагдана. API-аас ирээгүй зураг, мэдээллийг зохиомлоор нэмээгүй.</p>';
+          uidOutput.querySelectorAll("[data-gi-character]").forEach(button => button.addEventListener("click", () => {
+            const index = Number(button.dataset.giCharacter);
+            uidOutput.querySelectorAll(".gi-character-tab").forEach(tab => tab.classList.toggle("active", tab === button));
+            const target = $("gi-selected-character");
+            if (target && characters[index]) target.innerHTML = renderCharacter(characters[index],index);
+          }));
           uidStatus.textContent = characters.length + " дүрийн мэдээлэл амжилттай татагдлаа. Cache TTL: " + Math.max(1, Math.round((Number(data.ttl) || 60) / 60)) + " мин.";
         } catch (error) {
           uidStatus.textContent = error.message || "Алдаа гарлаа.";
