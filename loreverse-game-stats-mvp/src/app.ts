@@ -117,7 +117,7 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.use("/api/profiles", rateLimit(120, 60_000), createProfilesRouter(provider, steamClient));
-  app.use("/api/library", rateLimit(120, 60_000), createLibraryRouter(provider));
+  app.use("/api/library", rateLimit(120, 60_000), createLibraryRouter(provider, steamClient));
   app.use("/api/links", rateLimit(60, 60_000), createLinksRouter(provider, steamClient));
   app.use("/api/stats", rateLimit(90, 60_000), createStatsRouter(provider, steamClient));
   app.use("/api/marketplace", rateLimit(90, 60_000), createMarketplaceRouter(provider));
