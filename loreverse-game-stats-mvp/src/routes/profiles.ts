@@ -44,17 +44,64 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
       );
       const player = summaries.response?.players?.[0];
       if (!player) return res.status(404).json({ error: "Steam профайл олдсонгүй. SteamID64 зөв эсэхийг шалгана уу." });
-      let hoursPlayed: number | null = null;
-      try {
-        const owned = await steamClient.get<{ response?: { games?: Array<{ appid: number; playtime_forever?: number }> } }>(
-          "IPlayerService/GetOwnedGames", { steamid: steamId, include_appinfo: "0", include_played_free_games: "1" }
-        );
-        const appId = gameId === "cs2" ? 730 : 570;
-        const game = owned.response?.games?.find(item => item.appid === appId);
-        if (game && Number.isFinite(game.playtime_forever)) hoursPlayed = Math.round((game.playtime_forever || 0) / 60 * 10) / 10;
-      } catch {
-        // A private game library must not block returning a public Steam profile.
+      const appId = gameId === "cs2" ? 730 : 570;
+      const optional = async <T>(work: Promise<T>): Promise<T | null> => {
+        try { return await work; } catch { return null; }
+      };
+      const [owned, recent, bans, steamLevel] = await Promise.all([
+        optional(steamClient.get<{ response?: { games?: Array<{ appid: number; playtime_forever?: number; playtime_2weeks?: number }> } }>(
+          "IPlayerService/GetOwnedGames", { steamid: steamId, include_appinfo: "1", include_played_free_games: "1", appids_filter: String(appId) }
+        )),
+        optional(steamClient.get<{ response?: { games?: Array<{ appid: number; name?: string; playtime_2weeks?: number; playtime_forever?: number }> } }>(
+          "IPlayerService/GetRecentlyPlayedGames", { steamid: steamId, count: "10" }
+        )),
+        optional(steamClient.get<{ players?: Array<Record<string, unknown>> }>(
+          "ISteamUser/GetPlayerBans", { steamids: steamId }
+        )),
+        optional(steamClient.get<{ response?: { player_level?: number } }>(
+          "IPlayerService/GetSteamLevel", { steamid: steamId }
+        ))
+      ]);
+      const playedGame = owned?.response?.games?.find(item => item.appid === appId);
+      const recentGames = (recent?.response?.games || []).slice(0, 10).map(g => ({
+        appId: g.appid, name: g.name || String(g.appid),
+        hoursTotal: Math.round((g.playtime_forever || 0) / 60 * 10) / 10,
+        hoursRecent: Math.round((g.playtime_2weeks || 0) / 60 * 10) / 10
+      }));
+      const ban = bans?.players?.[0] || null;
+      let dotaStats: Record<string, unknown> | null = null;
+      if (gameId === "dota2") {
+        try {
+          const accountId = (BigInt(steamId) - 76561197960265728n).toString();
+          const base = "https://api.opendota.com/api/players/" + accountId;
+          const [odPlayer, wl, heroes, matches] = await Promise.all([
+            fetch(base, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
+            fetch(base + "/wl", { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
+            fetch(base + "/heroes", { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
+            fetch(base + "/recentMatches", { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null)
+          ]);
+          if (odPlayer) {
+            const profile = odPlayer.profile || {};
+            dotaStats = {
+              rankTier: odPlayer.rank_tier ?? null,
+              leaderboardRank: odPlayer.leaderboard_rank ?? null,
+              mmrEstimate: odPlayer.mmr_estimate?.estimate ?? null,
+              wins: wl?.win ?? null, losses: wl?.lose ?? null,
+              topHeroes: Array.isArray(heroes) ? heroes.slice(0, 8).map((x: any) => ({
+                heroId: x.hero_id, games: x.games, wins: x.win
+              })) : [],
+              recentMatches: Array.isArray(matches) ? matches.slice(0, 10).map((x: any) => ({
+                matchId: x.match_id, heroId: x.hero_id, kills: x.kills, deaths: x.deaths,
+                assists: x.assists, duration: x.duration, win: x.player_slot < 128 ? !!x.radiant_win : !x.radiant_win,
+                startTime: x.start_time
+              })) : [],
+              profileUrl: profile.profileurl || ""
+            };
+          }
+        } catch { /* OpenDota may be unavailable or player data may be private/unparsed. */ }
       }
+      const hoursPlayed = playedGame?.playtime_forever == null ? null :
+        Math.round(playedGame.playtime_forever / 60 * 10) / 10;
       res.setHeader("Cache-Control", "no-store");
       return res.json({
         profile: {
@@ -64,14 +111,28 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
           levelRank: hoursPlayed === null ? "" : `Steam · ${hoursPlayed} цаг`,
           bio: "",
           gameName: gameId === "cs2" ? "Counter-Strike 2" : "Dota 2",
-          gameId,
-          source: "steam_public_profile",
-          verified: false,
-          hoursPlayed
+          gameId, source: "steam_public_profile", verified: false, hoursPlayed
         },
-        notice: hoursPlayed === null
-          ? "Steam профайлын нэр, зургийг татлаа. Тоглосон цаг харагдахгүй байна (library private эсвэл тухайн тоглоомын мэдээлэл байхгүй)."
-          : "Steam-ийн нийтийн профайлаас мэдээлэл татлаа. Энэ нь тухайн UID-ийн эзэмшлийг баталгаажуулахгүй."
+        details: {
+          steam: {
+            profileUrl: player.profileurl || "",
+            visibility: player.communityvisibilitystate ?? null,
+            profileCreatedAt: player.timecreated ?? null,
+            lastLogoff: player.lastlogoff ?? null,
+            countryCode: player.loccountrycode || "",
+            steamLevel: steamLevel?.response?.player_level ?? null,
+            gameHours: hoursPlayed,
+            recentlyPlayedGames: recentGames,
+            bans: ban ? {
+              vacBanned: !!ban.VACBanned, gameBanned: !!ban.NumberOfGameBans,
+              vacBanCount: Number(ban.NumberOfVACBans || 0),
+              gameBanCount: Number(ban.NumberOfGameBans || 0),
+              economyBan: String(ban.EconomyBan || "unknown")
+            } : null
+          },
+          dota2: dotaStats
+        },
+        notice: "Нийтэд нээлттэй эх сурвалжаас авсан мэдээлэл. Нууцалсан эсвэл API-аас буцаагаагүй талбарууд хоосон байж болно. UID эзэмшлийг баталгаажуулахгүй."
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Steam API хүсэлт амжилтгүй.";
