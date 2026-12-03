@@ -148,11 +148,23 @@ export function createCommunityRouter(provider: SupabaseProvider) {
       const moderation = await moderateCommunityPost(parsed.data.body, parsed.data.media);
       if (moderation.decision === "reject") return res.status(400).json({error:"LOREVERSE BOT: Community-д зар сурталчилгаа хориглоно. " + moderation.reason});
       if (moderation.decision === "review") return res.status(202).json({status:"review_required",message:"LOREVERSE BOT таны нийтлэлийг админы хяналтад шилжүүллээ."});
+      const containsEmoji=/\p{Extended_Pictographic}/u.test(parsed.data.body);
+      if(containsEmoji && !parsed.data.roomId){
+        return res.status(403).json({error:"Эможи зөвхөн өрөөний эзэмшигчийн өрөөний нийтлэлд ашиглагдана."});
+      }
       if(parsed.data.roomId){
         const {data:membership,error:memberError}=await req.userDb!.from("community_room_members")
           .select("room_id").eq("room_id",parsed.data.roomId).eq("user_id",req.authUser!.id).maybeSingle();
         if(memberError) return res.status(400).json({error:memberError.message});
         if(!membership) return res.status(403).json({error:"Энэ өрөөнд нийтлэхийн тулд эхлээд нэгдэнэ үү."});
+        if(containsEmoji){
+          const {data:room,error:roomError}=await req.userDb!.from("community_rooms")
+            .select("created_by").eq("id",parsed.data.roomId).maybeSingle();
+          if(roomError) return res.status(400).json({error:roomError.message});
+          if(!room || room.created_by!==req.authUser!.id){
+            return res.status(403).json({error:"Өрөөний нийтлэлд эможи зөвхөн эзэмшигч оруулна."});
+          }
+        }
       }
       const {data,error}=await req.userDb!.from("community_posts").insert({
         author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
