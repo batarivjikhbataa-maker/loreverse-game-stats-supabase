@@ -261,9 +261,7 @@
           <p class="muted small">Үндсэн мэдээлэл, аватар болон тоглоомын профайлаа нэг дороос удирдаарай</p>
         </div>
         <div class="actions-row profile-top-actions">
-          <button class="btn secondary sm" type="button" id="profile-top-edit">Үндсэн профайл засах</button>
-          <button class="btn sm" type="button" id="profile-top-add-game">+ Тоглоомын профайл</button>
-          <button class="btn secondary sm" type="button" id="profile-top-uid-lookup">UID-аар хайх</button>
+          <button class="btn secondary sm" type="button" id="profile-top-edit">Профайл засах</button>
         </div>
       </div>
 
@@ -299,6 +297,20 @@
                 <option value="public">Нийтийн профайл</option>
               </select>
             </label>
+            <div class="wide profile-edit-game-fields">
+              <h4>Тоглоомын UID холбох</h4>
+              <p class="small muted">Тоглоом сонгож UID оруулна. CS2 болон Dota 2-д Steam профайлын мэдээллийг автоматаар татна.</p>
+              <label>Тоглоом сонгох
+                <select id="account-profile-game"></select>
+              </label>
+              <label>Тоглоомын UID / Player ID
+                <input id="account-profile-game-uid" maxlength="80" placeholder="SteamID64 эсвэл тоглоомын UID">
+              </label>
+              <div class="actions-row">
+                <button class="btn secondary sm" type="button" id="account-profile-uid-lookup">UID-аар профайл хайх</button>
+                <span id="account-profile-uid-msg" class="small muted" aria-live="polite"></span>
+              </div>
+            </div>
           </div>
           <div id="account-profile-msg" class="small muted" aria-live="polite"></div>
           <div class="actions-row">
