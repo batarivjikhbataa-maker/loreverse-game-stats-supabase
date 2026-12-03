@@ -2450,3 +2450,17 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .gi-disclaimer{margin:0;color:var(--text-muted);font-size:10px;line-height:1.5}
 @media(max-width:760px){.gi-overview{grid-template-columns:repeat(3,minmax(0,1fr))}.gi-character-body{grid-template-columns:1fr}}
 @media(max-width:480px){.gi-profile-banner{align-items:flex-start;flex-direction:column;padding:16px}.gi-profile-banner h2{font-size:21px}.gi-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.gi-overview-item{padding:10px}.gi-overview-item strong{font-size:20px}.gi-character-head{padding:12px}.gi-character-head img{width:52px;height:52px}.gi-character-body{padding:12px;gap:14px}.gi-stats-grid{gap:6px}.gi-stat{padding:8px}.gi-artifact-head{grid-template-columns:27px minmax(0,1fr)}.gi-artifact-head strong{grid-column:2;text-align:left;max-width:none}}
+
+
+.gi-catalog{display:grid;gap:12px;padding:16px;border:1px solid #49336a;border-radius:14px;background:linear-gradient(145deg,rgba(46,29,76,.42),rgba(16,25,43,.7))}
+.gi-catalog-controls{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(140px,1.4fr) auto;gap:8px}
+.gi-catalog-controls .input{min-width:0;width:100%}
+.gi-catalog-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.gi-catalog-item{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:11px;border:1px solid rgba(196,164,255,.18);border-radius:10px;background:rgba(8,12,25,.48)}
+.gi-catalog-item img,.gi-catalog-placeholder{flex:0 0 46px;width:46px;height:46px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.06)}
+.gi-catalog-placeholder{display:grid;place-items:center;color:#d4b6ff;font-size:22px}
+.gi-catalog-item div{min-width:0}
+.gi-catalog-item h3{margin:0 0 4px;color:#fff;font-size:13px}
+.gi-catalog-item p{margin:0 0 5px;color:#c7a9ef;font-size:10px}
+.gi-catalog-item small{display:block;color:#c7c1d3;font-size:10px;line-height:1.45}
+@media(max-width:560px){.gi-catalog-controls{grid-template-columns:1fr 1fr}.gi-catalog-controls [data-gi-query]{grid-column:1/-1;grid-row:2}.gi-catalog-results{grid-template-columns:1fr}}
