@@ -145,7 +145,7 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
   const genshinUidCache = new Map<string, { expiresAt: number; payload: unknown }>();
   router.get("/genshin-uid/:uid", async (req, res) => {
     const uid = String(req.params.uid || "").trim();
-    if (!/^\\d{9,10}$/.test(uid)) return res.status(400).json({ error: "Genshin UID нь 9–10 оронтой тоо байх ёстой." });
+    if (!/^\d{9,10}$/.test(uid)) return res.status(400).json({ error: "Genshin UID нь 9–10 оронтой тоо байх ёстой." });
     const cached = genshinUidCache.get(uid);
     if (cached && cached.expiresAt > Date.now()) {
       res.setHeader("Cache-Control", "public, max-age=60");
