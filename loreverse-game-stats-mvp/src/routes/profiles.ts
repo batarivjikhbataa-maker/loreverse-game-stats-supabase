@@ -544,9 +544,20 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
         .select("*")
         .eq("user_id", req.authUser!.id)
         .order("created_at", { ascending: false })
-        .limit(50);
+        .limit(200);
       if (error) return res.status(400).json({ error: error.message });
-      res.json({ profiles: (data ?? []).map(mapProfile) });
+
+      // Show one profile per game + player identifier. Newest record wins.
+      const seen = new Set<string>();
+      const uniqueRows = (data ?? []).filter((row: any) => {
+        const gameKey = String(row.game_id ?? "").trim().toLowerCase();
+        const playerKey = String(row.player_identifier ?? "").trim().toLowerCase();
+        const key = gameKey && playerKey ? gameKey + "::" + playerKey : String(row.id);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      res.json({ profiles: uniqueRows.map(mapProfile) });
     } catch (e) {
       next(e);
     }
@@ -566,6 +577,24 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
       return res.status(403).json({ error: "Зөвхөн өөрийн байршуулсан зургийн файлыг ашиглах боломжтой." });
     }
     try {
+      // Prevent adding the same game profile for the same player identifier twice.
+      const { data: existing, error: existingError } = await req.userDb!
+        .from("game_profiles")
+        .select("*")
+        .eq("user_id", req.authUser!.id)
+        .eq("game_id", v.gameId)
+        .eq("player_identifier", v.playerIdentifier)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (existingError) return res.status(400).json({ error: existingError.message });
+      if (existing) {
+        return res.status(409).json({
+          error: "Энэ тоглоомын профайл аль хэдийн бүртгэгдсэн байна.",
+          profile: mapProfile(existing)
+        });
+      }
+
       const { data, error } = await req.userDb!
         .from("game_profiles")
         .insert({
