@@ -1613,38 +1613,16 @@
 
   function renderSteamLinkUI() {
     const steamLink = (state.links || []).find(l => l.provider === "steam" && l.verified);
-    const statusEl = $("steam-link-status");
-    const linkBtn = $("steam-link-btn");
-    const unlinkBtn = $("steam-unlink-btn");
-    const syncBtn = $("steam-sync-btn");
-    const apiActive = Boolean(state.config?.steamStatsApiConfigured);
-    const linkActive = Boolean(state.config?.steamLinkConfigured);
-
-    if (!state.session) {
-      statusEl.textContent = "Steam эзэмшил баталгаажуулахын тулд эхлээд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.";
-      linkBtn.hidden = false;
-      linkBtn.disabled = false;
-      unlinkBtn.hidden = true;
-      syncBtn.disabled = true;
-      return;
-    }
-
-    if (steamLink) {
-      statusEl.innerHTML = `<span class="verified-text">Баталгаажсан Steam ID:</span> <span class="mono">${esc(
-        steamLink.externalId
-      )}</span>${steamLink.displayName ? ` · ${esc(steamLink.displayName)}` : ""}`;
-      linkBtn.hidden = true;
-      unlinkBtn.hidden = false;
-      syncBtn.disabled = !apiActive;
-    } else {
-      statusEl.textContent = linkActive
-        ? "Steam эзэмшил баталгаажаагүй байна (Сонголтоор)."
-        : "Серверт Steam холболтын нууц тохиргоо идэвхгүй тул одоогоор зөвхөн гараар статистик оруулна.";
-      linkBtn.hidden = false;
-      linkBtn.disabled = !linkActive;
-      unlinkBtn.hidden = true;
-      syncBtn.disabled = true;
-    }
+    const statusEl = $("steam-link-status"), linkBtn = $("steam-link-btn"), unlinkBtn = $("steam-unlink-btn"), syncBtn = $("steam-sync-btn");
+    const profileStatus = $("profile-steam-link-status"), profileLinkBtn = $("profile-steam-link-btn"), profileUnlinkBtn = $("profile-steam-unlink-btn");
+    const apiActive = Boolean(state.config?.steamStatsApiConfigured), linkActive = Boolean(state.config?.steamLinkConfigured);
+    const linked = `<span class="verified-text">Баталгаажсан Steam ID:</span> <span class="mono">${esc(steamLink?.externalId || "")}</span>${steamLink?.displayName ? ` · ${esc(steamLink.displayName)}` : ""}`;
+    if (statusEl) statusEl.innerHTML = steamLink ? linked : (state.session ? (linkActive ? "Steam аккаунт холбоогүй байна." : "Серверийн Steam холболтын тохиргоо идэвхгүй байна.") : "Steam холбохын тулд LOREVERSE-д нэвтэрнэ үү.");
+    if (profileStatus) profileStatus.innerHTML = steamLink ? linked : "";
+    if (profileStatus && !steamLink) profileStatus.textContent = state.session ? (linkActive ? "Одоогоор холбоогүй байна. Steam account холбож эзэмшлээ баталгаажуулна уу." : "Steam холболтын серверийн тохиргоо идэвхгүй байна. Админ тохиргоо шаардлагатай.") : "Steam холбохын тулд эхлээд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.";
+    [linkBtn, profileLinkBtn].filter(Boolean).forEach(btn => { btn.hidden = Boolean(steamLink); btn.disabled = Boolean(state.session && !steamLink && !linkActive); });
+    [unlinkBtn, profileUnlinkBtn].filter(Boolean).forEach(btn => { btn.hidden = !steamLink; });
+    if (syncBtn) syncBtn.disabled = !steamLink || !apiActive;
   }
 
   async function loadLinks() {
@@ -2521,27 +2499,35 @@
       }
     };
 
-    $("steam-link-btn").onclick = async () => {
+    const startSteamLink = async () => {
       if (!state.session) return openAuthModal("signin");
-      $("steam-sync-msg").textContent = "Steam баталгаажуулалт руу шилжиж байна…";
+      const message = $("profile-steam-message") || $("steam-sync-msg");
+      if (message) message.textContent = "Steam баталгаажуулалт руу шилжиж байна…";
       try {
         const data = await api("/api/links/steam/start", { method: "POST" });
         location.href = data.redirectUrl;
       } catch (err) {
-        $("steam-sync-msg").textContent = err.message;
+        if (message) message.textContent = err.message;
+        if ($("steam-sync-msg")) $("steam-sync-msg").textContent = err.message;
       }
     };
+    $("steam-link-btn").onclick = startSteamLink;
+    if ($("profile-steam-link-btn")) $("profile-steam-link-btn").onclick = startSteamLink;
 
-    $("steam-unlink-btn").onclick = async () => {
+    const disconnectSteam = async () => {
       if (!state.session) return openAuthModal("signin");
       try {
         await api("/api/links/steam", { method: "DELETE" });
-        $("steam-sync-msg").textContent = "Steam холболт салгагдлаа.";
+        if ($("steam-sync-msg")) $("steam-sync-msg").textContent = "Steam холболт салгагдлаа.";
+        if ($("profile-steam-message")) $("profile-steam-message").textContent = "Steam холболт салгагдлаа.";
         await loadLinks();
       } catch (err) {
-        $("steam-sync-msg").textContent = err.message;
+        if ($("steam-sync-msg")) $("steam-sync-msg").textContent = err.message;
+        if ($("profile-steam-message")) $("profile-steam-message").textContent = err.message;
       }
     };
+    $("steam-unlink-btn").onclick = disconnectSteam;
+    if ($("profile-steam-unlink-btn")) $("profile-steam-unlink-btn").onclick = disconnectSteam;
 
     $("steam-sync-form").onsubmit = async e => {
       e.preventDefault();
