@@ -3192,3 +3192,15 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-community .community-room-profile-trigger { height:54px !important; min-height:54px !important; }
   #sec-community .community-room-logo { width:40px !important; height:40px !important; }
 }
+
+
+/* Community: give the center feed the dominant width while retaining 3 columns */
+#sec-community .community-three-column {
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.9fr) minmax(0, .72fr) !important;
+}
+@media (max-width: 1000px) {
+  #sec-community .community-three-column {
+    grid-template-columns: minmax(0, .72fr) minmax(0, 1.9fr) minmax(0, .72fr) !important;
+    gap: 7px !important;
+  }
+}
