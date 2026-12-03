@@ -141,6 +141,42 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     } catch (e) { next(e); }
   });
 
+  // Public Genshin UID showcase lookup via Enka.Network. Only fetch the UID explicitly entered by the visitor.
+  const genshinUidCache = new Map<string, { expiresAt: number; payload: unknown }>();
+  router.get("/genshin-uid/:uid", async (req, res) => {
+    const uid = String(req.params.uid || "").trim();
+    if (!/^\\d{9,10}$/.test(uid)) return res.status(400).json({ error: "Genshin UID нь 9–10 оронтой тоо байх ёстой." });
+    const cached = genshinUidCache.get(uid);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader("Cache-Control", "public, max-age=60");
+      return res.json(cached.payload);
+    }
+    try {
+      const response = await fetch(`https://enka.network/api/uid/${uid}/`, {
+        headers: { Accept: "application/json", "User-Agent": "LOREVERSE-Game/1.0 (Genshin UID showcase)" },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (response.status === 404) return res.status(404).json({ error: "UID олдсонгүй, эсвэл тоглогчийн showcase нээлттэй биш байна." });
+      if (response.status === 429) return res.status(429).json({ error: "Enka.Network хүсэлтийн хязгаарт хүрсэн байна. Түр хүлээгээд дахин оролдоно уу." });
+      if (!response.ok) return res.status(502).json({ error: "Genshin мэдээллийн эх сурвалж түр боломжгүй байна." });
+      const data = await response.json() as Record<string, any>;
+      if (!data.avatarInfoList?.length) return res.status(404).json({ error: "Энэ UID дээр Character Showcase хоосон эсвэл Show Character Details унтраалттай байна." });
+      const payload = {
+        uid,
+        playerInfo: data.playerInfo || {},
+        avatarInfoList: data.avatarInfoList,
+        ttl: Number(data.ttl || 60),
+        source: "Enka.Network"
+      };
+      const ttl = Math.max(60, Math.min(Number(data.ttl || 300), 3600));
+      genshinUidCache.set(uid, { expiresAt: Date.now() + ttl * 1000, payload });
+      res.setHeader("Cache-Control", `public, max-age=${Math.min(ttl, 300)}`);
+      return res.json(payload);
+    } catch {
+      return res.status(502).json({ error: "UID мэдээлэл татаж чадсангүй. Дахин оролдоно уу." });
+    }
+  });
+
   // Genshin reference catalogue. Uses the MIT-licensed genshin-db API data,
   // originally compiled from community wiki and game-data sources; no Fandom scraping.
   router.get("/genshin-catalog/:folder", async (req, res) => {
