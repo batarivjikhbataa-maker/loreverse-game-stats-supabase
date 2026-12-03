@@ -1721,19 +1721,6 @@
     finally { submit.disabled=false; }
   }
 
-  async function joinPrivateRoomByCode() {
-    const id=$("room-invite-room-id").value.trim(), code=$("room-invite-code").value.trim();
-    if(!id||!code){showGlobalNotice("Өрөөний ID болон урилгын код оруулна уу.","error");return;}
-    const btn=$("room-code-join-btn");btn.disabled=true;
-    try {
-      await api("/api/community/rooms/"+encodeURIComponent(id)+"/join",{method:"POST",body:JSON.stringify({inviteCode:code})});
-      $("room-invite-code").value="";
-      await loadCommunityRooms();
-      await openCommunityRoom(id);
-      showGlobalNotice("Хувийн өрөөнд нэгдлээ.","ok");
-    } catch(err){showGlobalNotice(err.message,"error");}
-    finally{btn.disabled=false;}
-  }
 
   async function loadCommunity() {
     const el = $("community-post-list");
@@ -2939,7 +2926,6 @@
       if (event.key === "Escape") closeRoomCreatePopup();
     });
     $("room-create-form").onsubmit = createCommunityRoom;
-    $("room-code-join-btn").onclick = joinPrivateRoomByCode;
     $("community-post-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) { openAuthModal("signin"); return; }
