@@ -1733,6 +1733,19 @@
     $("onboarding-form").onsubmit = async e => { e.preventDefault(); await saveOnboarding(); };
     $("onboard-skip").onclick = async () => { await saveOnboarding({ skipped: true }); };
 
+    // Quick actions at the top of the profile section
+    $("profile-top-edit").onclick = () => $("account-profile-edit").click();
+    $("profile-top-add-game").onclick = () => $("toggle-profile-form").click();
+    $("profile-top-uid-lookup").onclick = () => {
+      if (!state.session) return openAuthModal("signin");
+      if ($("profile-form-panel").hidden) $("toggle-profile-form").click();
+      $("profile-form-panel").hidden = false;
+      $("profile-form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("prof-player-id").focus({ preventScroll: true });
+      $("profile-lookup-msg").textContent = "Тоглоомоо сонгоод UID оруулна уу. CS2 болон Dota 2-д SteamID64 автоматаар хайна.";
+      $("profile-lookup-msg").className = "small muted";
+    };
+
     // Main LOREVERSE account profile edit controls
     $("account-profile-edit").onclick = () => {
       if (!state.session) return openAuthModal("signin");
