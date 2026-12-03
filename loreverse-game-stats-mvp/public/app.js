@@ -2238,6 +2238,13 @@
         });
         if (error) throw error;
         if (data?.user) state.session.user = data.user;
+        await api("/api/profiles/social-profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            displayName: profile.displayName, avatarUrl: profile.avatarUrl,
+            bio: profile.bio, country: profile.country, isPublic: profile.visibility === "public"
+          })
+        });
         const gameUid = $("account-profile-game-uid").value.trim();
         if (gameUid) {
           const gameId = $("account-profile-game").value;
