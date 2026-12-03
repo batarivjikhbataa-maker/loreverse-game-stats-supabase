@@ -1643,7 +1643,7 @@
     state.links = data.links || [];
     const steamLink = state.links.find(link => link.provider === "steam" && link.verified);
     state.steamProfile = null;
-    if (steamLink && /^\\d{17}$/.test(String(steamLink.externalId || ""))) {
+    if (steamLink && /^\d{17}$/.test(String(steamLink.externalId || ""))) {
       try {
         const lookup = await api("/api/profiles/lookup", {
           method: "POST",
@@ -2581,7 +2581,7 @@
       if (!state.session) return openAuthModal("signin");
       const output = $("steam-game-stats-result");
       const appId = $("steam-game-appid").value.trim();
-      if (!appId || !/^\\d+$/.test(appId) || Number(appId) <= 0) {
+      if (!appId || !/^\d+$/.test(appId) || Number(appId) <= 0) {
         output.textContent = "Зөв Steam AppID оруулна уу.";
         return;
       }
