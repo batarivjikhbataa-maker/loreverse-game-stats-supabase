@@ -8,3 +8,9 @@
 .enka-talent-list span{padding:7px 9px;border-radius:8px;background:rgba(126,194,181,.1);font-size:12px}
 @media(max-width:560px){.enka-avatar-strip{gap:8px}.enka-avatar-tab{width:46px;height:46px;flex-basis:46px}.enka-character-title h2{font-size:20px}.enka-stat-row{padding:10px 11px}}
 
+
+.enka-avatar-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.enka-avatar-tab{overflow:hidden;border:1px solid rgba(194,218,207,.24);border-radius:50%;background:rgba(14,59,61,.8)}
+.enka-avatar-tab.active{border:2px solid #d8c68d;box-shadow:0 0 0 2px rgba(216,198,141,.18)}
+.enka-equip-icon,.enka-artifact-icon{object-fit:contain}
+@media(max-width:560px){.enka-avatar-image{width:100%;height:100%}.enka-artifacts-grid{grid-template-columns:minmax(0,1fr)}.enka-stat-row{gap:8px}.enka-stat-row>strong{max-width:52%;text-align:right}}
