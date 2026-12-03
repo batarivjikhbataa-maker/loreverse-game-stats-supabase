@@ -2997,6 +2997,41 @@
       const start = body.selectionStart, end = body.selectionEnd, emoji = btn.dataset.communityEmoji;
       body.setRangeText(emoji, start, end, "end"); body.focus();
     });
+    const botMessages = $("community-bot-messages");
+    const botForm = $("community-bot-form");
+    const botInput = $("community-bot-input");
+    const botStatus = $("community-bot-status");
+    const botHistory = [];
+    const renderBotMessages = () => {
+      if (!botMessages) return;
+      botMessages.innerHTML = botHistory.map(item => `<div class="community-bot-message ${item.role === "assistant" ? "bot" : "user"}"><strong>${item.role === "assistant" ? "LOREVERSE BOT" : "Та"}</strong><p>${esc(item.content)}</p></div>`).join("");
+      botMessages.scrollTop = botMessages.scrollHeight;
+    };
+    if (botForm) botForm.onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session) { openAuthModal("signin"); return; }
+      const message = botInput.value.trim();
+      if (!message) return;
+      botHistory.push({role:"user",content:message});
+      renderBotMessages();
+      botInput.value = "";
+      botInput.disabled = true;
+      $("community-bot-send").disabled = true;
+      botStatus.textContent = "LOREVERSE BOT хариулж байна…";
+      try {
+        const result = await api("/api/ai/chat", {method:"POST",body:JSON.stringify({message})});
+        botHistory.push({role:"assistant",content:result.answer});
+        botStatus.textContent = "Хариулт бэлэн.";
+      } catch(err) {
+        botHistory.push({role:"assistant",content:err.message || "AI туслахтай холбогдоход алдаа гарлаа."});
+        botStatus.textContent = "Хүсэлт амжилтгүй.";
+      } finally {
+        renderBotMessages();
+        botInput.disabled = false;
+        $("community-bot-send").disabled = false;
+        botInput.focus();
+      }
+    };
     $("community-post-form").onsubmit = async e => {
       e.preventDefault();
       if (!state.session) { openAuthModal("signin"); return; }
