@@ -765,9 +765,48 @@
               </div>
               <div class="gi-section-heading"><div><span class="gi-kicker">CHARACTER BUILDS</span><h2>Showcase дүрүүд</h2></div><span class="gi-count">${g.showcaseCount || 0} CHARACTERS</span></div>
               ${characters || '<div class="gi-empty">Showcase-д дүр тавиагүй эсвэл профайлын мэдээлэл нууц байна.</div>'}
+              <section class="gi-catalog">
+                <div class="gi-section-heading"><div><span class="gi-kicker">GAME DATABASE</span><h2>Genshin мэдээллийн сан</h2></div><span class="gi-count">WIKI DATA</span></div>
+                <div class="gi-catalog-controls">
+                  <select class="input" data-gi-folder="${esc(p.id)}" aria-label="Каталогын төрөл">
+                    <option value="characters">Characters</option><option value="weapons">Weapons</option><option value="artifacts">Artifacts</option><option value="materials">Materials</option><option value="talents">Talents</option><option value="constellations">Constellations</option><option value="domains">Domains</option>
+                  </select>
+                  <input class="input" data-gi-query="${esc(p.id)}" placeholder="Жишээ: Beidou, Wolf's Gravestone..." maxlength="80">
+                  <button class="btn primary" type="button" data-gi-search="${esc(p.id)}">Хайх</button>
+                </div>
+                <div class="gi-catalog-results" data-gi-results="${esc(p.id)}"><p class="gi-empty">Дүр, зэвсэг, Artifact болон материалын мэдээллийг эндээс хайна.</p></div>
+                <p class="gi-disclaimer">Мэдээллийн сан: genshin-db (MIT). Тоглоомын UID мэдээлэлтэй андуурч болохгүй. Нэр болон зурагны эрх нь тус тусын эзэмшигчид хадгалагдана.</p>
+              </section>
               <p class="gi-disclaimer">${esc(result.notice || "Нийтийн Showcase мэдээлэл.")}</p>
             </section>`;
             box.innerHTML = content;
+            const catalogButton = box.querySelector("[data-gi-search]");
+            if (catalogButton) catalogButton.onclick = async () => {
+              const folder = box.querySelector("[data-gi-folder]")?.value || "characters";
+              const query = box.querySelector("[data-gi-query]")?.value?.trim() || "";
+              const output = box.querySelector("[data-gi-results]");
+              if (!query) { output.innerHTML = '<p class="gi-empty">Хайх нэрээ оруулна уу.</p>'; return; }
+              catalogButton.disabled = true;
+              output.innerHTML = '<p class="gi-empty">Каталог хайж байна…</p>';
+              try {
+                const found = await api(`/api/profiles/genshin-catalog/${encodeURIComponent(folder)}?q=${encodeURIComponent(query)}`);
+                const raw = found.result;
+                const items = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? [raw] : [];
+                if (!items.length) { output.innerHTML = '<p class="gi-empty">Тохирох мэдээлэл олдсонгүй.</p>'; return; }
+                output.innerHTML = items.slice(0,8).map(item => {
+                  const name = item.name || item.Name || item.title || query;
+                  const rarity = item.rarity || item.Rarity || "";
+                  const desc = item.description || item.Description || item.desc || item.effect || item.setbonus || "";
+                  const element = item.element || item.Element || item.weaponType || item.type || "";
+                  const imageName = item.images?.filename_icon || item.images?.filename || item.image || "";
+                  const imageUrl = typeof imageName === "string" && imageName.startsWith("http") ? imageName : "";
+                  return `<article class="gi-catalog-item">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" loading="lazy">` : '<span class="gi-catalog-placeholder">✦</span>'}<div><h3>${esc(name)}</h3><p>${esc([element,rarity ? `${rarity}★` : ""].filter(Boolean).join(" · ") || folder)}</p><small>${esc(String(desc).slice(0,360))}</small></div></article>`;
+                }).join("");
+              } catch (error) { output.innerHTML = `<p class="gi-empty">${esc(error.message || "Каталог хайхад алдаа гарлаа.")}</p>`; }
+              finally { catalogButton.disabled = false; }
+            };
+            const catalogInput = box.querySelector("[data-gi-query]");
+            if (catalogInput) catalogInput.onkeydown = event => { if (event.key === "Enter") catalogButton?.click(); };
             return;
           }
           const st = d.steam || {}, dota = d.dota2;
