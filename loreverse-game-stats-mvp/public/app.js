@@ -167,6 +167,7 @@
     $("mkt-game").innerHTML = `<option value="">Сонгох</option>` + options;
     $("mkt-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
     $("comm-filter-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
+    if ($("community-player-game")) $("community-player-game").innerHTML = `<option value="">Бүх тоглоом</option>` + options;
     $("community-post-game").innerHTML = `<option value="general">Ерөнхий</option>` + options;
     if (state.catalog[0]) {
       $("stat-game-title").value = state.catalog[0].name;
