@@ -2607,3 +2607,12 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .friend-row { align-items: flex-start; flex-wrap: wrap; }
   .friend-row-actions { width: 100%; padding-left: 49px; justify-content: flex-start; }
 }
+
+
+/* Genshin UID character tracker */
+.gi-uid-lookup{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(145deg,rgba(22,111,105,.2),rgba(18,44,58,.3))}
+.gi-uid-lookup>div:first-child strong{font-size:16px}.gi-uid-form{display:flex;gap:9px;margin:12px 0;align-items:stretch}.gi-uid-form input{flex:1;min-width:0;min-height:44px}.gi-uid-form button{white-space:nowrap}
+.gi-uid-player{display:grid;grid-template-columns:1fr 1.5fr;gap:16px;margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:rgba(18,91,88,.22)}
+.gi-uid-player h3{margin:4px 0}.gi-uid-player-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gi-uid-player-stats span{display:flex;justify-content:space-between;gap:8px;padding:9px;border-radius:9px;background:rgba(255,255,255,.045);font-size:12px;color:var(--text-muted)}.gi-uid-player-stats b{color:var(--text)}
+.gi-uid-character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gi-uid-character{min-width:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface,rgba(255,255,255,.025))}.gi-uid-character h4{margin:4px 0}.gi-uid-character header small{color:var(--text-muted)}.gi-uid-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.gi-uid-stats>div{display:flex;justify-content:space-between;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px}.gi-uid-stats span{color:var(--text-muted)}.gi-uid-equips{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--border-subtle)}.gi-uid-equip{padding:6px 8px;border-radius:8px;background:rgba(89,157,147,.13);font-size:10px;color:var(--text-muted)}
+@media(max-width:700px){.gi-uid-form{flex-direction:column}.gi-uid-player{grid-template-columns:1fr}.gi-uid-character-grid{grid-template-columns:1fr}.gi-uid-player-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
