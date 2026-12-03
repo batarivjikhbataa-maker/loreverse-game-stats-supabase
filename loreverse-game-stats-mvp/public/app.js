@@ -580,7 +580,7 @@
       if (uidForm) uidForm.onsubmit = async event => {
         event.preventDefault();
         const uid = String(uidInput.value || "").trim();
-        if (!/^\\d{9,10}$/.test(uid)) { uidStatus.textContent = "UID нь 9–10 оронтой тоо байх ёстой."; return; }
+        if (!/^\d{9,10}$/.test(uid)) { uidStatus.textContent = "UID нь 9–10 оронтой тоо байх ёстой."; return; }
         const submit = $("gd-uid-submit");
         submit.disabled = true;
         uidStatus.textContent = "Enka.Network-оос Character Showcase татаж байна…";
