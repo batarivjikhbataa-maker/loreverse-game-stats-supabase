@@ -1,5 +1,6 @@
 import express from "express";
 import type { SupabaseProvider } from "../supabase.js";
+import type { SteamClient } from "../steam.js";
 import { makeRequireSupabaseAuth } from "../supabase.js";
 import { gameProfileInput, gameProfileUpdateInput, isOwnedGameAssetUrl, uuidSchema } from "../validation.js";
 
@@ -20,9 +21,63 @@ function mapProfile(row: Record<string, unknown>) {
   };
 }
 
-export function createProfilesRouter(provider: SupabaseProvider) {
+export function createProfilesRouter(provider: SupabaseProvider, steamClient: SteamClient) {
   const router = express.Router();
   const requireAuth = makeRequireSupabaseAuth(provider);
+
+  // Public Steam profile lookup for CS2 / Dota 2. This does not verify ownership.
+  router.post("/lookup", requireAuth, async (req, res) => {
+    const gameId = typeof req.body?.gameId === "string" ? req.body.gameId : "";
+    const steamId = typeof req.body?.playerIdentifier === "string" ? req.body.playerIdentifier.trim() : "";
+    if (!["cs2", "dota2"].includes(gameId)) {
+      return res.status(400).json({ error: "Автоматик хайлт одоогоор зөвхөн CS2 болон Dota 2 (Steam) дээр боломжтой." });
+    }
+    if (!/^\d{17}$/.test(steamId)) {
+      return res.status(400).json({ error: "SteamID64 нь 17 оронтой тоо байх ёстой." });
+    }
+    if (!steamClient.isConfigured()) {
+      return res.status(503).json({ error: "Steam API тохируулаагүй байна. Одоогоор гараар профайл үүсгэж болно." });
+    }
+    try {
+      const summaries = await steamClient.get<{ response?: { players?: Array<Record<string, unknown>> } }>(
+        "ISteamUser/GetPlayerSummaries", { steamids: steamId }
+      );
+      const player = summaries.response?.players?.[0];
+      if (!player) return res.status(404).json({ error: "Steam профайл олдсонгүй. SteamID64 зөв эсэхийг шалгана уу." });
+      let hoursPlayed: number | null = null;
+      try {
+        const owned = await steamClient.get<{ response?: { games?: Array<{ appid: number; playtime_forever?: number }> } }>(
+          "IPlayerService/GetOwnedGames", { steamid: steamId, include_appinfo: "0", include_played_free_games: "1" }
+        );
+        const appId = gameId === "cs2" ? 730 : 570;
+        const game = owned.response?.games?.find(item => item.appid === appId);
+        if (game && Number.isFinite(game.playtime_forever)) hoursPlayed = Math.round((game.playtime_forever || 0) / 60 * 10) / 10;
+      } catch {
+        // A private game library must not block returning a public Steam profile.
+      }
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({
+        profile: {
+          displayName: String(player.personaname || ""),
+          avatarUrl: typeof player.avatarfull === "string" ? player.avatarfull : "",
+          playerIdentifier: steamId,
+          levelRank: hoursPlayed === null ? "" : `Steam · ${hoursPlayed} цаг`,
+          bio: "",
+          gameName: gameId === "cs2" ? "Counter-Strike 2" : "Dota 2",
+          gameId,
+          source: "steam_public_profile",
+          verified: false,
+          hoursPlayed
+        },
+        notice: hoursPlayed === null
+          ? "Steam профайлын нэр, зургийг татлаа. Тоглосон цаг харагдахгүй байна (library private эсвэл тухайн тоглоомын мэдээлэл байхгүй)."
+          : "Steam-ийн нийтийн профайлаас мэдээлэл татлаа. Энэ нь тухайн UID-ийн эзэмшлийг баталгаажуулахгүй."
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Steam API хүсэлт амжилтгүй.";
+      return res.status(502).json({ error: message });
+    }
+  });
 
   router.get("/", requireAuth, async (req, res, next) => {
     try {
