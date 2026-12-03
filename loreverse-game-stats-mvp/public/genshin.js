@@ -6,9 +6,8 @@
     })[char]);
   }
 
-  function renderProfileDetails(profile, details, container) {
+  function renderProfileDetails(p, details, box) {
     const g = details || {};
-    const g = d.genshin;
     const fmt = (v, suffix="") => v == null ? "—" : (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1)) : esc(v)) + suffix;
     const characters = Array.isArray(g.characters) ? g.characters : [];
     const statLabel = {hp:"Max HP",atk:"ATK",def:"DEF",elementalMastery:"Elemental Mastery",critRate:"CRIT Rate",critDmg:"CRIT DMG",energyRecharge:"Energy Recharge",physicalDamage:"Physical DMG Bonus",pyroDamage:"Pyro DMG Bonus",electroDamage:"Electro DMG Bonus",hydroDamage:"Hydro DMG Bonus",dendroDamage:"Dendro DMG Bonus",anemoDamage:"Anemo DMG Bonus",geoDamage:"Geo DMG Bonus",cryoDamage:"Cryo DMG Bonus"};
