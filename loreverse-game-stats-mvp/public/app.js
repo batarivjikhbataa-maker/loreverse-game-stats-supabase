@@ -3032,36 +3032,56 @@
         botInput.focus();
       }
     };
-    $("community-post-form").onsubmit = async e => {
+    const communityPostForm = $("community-post-form");
+    if (communityPostForm) communityPostForm.addEventListener("submit", async e => {
       e.preventDefault();
-      if (!state.session) { openAuthModal("signin"); return; }
       const submit = $("community-post-submit");
       const message = $("community-post-message");
+      const body = $("community-post-body").value.trim();
+      if (!state.session?.user?.id) {
+        message.textContent = "Нийтлэл бичихийн тулд эхлээд нэвтэрнэ үү.";
+        openAuthModal("signin");
+        return;
+      }
+      if (!body) {
+        message.textContent = "Нийтлэлийн агуулгаа бичнэ үү.";
+        $("community-post-body").focus();
+        return;
+      }
       submit.disabled = true;
       message.textContent = "Нийтлэл илгээж байна…";
       try {
-        await api("/api/community/posts",{method:"POST",body:JSON.stringify({
-          body:$("community-post-body").value,
+        const media = await Promise.all(communityMediaFiles.map(async file => {
+          if (!state.supabase?.storage) throw new Error("Зураг, видео хадгалах үйлчилгээ холбогдоогүй байна. Файлаа хасаад дахин оролдоно уу.");
+          const ext = file.name.split(".").pop()?.toLowerCase() || (file.type.startsWith("video/") ? "mp4" : "jpg");
+          const storagePath = `${state.session.user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error } = await state.supabase.storage.from("community-media").upload(storagePath, file, { contentType:file.type, upsert:false });
+          if (error) throw error;
+          const { data } = state.supabase.storage.from("community-media").getPublicUrl(storagePath);
+          return { url:data.publicUrl, type:file.type.startsWith("video/") ? "video" : "image" };
+        }));
+        const result = await api("/api/community/posts", { method:"POST", body:JSON.stringify({
+          body,
           gameSlug:$("community-post-game").value,
           category:$("community-post-category").value,
           spoilerLevel:"none",
-          media: await Promise.all(communityMediaFiles.map(async file => {
-            const ext = file.name.split(".").pop()?.toLowerCase() || (file.type.startsWith("video/") ? "mp4" : "jpg");
-            const path = `${state.session.user.id}/${crypto.randomUUID()}.${ext}`;
-            const { error } = await state.supabase.storage.from("community-media").upload(path, file, { contentType:file.type, upsert:false });
-            if (error) throw error;
-            const { data } = state.supabase.storage.from("community-media").getPublicUrl(path);
-            return { url:data.publicUrl, type:file.type.startsWith("video/") ? "video" : "image" };
-          }))
+          media
         })});
-        $("community-post-body").value = "";
-        communityMediaFiles = [];
-        renderCommunityMediaPreview();
-        message.textContent = "Нийтлэл амжилттай нийтлэгдлээ.";
-        await loadCommunity();
-      } catch(err) { message.textContent = err.message; }
-      finally { submit.disabled = false; }
-    };
+        if (result.status === "review_required") {
+          message.textContent = result.message || "Нийтлэл админы хяналтад шилжлээ.";
+        } else {
+          $("community-post-body").value = "";
+          communityMediaFiles = [];
+          renderCommunityMediaPreview();
+          message.textContent = "Нийтлэл амжилттай нийтлэгдлээ.";
+          await loadCommunity();
+        }
+      } catch(err) {
+        message.textContent = err.message || "Нийтлэл илгээж чадсангүй. Дахин оролдоно уу.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
 
   async function init() {
