@@ -16,7 +16,12 @@
       pyroDamage:"Галын гэмтлийн бонус",electroDamage:"Цахилгааны гэмтлийн бонус",
       hydroDamage:"Усны гэмтлийн бонус",dendroDamage:"Байгалийн гэмтлийн бонус",
       anemoDamage:"Салхины гэмтлийн бонус",geoDamage:"Газрын гэмтлийн бонус",
-      cryoDamage:"Мөсний гэмтлийн бонус"
+      cryoDamage:"Мөсний гэмтлийн бонус",healingBonus:"Эдгэрүүлэлтийн бонус",
+      incomingHealingBonus:"Хүлээн авах эдгэрүүлэлт",physicalResistance:"Биеийн эсэргүүцэл",
+      pyroResistance:"Галын эсэргүүцэл",electroResistance:"Цахилгааны эсэргүүцэл",
+      hydroResistance:"Усны эсэргүүцэл",dendroResistance:"Байгалийн эсэргүүцэл",
+      anemoResistance:"Салхины эсэргүүцэл",geoResistance:"Газрын эсэргүүцэл",
+      cryoResistance:"Мөсний эсэргүүцэл",shieldStrength:"Бамбайн бат бөх байдал"
     };
     const propLabels = {
       FIGHT_PROP_HP:"HP",FIGHT_PROP_HP_PERCENT:"HP хувь",FIGHT_PROP_ATTACK:"Довтолгоо",
@@ -33,12 +38,12 @@
       EQUIP_BRACER:"Цэцэг",EQUIP_NECKLACE:"Өд",EQUIP_SHOES:"Цаг",
       EQUIP_RING:"Аяга",EQUIP_DRESS:"Титэм"
     };
-    const percentProp = key => /PERCENT|CRITICAL|CHARGE_EFFICIENCY|ADD_HURT/.test(String(key || ""));
+    const percentageStats = new Set(["critRate","critDmg","energyRecharge","physicalDamage","pyroDamage","electroDamage","hydroDamage","dendroDamage","anemoDamage","geoDamage","cryoDamage","healingBonus","incomingHealingBonus","physicalResistance","pyroResistance","electroResistance","hydroResistance","dendroResistance","anemoResistance","geoResistance","cryoResistance","shieldStrength"]);
     const fmtValue = (key,value) => {
       if (value == null) return "—";
       const n = Number(value);
       if (!Number.isFinite(n)) return esc(value);
-      if (percentProp(key)) return (Math.abs(n) <= 1.5 ? n * 100 : n).toFixed(1) + "%";
+      if (percentageStats.has(String(key))) return (n * 100).toFixed(1) + "%";
       return n.toLocaleString("en-US",{maximumFractionDigits:1});
     };
     const propLabel = key => propLabels[key] || String(key || "Үзүүлэлт").replace(/^FIGHT_PROP_/,"").replaceAll("_"," ");
@@ -61,7 +66,7 @@
     const renderCharacter = (c,index) => {
       if (!c) return '<div class="empty-box">Нийтийн Showcase-д дүр байхгүй байна.</div>';
       const st=c.stats||{}, weapon=c.weapon||{}, arts=Array.isArray(c.artifacts)?c.artifacts:[];
-      const totalStats=["hp","atk","def","elementalMastery","critRate","critDmg","energyRecharge","physicalDamage","pyroDamage","electroDamage","hydroDamage","dendroDamage","anemoDamage","geoDamage","cryoDamage"];
+      const totalStats=["hp","atk","def","elementalMastery","critRate","critDmg","energyRecharge","physicalDamage","pyroDamage","electroDamage","hydroDamage","dendroDamage","anemoDamage","geoDamage","cryoDamage","healingBonus","incomingHealingBonus","physicalResistance","pyroResistance","electroResistance","hydroResistance","dendroResistance","anemoResistance","geoResistance","cryoResistance","shieldStrength"];
       const statHtml=totalStats.filter(k=>st[k]!=null).map(k=>{
         const baseKey=k==="hp"?"baseHp":k==="atk"?"baseAtk":k==="def"?"baseDef":null;
         const base=baseKey?st[baseKey]:null;
@@ -74,23 +79,31 @@
       const weaponHtml=weapon.id
         ? '<div class="enka-weapon">' +
           (weapon.icon?'<img class="enka-equip-icon" src="https://enka.network/ui/' + esc(weapon.icon) + '.png" alt="" loading="lazy" onerror="this.hidden=true">':'') +
-          '<div><strong>Зэвсэг</strong><span>Lv. ' + esc(weapon.level??"—") +
-          ' · Сайжруулалт ' + esc(weapon.refinement??"—") + ' · ' + esc(weapon.rarity??"—") + '★</span></div></div>'
+          '<div><strong>' + esc(weapon.name || ("Зэвсэг #" + weapon.id)) + '</strong><span>Lv. ' + esc(weapon.level??"—") +
+          ' · Өргөлт ' + esc(weapon.ascension??"—") + ' · R' + esc(weapon.refinement??"—") + ' · ' + esc(weapon.rarity??"—") + '★</span>' +
+          (weapon.stats?.length ? '<small>' + weapon.stats.map(x=>esc(propLabel(x.propId)) + ': ' + esc(fmtValue(x.propId,x.value))).join(' · ') + '</small>' : '') + '</div></div>'
         : '<p class="muted" style="padding:12px 16px">Зэвсгийн мэдээлэл байхгүй.</p>';
       const artifactHtml=arts.map((a,i)=>{
         const main=a.mainStat||{}, subs=Array.isArray(a.substats)?a.substats:[];
         const slot=slotLabels[a.slot] || ("Artifact "+(i+1));
         return '<article class="enka-artifact"><header>' +
           (a.icon?'<img class="enka-artifact-icon" src="https://enka.network/ui/' + esc(a.icon) + '.png" alt="" loading="lazy" onerror="this.hidden=true">':'<span class="enka-artifact-icon">✦</span>') +
-          '<div><strong>' + esc(slot) + '</strong><span>+' + Math.max(0,Number(a.level||0)-1) + ' · ' + esc(a.rarity??"—") + '★</span></div></header>' +
+          '<div><strong>' + esc(a.name || slot) + '</strong><span>' + esc(slot) + ' · +' + Math.max(0,Number(a.level||0)-1) + ' · ' + esc(a.rarity??"—") + '★</span>' +
+          (a.setName ? '<small>' + esc(a.setName) + '</small>' : '') + '</div></header>' +
           '<div class="enka-mainstat"><span>' + esc(propLabel(main.propId)) + '</span><b>' + esc(fmtValue(main.propId,main.value)) + '</b></div>' +
           '<div class="enka-substats">' + (subs.length?subs.map(x=>'<div><span>' + esc(propLabel(x.propId)) +
           '</span><b>' + esc(fmtValue(x.propId,x.value)) + '</b></div>').join(""):'<div>Дэд үзүүлэлт байхгүй</div>') +
           '</div></article>';
       }).join("");
+      const elementNames={Fire:"Гал",Water:"Ус",Ice:"Мөс",Electric:"Цахилгаан",Wind:"Салхи",Rock:"Газар",Grass:"Байгаль",None:"Элементгүй"};
+      const weaponNames={WEAPON_SWORD_ONE_HAND:"Нэг гарт сэлэм",WEAPON_CLAYMORE:"Хоёр гарт сэлэм",WEAPON_POLE:"Жад",WEAPON_BOW:"Нум",WEAPON_CATALYST:"Катализатор"};
+      const talentHtml=Array.isArray(c.talents)&&c.talents.length
+        ? c.talents.map(t=>'<div><span>' + esc(t.name) + '</span><b>Lv. ' + esc(t.level) + '</b></div>').join("")
+        : Object.entries(c.talentLevels||{}).map(([id,level])=>'<div><span>Чадвар ' + esc(id) + '</span><b>Lv. ' + esc(level) + '</b></div>').join("");
       return '<div class="enka-character-title"><span>ДҮРИЙН МЭДЭЭЛЭЛ · ' + (index+1) +
         '</span><h2>' + esc(c.name || characterName(c)) + ' <small>Lv. ' + esc(c.level??"—") +
-        '</small></h2><span>Одон C' + esc(c.constellation??0) + ' · Нөхөрлөл ' +
+        '</small></h2><span>' + esc(elementNames[c.element] || c.element || "Элемент —") + ' · ' + esc(weaponNames[c.weaponType] || c.weaponType || "Зэвсгийн төрөл —") +
+        ' · Одон C' + esc(c.constellation??0) + ' · Нөхөрлөл ' +
         esc(c.friendship??"—") + ' · Өргөлт ' + esc(c.ascension??"—") +
         '</span></div><section class="enka-section"><h3>Дүрийн үзүүлэлт</h3><div class="enka-stats-grid">' +
         (statHtml||'<p class="muted" style="padding:12px">Үзүүлэлт байхгүй.</p>') +
@@ -98,13 +111,14 @@
         '</section><section class="enka-section"><h3>Artifact <small>' + arts.length + '/5</small></h3>' +
         '<div class="enka-artifacts-grid">' + (artifactHtml||'<p class="muted">Artifact мэдээлэл байхгүй.</p>') +
         '</div></section><details class="enka-section"><summary class="enka-details-summary">Чадвар болон нэмэлт мэдээлэл</summary>' +
-        '<div class="enka-talent-list">' + Object.entries(c.talentLevels||{}).map(([id,level]) =>
-          '<span>Чадвар ' + esc(id) + ' · Lv. ' + esc(level) + '</span>').join("") +
+        '<div class="enka-talent-list">' + (talentHtml || '<span>Авьяасын мэдээлэл байхгүй.</span>') +
         '</div></details>';
     };
     const content = '<section class="enka-shell"><header class="enka-topline"><div><strong>GENSHIN IMPACT · ДҮРИЙН МЭДЭЭЛЭЛ</strong><span>' +
       esc(g.nickname || p.displayName || "Traveler") + ' · UID ' + esc(g.uid) + ' · ' +
       esc(g.adventureRank!=null?"AR "+g.adventureRank:"AR —") + ' · WL ' + esc(g.worldLevel??"—") +
+      (g.achievements!=null ? ' · Амжилт ' + esc(g.achievements) : '') +
+      (g.abyssFloor!=null ? ' · Abyss ' + esc(g.abyssFloor) + '-' + esc(g.abyssChamber??"—") : '') +
       '</span></div><span>SHOWCASE ' + characters.length + '</span></header><nav class="enka-avatar-strip" aria-label="Дүр сонгох">' +
       (tabHtml||'<span class="muted">Showcase хоосон байна.</span>') +
       '</nav><div id="enka-selected-character">' + renderCharacter(selectedCharacter,0) +
