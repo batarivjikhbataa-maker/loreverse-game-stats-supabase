@@ -3170,6 +3170,9 @@ body.room-create-popup-open { overflow:hidden; }
   background:#111318 !important; border-color:rgba(255,255,255,.08) !important;
 }
 #sec-community .rooms-panel > .section-header {
+  display:contents !important;
+}
+#sec-community .rooms-panel > .section-header > div:first-child {
   display:none !important;
 }
 #sec-community .room-create-popup { z-index:130 !important; }
