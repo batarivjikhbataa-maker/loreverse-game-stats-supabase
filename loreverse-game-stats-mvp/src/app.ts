@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAiRouter } from "./ai.js";
 import { createCommunityRouter } from "./routes/community.js";
+import { createCommunityRoomsRouter } from "./routes/community-rooms.js";
 import { createLibraryRouter } from "./routes/library.js";
 import { createLinksRouter } from "./routes/links.js";
 import { createMarketplaceRouter, isMarketplaceAdminConfigured } from "./routes/marketplace.js";
@@ -124,6 +125,7 @@ export function createApp(deps: AppDeps = {}) {
   app.use("/api/stats", rateLimit(90, 60_000), createStatsRouter(provider, steamClient));
   app.use("/api/marketplace", rateLimit(90, 60_000), createMarketplaceRouter(provider));
   app.use("/api/community", rateLimit(120, 60_000), createCommunityRouter(provider));
+  app.use("/api/community/rooms", rateLimit(90, 60_000), createCommunityRoomsRouter(provider));
   app.use("/api/ai", createAiRouter(provider));
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
