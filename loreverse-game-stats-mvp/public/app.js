@@ -612,7 +612,40 @@
     });
   }
 
+  function renderAccountProfile() {
+    const user = state.session?.user || null;
+    const preview = $("account-profile-preview");
+    const form = $("account-profile-form");
+    if (!preview || !form) return;
+    if (!user) {
+      preview.innerHTML = '<div class="empty-box">Үндсэн профайлаа тохируулахын тулд нэвтэрнэ үү.</div>';
+      form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = true; });
+      return;
+    }
+    form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = false; });
+    const meta = user.user_metadata?.loreverse_profile || {};
+    const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
+    const displayName = String(meta.displayName || fallbackName).slice(0, 40);
+    const avatar = safeHttps(meta.avatarUrl || "");
+    $("account-profile-name").value = displayName;
+    $("account-profile-country").value = String(meta.country || "");
+    $("account-profile-bio").value = String(meta.bio || "");
+    $("account-profile-avatar-url").value = String(meta.avatarUrl || "");
+    $("account-profile-visibility").value = meta.visibility === "public" ? "public" : "private";
+    preview.innerHTML = `
+      ${avatar
+        ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(displayName)}" referrerpolicy="no-referrer">`
+        : `<div class="avatar-fallback">${esc(displayName.slice(0, 1).toUpperCase() || "L")}</div>`}
+      <div>
+        <strong>${esc(displayName)}</strong>
+        <p class="small muted">${esc(meta.country || "Улс / бүс тохируулаагүй")} · LOREVERSE тоглогч</p>
+        <p class="small muted">${esc(meta.bio || "Танилцуулга оруулаагүй байна.")}</p>
+        <span class="small muted">${meta.visibility === "public" ? "Нийтийн профайл" : "Хувийн профайл"}</span>
+      </div>`;
+  }
+
   function renderProfiles() {
+    renderAccountProfile();
     const el = $("profiles-list");
     const ui = window.LoreverseUI;
     if (!state.session) {
@@ -1627,6 +1660,38 @@
       }
     };
     $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
+
+    // Main LOREVERSE account profile
+    $("account-profile-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session || !state.supabase) return openAuthModal("signin");
+      const msg = $("account-profile-msg");
+      msg.textContent = "Профайл хадгалж байна…";
+      try {
+        let avatarUrl = $("account-profile-avatar-url").value.trim();
+        const file = $("account-profile-avatar-file").files?.[0];
+        if (file) avatarUrl = await uploadToStorage(file, "avatars");
+        const profile = {
+          displayName: $("account-profile-name").value.trim(),
+          country: $("account-profile-country").value.trim(),
+          bio: $("account-profile-bio").value.trim(),
+          avatarUrl,
+          visibility: $("account-profile-visibility").value
+        };
+        const { data, error } = await state.supabase.auth.updateUser({
+          data: { loreverse_profile: profile }
+        });
+        if (error) throw error;
+        if (data?.user) state.session.user = data.user;
+        $("account-profile-avatar-file").value = "";
+        renderAccountProfile();
+        msg.textContent = "Үндсэн профайл амжилттай хадгалагдлаа.";
+        msg.className = "small verified-text";
+      } catch (err) {
+        msg.textContent = err.message || "Профайл хадгалахад алдаа гарлаа.";
+        msg.className = "small error-text";
+      }
+    };
 
     // Game Profiles form
     $("toggle-profile-form").onclick = () => {
