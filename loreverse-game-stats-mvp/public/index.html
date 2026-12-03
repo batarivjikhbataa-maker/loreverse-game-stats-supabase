@@ -708,9 +708,13 @@
       <section class="panel rooms-panel" aria-labelledby="rooms-title">
         <div class="section-header">
           <div><h3 id="rooms-title">LOREVERSE ROOMS</h3><p class="muted small">Тоглоомын баг бүрдүүлж, өрөөнд нэгдэн чатлаарай</p></div>
-          <button class="btn secondary sm" type="button" id="rooms-refresh-btn">Шинэчлэх</button>
+          <div class="room-header-actions"><button class="btn sm" type="button" id="room-create-open-btn">＋ Өрөө нээх</button><button class="btn secondary sm" type="button" id="rooms-refresh-btn">Шинэчлэх</button></div>
         </div>
-        <form id="room-create-form" class="room-create-form">
+        <div class="room-create-popup" id="room-create-popup" hidden>
+          <button class="room-create-popup-backdrop" type="button" id="room-create-backdrop" aria-label="Цэс хаах"></button>
+          <section class="room-create-popup-card" role="dialog" aria-modal="true" aria-labelledby="room-create-popup-title">
+            <div class="room-create-popup-heading"><h4 id="room-create-popup-title">Шинэ өрөө нээх</h4><button class="btn secondary sm" type="button" id="room-create-close-btn" aria-label="Хаах">✕</button></div>
+            <form id="room-create-form" class="room-create-form">
           <h4>Өрөө үүсгэх</h4>
           <div class="form-grid">
             <label>Өрөөний нэр<input id="room-title" minlength="3" maxlength="60" required placeholder="Жишээ: Genshin co-op хайж байна"></label>
@@ -721,6 +725,8 @@
           </div>
           <div class="actions-row"><button class="btn sm" id="room-create-submit" type="submit">Өрөө үүсгэх</button><span class="small muted" id="room-create-message" aria-live="polite">Өрөө үүсгэхийн тулд нэвтэрнэ үү.</span></div>
         </form>
+          </section>
+        </div>
         <div class="room-code-join">
           <label>Хувийн өрөөнд урилгын кодоор нэгдэх<input id="room-invite-room-id" placeholder="Өрөөний ID" autocomplete="off"></label>
           <label>Урилгын код<input id="room-invite-code" maxlength="40" placeholder="Урилгын код" autocomplete="off"></label>
