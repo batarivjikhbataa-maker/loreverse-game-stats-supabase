@@ -96,7 +96,28 @@
     return data;
   }
 
+  function mountUnifiedProfileDashboard() {
+    const profile = $("sec-profiles");
+    const library = $("sec-library");
+    const stats = $("sec-stats");
+    const libraryMount = $("profile-library-mount");
+    const statsMount = $("profile-stats-mount");
+    if (!profile || !library || !stats || !libraryMount || !statsMount) return;
+    const top = profile.querySelector(".profile-top-header");
+    if (top) top.id = "profile-overview";
+    while (library.firstChild) libraryMount.appendChild(library.firstChild);
+    while (stats.firstChild) statsMount.appendChild(stats.firstChild);
+    library.remove();
+    stats.remove();
+    const steamPanel = $("steam-profile-fetch-btn")?.closest(".panel");
+    if (steamPanel) steamPanel.id = "profile-steam-details";
+    document.querySelectorAll('[data-goto="library"], [data-goto="stats"]').forEach(button => {
+      button.dataset.goto = "profiles";
+    });
+  }
+
   function switchSection(name) {
+    if (name === "library" || name === "stats") name = "profiles";
     document.querySelectorAll(".app-section").forEach(sec => {
       sec.hidden = sec.id !== "sec-" + name;
     });
@@ -2719,6 +2740,7 @@
   }
 
   async function init() {
+    mountUnifiedProfileDashboard();
     bindEvents();
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace("#", "");
