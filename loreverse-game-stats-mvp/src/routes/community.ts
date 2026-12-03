@@ -10,8 +10,20 @@ const postSchema = z.object({
   spoilerLevel: z.enum(["none","minor","major"]).default("none")
 }).strict();
 const commentSchema = z.object({ body: z.string().trim().min(1).max(1500) }).strict();
-// Commercial posts are reserved for Marketplace; reject common direct-sale language.
-const commercialPattern = /\b(sell|selling|buy|buying|for sale|account for sale|wts|wtb)\b|зарна|зарнаа|зарж|худалдан ав|худалдаж ав|данс зар|аккаунт зар|үнэ тохир|үнэ нь|солилцоно|арилжина/i;
+// Community is for discussion only. Sales, service promotion and referral advertising belong elsewhere.
+const commercialPatterns = [
+  /\\b(sell|selling|buy|buying|for\\s+sale|account\\s+for\\s+sale|wts|wtb|promo(code)?|discount|coupon|sponsor(ed)?|advertis(e|ement|ing))\\b/i,
+  /зар(на|наа|ж|ж байна|на уу)|худалдан ав|худалдаж ав|данс(аа)? зар|аккаунт(аа)? зар|үнэ( нь)? тохир|үнэ бич|зарын|зар тавих|борлуул(на|алт)|үйлчилгээ санал|сурталчилгаа|хямдрал|урамшуулал|купон|промо код/i,
+  /солилц(оно|ъё)|арилж(ина|ъя)|захиалга ав|үйлчилгээ авна|үйлчилгээ үзүүлнэ/i
+];
+const promotionalContactPattern = /(https?:\\/\\/|www\\.|t\\.me\\/|discord\\.gg\\/|facebook\\.com\\/|instagram\\.com\\/|telegram|whatsapp|dm me|inbox me|личкээр|чатаар холбогд|холбоо бариарай)/i;
+
+function isCommunityAdOrSale(value: string): boolean {
+  const normalized = value.normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").replace(/[\\s\\p{P}]+/gu, " ").trim();
+  if (commercialPatterns.some(pattern => pattern.test(normalized))) return true;
+  // Contact links combined with commercial intent are treated as advertising.
+  return promotionalContactPattern.test(value) && /(зар|зарна|үнэ|худалда|борлуул|үйлчилгээ|захиалга|promo|discount|sell|buy|sale)/i.test(normalized);
+}
 
 export function createCommunityRouter(provider: SupabaseProvider) {
   const router = express.Router();
@@ -51,7 +63,7 @@ export function createCommunityRouter(provider: SupabaseProvider) {
   router.post("/posts", requireAuth, async (req,res,next) => {
     const parsed=postSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Нийтлэлийн мэдээлэл буруу байна."});
-    if(commercialPattern.test(parsed.data.body)) return res.status(400).json({error:"Худалдах, худалдан авах зар Нийгэмлэгт оруулахгүй. Marketplace ашиглана уу."});
+    if(isCommunityAdOrSale(parsed.data.body)) return res.status(400).json({error:"Худалдах, худалдан авах зар Нийгэмлэгт оруулахгүй. Marketplace ашиглана уу."});
     try {
       const {data,error}=await req.userDb!.from("community_posts").insert({
         author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
@@ -65,7 +77,7 @@ export function createCommunityRouter(provider: SupabaseProvider) {
   router.post("/posts/:postId/comments", requireAuth, async (req,res,next)=>{
     const parsed=commentSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Сэтгэгдэл 1–1500 тэмдэгт байх ёстой."});
-    if(commercialPattern.test(parsed.data.body)) return res.status(400).json({error:"Худалдааны зар, санал сэтгэгдэлд оруулахыг хориглоно."});
+    if(isCommunityAdOrSale(parsed.data.body)) return res.status(400).json({error:"Худалдааны зар, санал сэтгэгдэлд оруулахыг хориглоно."});
     try{
       const {data,error}=await req.userDb!.from("community_post_comments").insert({
         post_id:req.params.postId,author_id:req.authUser!.id,body:parsed.data.body,status:"published"
