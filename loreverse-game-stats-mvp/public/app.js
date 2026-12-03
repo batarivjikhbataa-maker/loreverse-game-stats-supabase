@@ -2007,13 +2007,14 @@
       const playerIdentifier = $("account-profile-game-uid").value.trim();
       const msg = $("account-profile-uid-msg");
       if (!state.session) return openAuthModal("signin");
-      if (!["cs2", "dota2"].includes(gameId)) {
+      if (!["cs2", "dota2", "genshin_impact"].includes(gameId)) {
         msg.textContent = "Энэ тоглоомын автомат хайлт холбогдоогүй. UID-г гараар хадгална.";
         msg.className = "small muted";
         return;
       }
-      if (!/^\d{17}$/.test(playerIdentifier)) {
-        msg.textContent = "SteamID64 нь 17 оронтой байх ёстой.";
+      const validUid = gameId === "genshin_impact" ? /^\d{8,10}$/.test(playerIdentifier) : /^\d{17}$/.test(playerIdentifier);
+      if (!validUid) {
+        msg.textContent = gameId === "genshin_impact" ? "Genshin UID нь 8–10 оронтой байх ёстой." : "SteamID64 нь 17 оронтой байх ёстой.";
         msg.className = "small error-text";
         return;
       }
