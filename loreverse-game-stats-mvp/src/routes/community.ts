@@ -104,18 +104,24 @@ export function createCommunityRouter(provider: SupabaseProvider) {
       const onlineIds = [...communityPresence.keys()];
       if (!onlineIds.length) return res.json({ players: [], onlineOnly: true });
       const anon = provider.createAnonClient();
-      const { data, error } = await anon.from("game_profiles")
-        .select("id,user_id,display_name,avatar_url,game_id,game_name,player_identifier,level_rank,bio,created_at")
+      const { data, error } = await anon.from("user_profiles")
+        .select("user_id,display_name,avatar_url,presence_status,playing_game_id,playing_game_name")
         .eq("is_public", true).in("user_id", onlineIds)
-        .order("created_at", { ascending: false }).limit(60);
+        .order("display_name", { ascending: true }).limit(60);
       if (error) return res.status(400).json({ error: error.message });
       res.setHeader("Cache-Control", "no-store");
-      res.json({ onlineOnly: true, players: (data ?? []).map((row: any) => ({
-        id: row.id, userId: row.user_id, displayName: row.display_name,
-        avatarUrl: row.avatar_url ?? "", gameId: row.game_id, gameName: row.game_name,
-        playerIdentifier: row.player_identifier, levelRank: row.level_rank ?? "",
-        bio: row.bio ?? "", createdAt: row.created_at, online: true
-      })) });
+      res.json({ onlineOnly: true, players: (data ?? [])
+        .filter((row: any) => row.presence_status !== "invisible")
+        .map((row: any) => {
+          const status = ["online", "away", "dnd", "playing"].includes(row.presence_status) ? row.presence_status : "online";
+          return {
+            userId: row.user_id, displayName: row.display_name || "LOREVERSE тоглогч",
+            avatarUrl: row.avatar_url ?? "", presenceStatus: status,
+            gameId: status === "playing" ? row.playing_game_id : null,
+            gameName: status === "playing" ? row.playing_game_name : null,
+            online: true
+          };
+        }) });
     } catch (e) { next(e); }
   });
   return router;
