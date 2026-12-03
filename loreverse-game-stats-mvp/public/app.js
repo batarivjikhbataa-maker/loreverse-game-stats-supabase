@@ -62,6 +62,8 @@
     communityPlayers: [],
     communityRooms: [],
     activeCommunityRoomId: null,
+    communityFeedMode: "global",
+    communityFeedPosts: [],
     activeCommunityRoom: null,
     communityRoomMessages: [],
     roomRealtimeChannel: null,
@@ -1806,6 +1808,9 @@
     await stopRoomVoiceChat();
     state.activeCommunityRoomId = roomId;
     state.activeCommunityRoom = room;
+    state.communityFeedMode = "room";
+    await loadCommunityRoomPosts(roomId);
+    updateCommunityFeedTabs();
     const panel = $("room-chat-panel");
     panel.classList.add("is-active");
     panel.innerHTML = '<div class="muted small">Чат ачаалж байна…</div>';
@@ -1976,12 +1981,33 @@
     }).join("");
   }
 
+  async function loadCommunityRoomPosts(roomId) {
+    const el=$("community-post-list");
+    if(el) el.innerHTML='<div class="muted small">Өрөөний нийтлэлүүд ачаалж байна…</div>';
+    try {
+      const data=await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/posts");
+      state.communityFeedPosts=data.posts||[];
+      renderCommunity();
+    } catch(err) {
+      if(el) el.innerHTML='<div class="empty-box">'+esc(err.message)+'</div>';
+    }
+  }
+
+  function updateCommunityFeedTabs() {
+    const globalTab=$("community-global-tab"), roomTab=$("community-room-tab"), context=$("community-feed-context");
+    const inRoom=state.communityFeedMode==="room" && Boolean(state.activeCommunityRoomId);
+    if(globalTab){globalTab.classList.toggle("is-active",!inRoom);globalTab.classList.toggle("secondary",inRoom);globalTab.setAttribute("aria-selected",String(!inRoom));}
+    if(roomTab){roomTab.disabled=!state.activeCommunityRoomId;roomTab.classList.toggle("is-active",inRoom);roomTab.classList.toggle("secondary",!inRoom);roomTab.setAttribute("aria-selected",String(inRoom));}
+    if(context) context.textContent=inRoom ? "Өрөө: "+(state.activeCommunityRoom?.title||"Сонгосон өрөө")+" · Зөвхөн энэ өрөөний нийтлэл" : "Ерөнхий нийтлэлүүд";
+  }
+
   function renderCommunity() {
     const el = $("community-post-list");
     if (!el) return;
     const q = ($("comm-search")?.value || "").trim().toLocaleLowerCase();
     const game = $("comm-filter-game")?.value || "";
-    const posts = state.communityPosts.filter(p =>
+    const sourcePosts = state.communityFeedMode === "room" ? (state.communityFeedPosts || []) : state.communityPosts;
+    const posts = sourcePosts.filter(p =>
       (!game || p.gameSlug === game) &&
       (!q || (p.body + " " + (p.gameSlug || "") + " " + (p.author?.display_name || p.author?.username || "")).toLocaleLowerCase().includes(q))
     );
@@ -3090,6 +3116,9 @@
       loadMarketplace().catch(err => showGlobalNotice(err.message, "error"));
     };
     $("comm-search-btn").onclick = renderCommunity;
+    $("community-global-tab").onclick = () => { state.communityFeedMode="global"; updateCommunityFeedTabs(); renderCommunity(); };
+    $("community-room-tab").onclick = () => { if(!state.activeCommunityRoomId)return; state.communityFeedMode="room"; updateCommunityFeedTabs(); loadCommunityRoomPosts(state.activeCommunityRoomId); };
+    updateCommunityFeedTabs();
     $("community-refresh-btn").onclick = () => loadCommunity().catch(err => showGlobalNotice(err.message,"error"));
     $("rooms-refresh-btn").onclick = () => loadCommunityRooms().catch(err => showGlobalNotice(err.message,"error"));
     $("room-create-open-btn").onclick = () => {
@@ -3212,6 +3241,7 @@
           body,
           gameSlug:$("community-post-game").value,
           category:$("community-post-category").value,
+          roomId:state.communityFeedMode === "room" ? state.activeCommunityRoomId : null,
           spoilerLevel:"none",
           media
         })});
