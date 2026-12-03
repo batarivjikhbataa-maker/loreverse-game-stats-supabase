@@ -43,17 +43,20 @@
       if (value == null) return "—";
       const n = Number(value);
       if (!Number.isFinite(n)) return esc(value);
-      if (percentageStats.has(String(key))) return (n * 100).toFixed(1) + "%";
+      const prop = String(key || "");
+      if (percentageStats.has(prop)) return (n * 100).toFixed(1) + "%";
+      if (/PERCENT|CRITICAL|CHARGE_EFFICIENCY|ADD_HURT|HEAL_ADD|HEALED_ADD|SHIELD_COST_REDUCTION/.test(prop)) return n.toFixed(1) + "%";
       return n.toLocaleString("en-US",{maximumFractionDigits:1});
     };
     const propLabel = key => propLabels[key] || String(key || "Үзүүлэлт").replace(/^FIGHT_PROP_/,"").replaceAll("_"," ");
     const characterName = c => {
-      const key = String(c.assetName || "").replace(/^UI_AvatarIcon_/,"").replace(/_(?:[A-Z]\d+|Costume\d+).*$/,"");
+      const key = String(c.assetName || "").replace(/^UI_AvatarIcon_/,"").replace(/^Side_/,"").replace(/_(?:[A-Z]\d+|Costume\d+).*$/,"");
       const names = {
         RaidenShogun:"Raiden Shogun",KamisatoAyaka:"Kamisato Ayaka",KamisatoAyato:"Kamisato Ayato",
         KaedeharaKazuha:"Kaedehara Kazuha",SangonomiyaKokomi:"Sangonomiya Kokomi",HuTao:"Hu Tao",
         YaeMiko:"Yae Miko",AratakiItto:"Arataki Itto",KujouSara:"Kujou Sara",YunJin:"Yun Jin",
-        ShikanoinHeizou:"Shikanoin Heizou",TravelerBoy:"Aether",TravelerGirl:"Lumine"
+        ShikanoinHeizou:"Shikanoin Heizou",PlayerBoy:"Аялагч (Эрэгтэй)",PlayerGirl:"Аялагч (Эмэгтэй)",
+        TravelerBoy:"Аялагч (Эрэгтэй)",TravelerGirl:"Аялагч (Эмэгтэй)"
       };
       return names[key] || key.replace(/([a-z])([A-Z])/g,"$1 $2") || "Genshin дүр";
     };
