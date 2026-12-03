@@ -2378,3 +2378,6 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .onboarding-actions{display:flex;gap:10px;margin-top:14px}
 .onboarding-actions .btn{flex:1}
 @media(max-width:560px){.onboarding-games{grid-template-columns:1fr}.onboarding-card{padding:16px}.onboarding-actions{flex-direction:column}}
+
+.profile-lookup-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-4px}
+.profile-lookup-row .small{flex:1;min-width:220px}
