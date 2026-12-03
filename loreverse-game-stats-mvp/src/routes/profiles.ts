@@ -328,6 +328,29 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
   });
 
   // Public Steam profile lookup for CS2 / Dota 2. This does not verify ownership.
+  // Cached Enka game-data dictionaries resolve numeric text hashes into readable names.
+  type GenshinReferenceData = { locs: Record<string, any>; avatars: Record<string, any>; weapons: Record<string, any>; relics: Record<string, any> };
+  let genshinReferenceCache: { expiresAt: number; data: GenshinReferenceData } | null = null;
+  const getGenshinReferenceData = async (): Promise<GenshinReferenceData> => {
+    if (genshinReferenceCache && genshinReferenceCache.expiresAt > Date.now()) return genshinReferenceCache.data;
+    const base = "https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi/";
+    const fetchJson = async (url: string) => {
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("Genshin reference data unavailable");
+      return response.json();
+    };
+    const [locs, avatars, weapons, relics] = await Promise.all([
+      fetchJson(base + "locs.json"), fetchJson(base + "avatars.json"),
+      fetchJson(base + "weapons.json"), fetchJson(base + "relics.json")
+    ]);
+    const data = { locs: (locs as any).en || {}, avatars: avatars as Record<string, any>,
+      weapons: weapons as Record<string, any>, relics: relics as Record<string, any> };
+    genshinReferenceCache = { data, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+    return data;
+  };
+  const localizeGenshinHash = (locs: Record<string, any>, hash: unknown): string | null =>
+    hash == null ? null : (locs[String(hash)] == null ? null : String(locs[String(hash)]));
+
   router.post("/lookup", requireAuth, async (req, res) => {
     const gameId = typeof req.body?.gameId === "string" ? req.body.gameId : "";
     const steamId = typeof req.body?.playerIdentifier === "string" ? req.body.playerIdentifier.trim() : "";
@@ -347,51 +370,90 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
         if (!response.ok) return res.status(502).json({ error: `Genshin мэдээллийн эх сурвалж алдаа буцаалаа (${response.status}).` });
         const data = await response.json() as Record<string, any>;
         const player = data.playerInfo || {};
+        const reference = await getGenshinReferenceData().catch(() => null);
+        const locs = reference?.locs || {};
+        const avatarCatalog = reference?.avatars || {};
+        const weaponCatalog = reference?.weapons || {};
+        const relicCatalog = reference?.relics || {};
         const characters = Array.isArray(data.avatarInfoList) ? data.avatarInfoList.slice(0, 12).map((c: any) => {
           const props = c.fightPropMap || {};
           const weapon = (c.equipList || []).find((e: any) => e.weapon);
           const artifacts = (c.equipList || []).filter((e: any) => e.reliquary);
+          const avatarMeta = avatarCatalog[String(c.avatarID ?? c.avatarId)] || {};
           const valueOf = (item: any) => item?.propValue ?? item?.statValue ?? null;
           const affixValues = weapon?.weapon?.affixMap ? Object.values(weapon.weapon.affixMap) : [];
           const levelValue = c.propMap?.["4001"]?.val ?? c.propMap?.["4001"]?.ival ?? c.level ?? null;
+          const weaponMeta = weapon ? weaponCatalog[String(weapon.itemId)] || {} : {};
+          const weaponName = weapon ? (localizeGenshinHash(locs, weapon.flat?.nameTextHashMap) ||
+            localizeGenshinHash(locs, weaponMeta.NameTextMapHash)) : null;
+          const talents = (Array.isArray(avatarMeta.SkillOrder) ? avatarMeta.SkillOrder : Object.keys(c.skillLevelMap || {}).map(Number))
+            .map((skillId: number, index: number) => ({
+              id: String(skillId),
+              name: ["Энгийн довтолгоо", "Элемент ур чадвар", "Элемент тэсрэлт"][index] || ("Нэмэлт чадвар " + (index + 1)),
+              level: c.skillLevelMap?.[String(skillId)] ?? c.skillLevelMap?.[skillId] ?? null,
+              icon: avatarMeta.Skills?.[String(skillId)] || null
+            })).filter((talent: any) => talent.level != null);
           return {
             avatarId: c.avatarID ?? c.avatarId ?? null,
+            name: localizeGenshinHash(locs, avatarMeta.NameTextMapHash) ||
+              String(avatarMeta.SideIconName || "").replace(/^.*Side_/, "").replace(/\.png$/, "").replace(/^PlayerBoy$/, "Traveler"),
+            element: avatarMeta.Element ?? null,
+            weaponType: avatarMeta.WeaponType ?? null,
+            rarity: avatarMeta.QualityType === "QUALITY_ORANGE" ? 5 : avatarMeta.QualityType === "QUALITY_PURPLE" ? 4 : null,
             level: levelValue == null ? null : Number(levelValue),
             ascension: c.propMap?.["1002"]?.val ?? c.propMap?.["1002"]?.ival ?? null,
             constellation: Array.isArray(c.talentIdList) ? c.talentIdList.length : 0,
             friendship: c.fetterInfo?.expLevel ?? null,
             talentLevels: c.skillLevelMap || {},
+            talents,
             stats: {
               hp: props["2"] ?? null, baseHp: props["1"] ?? null,
               atk: props["5"] ?? null, baseAtk: props["4"] ?? null,
               def: props["8"] ?? null, baseDef: props["7"] ?? null,
               critRate: props["20"] ?? null, critDmg: props["22"] ?? null,
               energyRecharge: props["23"] ?? null, elementalMastery: props["28"] ?? null,
+              healingBonus: props["26"] ?? null, incomingHealingBonus: props["27"] ?? null,
+              physicalResistance: props["29"] ?? null,
               physicalDamage: props["30"] ?? null,
               pyroDamage: props["40"] ?? null, electroDamage: props["41"] ?? null,
               hydroDamage: props["42"] ?? null, dendroDamage: props["43"] ?? null,
               anemoDamage: props["44"] ?? null, geoDamage: props["45"] ?? null,
-              cryoDamage: props["46"] ?? null
+              cryoDamage: props["46"] ?? null,
+              pyroResistance: props["50"] ?? null, electroResistance: props["51"] ?? null,
+              hydroResistance: props["52"] ?? null, dendroResistance: props["53"] ?? null,
+              anemoResistance: props["54"] ?? null, geoResistance: props["55"] ?? null,
+              cryoResistance: props["56"] ?? null, shieldStrength: props["81"] ?? null
             },
             weapon: weapon ? {
-              id: weapon.itemId, level: weapon.weapon?.level ?? null,
+              id: weapon.itemId, name: weaponName, level: weapon.weapon?.level ?? null,
               ascension: weapon.weapon?.promoteLevel ?? null,
               refinement: affixValues.length ? Number(affixValues[0]) + 1 : null,
-              rarity: weapon.flat?.rankLevel ?? null, icon: weapon.flat?.icon ?? null
-            } : null,
-            artifacts: artifacts.map((a: any) => ({
-              id: a.itemId, level: a.reliquary?.level ?? null,
-              rarity: a.flat?.rankLevel ?? null,
-              setNameHash: a.flat?.setNameTextHashMap ?? null,
-              icon: a.flat?.icon ?? null, slot: a.flat?.equipType ?? null,
-              mainStat: a.flat?.reliquaryMainstat ? {
-                propId: a.flat.reliquaryMainstat.mainPropId ?? null,
-                value: valueOf(a.flat.reliquaryMainstat)
-              } : null,
-              substats: (a.flat?.reliquarySubstats || []).map((item: any) => ({
+              rarity: weapon.flat?.rankLevel ?? weaponMeta.Rarity ?? null,
+              icon: weapon.flat?.icon ?? weaponMeta.Icon?.replace(/^\/ui\//, "").replace(/\.png$/, "") ?? null,
+              stats: Array.isArray(weapon.flat?.weaponStats) ? weapon.flat.weaponStats.map((item: any) => ({
                 propId: item.appendPropId ?? item.propId ?? null, value: valueOf(item)
-              }))
-            }))
+              })) : [],
+              baseAttack: weaponMeta.BaseProps?.["4"] ?? null
+            } : null,
+            artifacts: artifacts.map((a: any) => {
+              const relicMeta = relicCatalog.Items?.[String(a.itemId)] || {};
+              const setMeta = relicCatalog.Sets?.[String(relicMeta.SetId)] || {};
+              return {
+                id: a.itemId, name: localizeGenshinHash(locs, a.flat?.nameTextHashMap),
+                level: a.reliquary?.level ?? null,
+                rarity: a.flat?.rankLevel ?? relicMeta.Rarity ?? null,
+                setId: relicMeta.SetId ?? null,
+                setName: localizeGenshinHash(locs, setMeta.Name) || localizeGenshinHash(locs, a.flat?.setNameTextHashMap),
+                icon: a.flat?.icon ?? null, slot: a.flat?.equipType ?? null,
+                mainStat: a.flat?.reliquaryMainstat ? {
+                  propId: a.flat.reliquaryMainstat.mainPropId ?? null,
+                  value: valueOf(a.flat.reliquaryMainstat)
+                } : null,
+                substats: (a.flat?.reliquarySubstats || []).map((item: any) => ({
+                  propId: item.appendPropId ?? item.propId ?? null, value: valueOf(item)
+                }))
+              };
+            })
           };
         }) : [];
         const showList = Array.isArray(player.showAvatarInfoList) ? player.showAvatarInfoList : [];
