@@ -98,8 +98,8 @@
     <section id="sec-dashboard" class="app-section">
       <div class="section-header">
         <div>
-          <h2>Тоглоомын хянах самбар</h2>
-          <p class="muted small">Таны LOREVERSE Game платформын нэгдсэн төлөв ба үндсэн хэсгүүд</p>
+          <h2>Тоглоомын сангийн тойм</h2>
+          <p class="muted small">Нийт тоглоом болон төрлөөр ангилсан каталогийн тойм</p>
         </div>
         <div class="actions-row">
           <button class="btn sm" type="button" data-goto="library">+ Тоглоом нэмэх</button>
@@ -107,28 +107,21 @@
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <article class="kpi-card">
-          <div class="kpi-label">Тоглоомын сан</div>
-          <div class="kpi-value tabular" id="kpi-library">0</div>
-          <div class="kpi-sub">Бүртгэсэн нийт тоглоом</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Тоглоомын профайл</div>
-          <div class="kpi-value tabular" id="kpi-profiles">0</div>
-          <div class="kpi-sub">Идэвхтэй тоглогчийн профайл</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Нийт тоглосон цаг</div>
-          <div class="kpi-value tabular" id="kpi-hours">0.0 ц</div>
-          <div class="kpi-sub" id="kpi-stats-breakdown">Баталгаажсан: 0 · Гараар: 0</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Миний зарууд</div>
-          <div class="kpi-value tabular" id="kpi-listings">0</div>
-          <div class="kpi-sub">Game Marketplace бүртгэл</div>
-        </article>
-      </div>
+      <section class="panel game-category-panel" aria-labelledby="game-category-title">
+        <div class="section-header">
+          <div>
+            <h3 id="game-category-title">Тоглоомын төрөл</h3>
+            <p class="muted small">Каталогт байгаа тоглоомуудыг төрлөөр нь ангилсан байдал</p>
+          </div>
+          <div class="category-total">
+            <strong id="dash-total-games">0</strong>
+            <span class="muted small">Нийт тоглоом</span>
+          </div>
+        </div>
+        <div id="dash-game-categories" class="game-category-grid">
+          <div class="muted small">Тоглоомын каталог ачаалж байна…</div>
+        </div>
+      </section>
 
       <div class="grid-2">
         <article class="panel">
