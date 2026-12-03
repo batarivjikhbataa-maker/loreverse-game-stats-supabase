@@ -2016,6 +2016,49 @@
     if (results[0].status === "rejected") throw results[0].reason;
   }
 
+  async function loadCommunityRoomMembers(roomId) {
+    const panel=$("community-room-members-panel");
+    const list=$("community-room-members-list");
+    const title=$("community-room-members-title");
+    if(!panel||!list)return;
+    if(state.communityFeedMode!=="room" || state.activeCommunityRoomId!==roomId){
+      panel.hidden=true;list.innerHTML="";return;
+    }
+    panel.hidden=false;
+    if(title)title.textContent="Өрөөний гишүүд";
+    list.innerHTML='<div class="muted small">Гишүүдийг ачаалж байна…</div>';
+    try{
+      const data=await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/members");
+      if(state.activeCommunityRoomId!==roomId || state.communityFeedMode!=="room")return;
+      const members=data.members||[];
+      if(title)title.textContent="Гишүүд · "+members.length;
+      const roleNames={owner:"Эзэмшигч",admin:"Админ",moderator:"Модератор",member:"Гишүүн"};
+      list.innerHTML=members.map(m=>{
+        const profile=m.profile||{};
+        const name=profile.display_name||profile.username||"LOREVERSE тоглогч";
+        const avatar=safeHttps(profile.avatar_url||"");
+        const role=m.isOwner?"owner":m.role;
+        const face=avatar?'<img class="room-member-avatar" src="'+esc(avatar)+'" alt="" loading="lazy">':'<span class="room-member-avatar room-member-fallback">'+esc(name.slice(0,1).toUpperCase())+'</span>';
+        return '<button class="room-member-card" type="button" data-room-member="'+esc(m.user_id)+'" aria-label="'+esc(name)+' профайл харах">'+face+'<span class="room-member-copy"><strong>'+esc(name)+'</strong><small>'+esc(roleNames[role]||"Гишүүн")+'</small></span></button>';
+      }).join("")||'<div class="empty-box">Одоогоор гишүүн алга.</div>';
+      list.querySelectorAll("[data-room-member]").forEach(btn=>btn.onclick=()=>{
+        const member=members.find(m=>m.user_id===btn.dataset.roomMember);
+        if(!member)return;
+        const profile=member.profile||{},role=member.isOwner?"owner":member.role;
+        const name=profile.display_name||profile.username||"LOREVERSE тоглогч";
+        const modal=document.createElement("div");modal.className="room-member-profile-backdrop";
+        const avatar=safeHttps(profile.avatar_url||"");
+        modal.innerHTML='<section class="room-member-profile-dialog" role="dialog" aria-modal="true" aria-label="Гишүүний профайл"><button type="button" class="room-member-profile-close" aria-label="Хаах">×</button>'+(avatar?'<img class="room-member-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="room-member-profile-avatar room-member-fallback">'+esc(name.slice(0,1).toUpperCase())+'</div>')+'<strong>'+esc(name)+'</strong>'+(profile.username?'<span class="muted small">@'+esc(profile.username)+'</span>':'')+'<span class="room-member-profile-role">'+esc(roleNames[role]||"Гишүүн")+'</span></section>';
+        document.body.append(modal);
+        const close=()=>modal.remove();
+        modal.querySelector(".room-member-profile-close").onclick=close;
+        modal.addEventListener("click",e=>{if(e.target===modal)close();});
+      });
+    }catch(err){
+      if(state.activeCommunityRoomId===roomId){list.innerHTML='<div class="empty-box">'+esc(err.message||"Гишүүд ачаалж чадсангүй.")+'</div>';}
+    }
+  }
+
   function renderCommunityPlayers() {
     const el = $("community-player-list");
     if (!el) return;
@@ -2063,6 +2106,11 @@
     const globalTab=$("community-global-tab"), roomTab=$("community-room-tab"), context=$("community-feed-context");
     const inRoom=state.communityFeedMode==="room" && Boolean(state.activeCommunityRoomId);
     updateCommunityEmojiPicker();
+    const memberPanel=$("community-room-members-panel");
+    if(memberPanel){
+      if(inRoom && state.activeCommunityRoomId) loadCommunityRoomMembers(state.activeCommunityRoomId);
+      else {memberPanel.hidden=true;const memberList=$("community-room-members-list");if(memberList)memberList.innerHTML="";}
+    }
     if(globalTab){globalTab.classList.toggle("is-active",!inRoom);globalTab.classList.toggle("secondary",inRoom);globalTab.setAttribute("aria-selected",String(!inRoom));}
     if(roomTab){roomTab.disabled=!state.activeCommunityRoomId;roomTab.classList.toggle("is-active",inRoom);roomTab.classList.toggle("secondary",!inRoom);roomTab.setAttribute("aria-selected",String(inRoom));}
     if(context) context.textContent=inRoom ? "Өрөө: "+(state.activeCommunityRoom?.title||"Сонгосон өрөө")+" · Зөвхөн энэ өрөөний нийтлэл" : "Ерөнхий нийтлэлүүд";
