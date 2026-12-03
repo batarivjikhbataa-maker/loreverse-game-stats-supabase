@@ -1856,7 +1856,7 @@
     const msgBox = $("room-chat-messages");
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
     $("room-leave-btn").onclick = async () => {
-      try { await stopRoomVoiceChat(); await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.classList.remove("is-active"); panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
+      try { await stopRoomVoiceChat(); await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; state.communityFeedMode="global"; updateCommunityFeedTabs(); renderCommunity(); panel.classList.remove("is-active"); panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
       catch(err) { showGlobalNotice(err.message,"error"); }
     };
     $("room-voice-join").onclick = async () => {
@@ -3252,7 +3252,8 @@
           communityMediaFiles = [];
           renderCommunityMediaPreview();
           message.textContent = "Нийтлэл амжилттай нийтлэгдлээ.";
-          await loadCommunity();
+          if(state.communityFeedMode === "room" && state.activeCommunityRoomId) await loadCommunityRoomPosts(state.activeCommunityRoomId);
+          else await loadCommunity();
         }
       } catch(err) {
         message.textContent = err.message || "Нийтлэл илгээж чадсангүй. Дахин оролдоно уу.";
