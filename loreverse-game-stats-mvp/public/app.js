@@ -65,6 +65,11 @@
     activeCommunityRoom: null,
     communityRoomMessages: [],
     roomRealtimeChannel: null,
+    roomVoiceChannel: null,
+    roomVoiceStream: null,
+    roomVoicePeers: {},
+    roomCustomEmojis: [],
+    roomMediaFiles: [],
     friendRequests: [],
     friendSearchResults: [],
     steamProfile: null
@@ -1677,17 +1682,86 @@
     };
   }
 
+  async function stopRoomVoiceChat() {
+    Object.values(state.roomVoicePeers || {}).forEach(pc => { try { pc.close(); } catch {} });
+    state.roomVoicePeers = {};
+    if (state.roomVoiceStream) state.roomVoiceStream.getTracks().forEach(track => track.stop());
+    state.roomVoiceStream = null;
+    if (state.roomVoiceChannel && state.supabase) await state.supabase.removeChannel(state.roomVoiceChannel).catch(() => {});
+    state.roomVoiceChannel = null;
+  }
+
+  async function startRoomVoiceChat(roomId) {
+    if (!state.session || !state.supabase?.channel) throw new Error("Дуут чат ашиглахын тулд нэвтэрнэ үү.");
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error("Энэ браузер WebRTC дуудлага дэмжихгүй байна.");
+    await stopRoomVoiceChat();
+    state.roomVoiceStream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    const userId = state.session.user.id;
+    const channel = state.supabase.channel("room-voice-"+roomId,{config:{broadcast:{self:false},presence:{key:userId}}});
+    state.roomVoiceChannel = channel;
+    const sendSignal = (to, signal) => channel.send({type:"broadcast",event:"signal",payload:{from:userId,to,signal}});
+    const makePeer = async peerId => {
+      if (state.roomVoicePeers[peerId]) return state.roomVoicePeers[peerId];
+      const pc = new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+      state.roomVoicePeers[peerId] = pc;
+      state.roomVoiceStream.getTracks().forEach(track => pc.addTrack(track,state.roomVoiceStream));
+      pc.onicecandidate = event => { if(event.candidate) sendSignal(peerId,{type:"ice",candidate:event.candidate}); };
+      pc.ontrack = event => {
+        let audio = document.getElementById("room-voice-audio-"+peerId);
+        if(!audio){audio=document.createElement("audio");audio.id="room-voice-audio-"+peerId;audio.autoplay=true;audio.playsInline=true;document.body.append(audio);}
+        audio.srcObject = event.streams[0]; audio.play().catch(()=>{});
+      };
+      pc.onconnectionstatechange = () => { if(["failed","closed","disconnected"].includes(pc.connectionState)){try{pc.close();}catch{} delete state.roomVoicePeers[peerId];} };
+      return pc;
+    };
+    channel.on("broadcast",{event:"signal"},async({payload})=>{
+      if(!payload || payload.to!==userId || payload.from===userId) return;
+      try{
+        const pc=await makePeer(payload.from), sig=payload.signal;
+        if(sig.type==="offer"){
+          await pc.setRemoteDescription(sig.description);
+          const answer=await pc.createAnswer(); await pc.setLocalDescription(answer);
+          await sendSignal(payload.from,{type:"answer",description:pc.localDescription});
+        }else if(sig.type==="answer" && pc.signalingState==="have-local-offer"){
+          await pc.setRemoteDescription(sig.description);
+        }else if(sig.type==="ice" && sig.candidate){
+          await pc.addIceCandidate(sig.candidate);
+        }
+      }catch(err){console.warn("Room voice signaling:",err);}
+    }).on("presence",{event:"sync"},async()=>{
+      const peers=channel.presenceState();
+      for(const peerId of Object.keys(peers)){
+        if(peerId===userId || peerId<userId || state.roomVoicePeers[peerId]) continue;
+        try{
+          const pc=await makePeer(peerId), offer=await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await sendSignal(peerId,{type:"offer",description:pc.localDescription});
+        }catch(err){console.warn("Room voice offer:",err);}
+      }
+      const count=Object.keys(peers).length;
+      const status=$("room-voice-status-text");
+      if(status) status.textContent=count+" холбогдсон";
+    }).subscribe(async status=>{
+      if(status==="SUBSCRIBED") await channel.track({user_id:userId,joined_at:new Date().toISOString()});
+    });
+  }
+
   async function openCommunityRoom(roomId) {
     const room = state.communityRooms.find(r => r.id === roomId);
     if (!room) return;
+    await stopRoomVoiceChat();
     state.activeCommunityRoomId = roomId;
     state.activeCommunityRoom = room;
     const panel = $("room-chat-panel");
     panel.classList.add("is-active");
     panel.innerHTML = '<div class="muted small">Чат ачаалж байна…</div>';
     try {
-      const data = await api("/api/community/rooms/"+encodeURIComponent(roomId)+"/messages");
+      const [data,emojiData] = await Promise.all([
+        api("/api/community/rooms/"+encodeURIComponent(roomId)+"/messages"),
+        api("/api/community/rooms/"+encodeURIComponent(roomId)+"/emojis")
+      ]);
       state.communityRoomMessages = data.messages || [];
+      state.roomCustomEmojis = emojiData.emojis || [];
       renderCommunityRoomChat();
       if (state.roomRealtimeChannel && state.supabase) {
         await state.supabase.removeChannel(state.roomRealtimeChannel).catch(() => {});
@@ -1711,28 +1785,65 @@
     const panel = $("room-chat-panel");
     if (!room || !panel) return;
     const messages = state.communityRoomMessages || [];
-    panel.innerHTML = `<div class="room-chat-header"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)} · ${esc(room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө")}</div></div><button type="button" class="btn secondary sm" id="room-leave-btn">Гарах</button></div>
-      <div class="room-chat-messages" id="room-chat-messages">${messages.length ? messages.map(m => `<div class="room-message"><strong>${esc(m.author?.display_name || m.author?.username || "Тоглогч")}</strong><p>${esc(m.body)}</p><time>${new Date(m.created_at).toLocaleString("mn-MN")}</time></div>`).join("") : '<div class="muted small">Эхний мессежийг бичээрэй.</div>'}</div>
-      <div class="room-voice-status"><span class="voice-status-dot"></span><span>Дуут чат: дараагийн шатанд LiveKit холболт идэвхжинэ.</span><button type="button" class="btn secondary sm" disabled title="Дуут чатны серверийн тохиргоо хийгдээгүй">Микрофон</button></div>
-      <form id="room-message-form" class="room-message-form"><input id="room-message-input" maxlength="1500" required placeholder="Багтаа мессеж бичих…"><button class="btn sm" type="submit">Илгээх</button></form>`;
+    const mediaHtml = media => (media||[]).map(item => item.type==="video"
+      ? `<video class="room-message-media" controls playsinline preload="metadata" src="${esc(safeHttps(item.url))}"></video>`
+      : `<img class="room-message-media" loading="lazy" src="${esc(safeHttps(item.url))}" alt="Өрөөний зураг">`).join("");
+    const canManageEmojis = room.createdBy===state.session?.user?.id || ["owner","admin"].includes(room.role);
+    panel.innerHTML = `<div class="room-chat-header"><div><strong>${esc(room.title)}</strong><div class="small muted">${esc(room.gameName)} · ${esc(room.visibility === "private" ? "Хувийн өрөө" : "Нээлттэй өрөө")}</div></div><div class="room-header-tools">${canManageEmojis?'<button type="button" class="btn secondary sm" id="room-emoji-manage">Өрөөний эможи</button>':""}<button type="button" class="btn secondary sm" id="room-leave-btn">Гарах</button></div></div>
+      <div id="room-emoji-manager" class="room-emoji-manager" hidden><strong>Энэ өрөөний эможи</strong><div class="room-custom-emoji-list">${(state.roomCustomEmojis||[]).map(em=>`<span><img src="${esc(safeHttps(em.image_url))}" alt=""><small>${esc(em.name)}</small>${canManageEmojis?`<button type="button" data-room-emoji-delete="${esc(em.id)}" aria-label="Устгах">×</button>`:""}</span>`).join("")||'<small class="muted">Одоогоор эможи нэмээгүй.</small>'}</div>${canManageEmojis?'<form id="room-emoji-form"><input name="name" maxlength="32" required placeholder="Эможигийн нэр"><input name="file" type="file" accept="image/png,image/gif,image/webp" required><button class="btn secondary sm" type="submit">Эможи нэмэх</button><small class="muted">PNG/GIF/WEBP · 512KB хүртэл</small></form>':""}</div>
+      <div class="room-chat-messages" id="room-chat-messages">${messages.length ? messages.map(m => `<div class="room-message"><strong>${esc(m.author?.display_name || m.author?.username || "Тоглогч")}</strong><p>${esc(m.body||"")}</p>${mediaHtml(m.media)}<time>${new Date(m.created_at).toLocaleString("mn-MN")}</time></div>`).join("") : '<div class="muted small">Эхний мессежийг бичээрэй.</div>'}</div>
+      <div class="room-voice-status"><span class="voice-status-dot"></span><span id="room-voice-status-text">Дуут чат холбогдоогүй</span><button type="button" class="btn secondary sm" id="room-voice-join">Дуут чатад нэгдэх</button><button type="button" class="btn secondary sm" id="room-voice-leave" hidden>Дуудлагаас гарах</button></div>
+      <form id="room-message-form" class="room-message-form"><input id="room-message-input" maxlength="1500" placeholder="Багтаа мессеж бичих…"><label class="room-media-pick">Зураг / Видео<input id="room-message-media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple></label><button class="btn sm" type="submit">Илгээх</button></form><small class="muted room-upload-note">Зураг 8MB · Видео 40MB · Нэг мессежид 6 файл хүртэл</small>`;
     const msgBox = $("room-chat-messages");
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
     $("room-leave-btn").onclick = async () => {
-      try { await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.classList.remove("is-active"); panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
+      try { await stopRoomVoiceChat(); await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/leave",{method:"POST",body:"{}"}); if(state.roomRealtimeChannel&&state.supabase){await state.supabase.removeChannel(state.roomRealtimeChannel).catch(()=>{});state.roomRealtimeChannel=null;} state.activeCommunityRoomId=null; state.activeCommunityRoom=null; panel.classList.remove("is-active"); panel.innerHTML='<div class="room-chat-empty"><strong>Өрөөнөөс гарлаа</strong></div>'; await loadCommunityRooms(); }
       catch(err) { showGlobalNotice(err.message,"error"); }
     };
+    $("room-voice-join").onclick = async () => {
+      const btn=$("room-voice-join"); btn.disabled=true;
+      try { await startRoomVoiceChat(room.id); btn.hidden=true; $("room-voice-leave").hidden=false; }
+      catch(err) { showGlobalNotice(err.message,"error"); btn.disabled=false; }
+    };
+    $("room-voice-leave").onclick = async () => { await stopRoomVoiceChat(); $("room-voice-join").hidden=false; $("room-voice-join").disabled=false; $("room-voice-leave").hidden=true; $("room-voice-status-text").textContent="Дуут чат холбогдоогүй"; };
+    const emojiManage=$("room-emoji-manage"), emojiManager=$("room-emoji-manager");
+    if(emojiManage) emojiManage.onclick=()=>{emojiManager.hidden=!emojiManager.hidden;};
+    const emojiForm=$("room-emoji-form");
+    if(emojiForm) emojiForm.onsubmit=async e=>{
+      e.preventDefault(); const file=emojiForm.elements.file.files[0], name=emojiForm.elements.name.value.trim();
+      if(!file||file.size>512*1024){showGlobalNotice("Эможи 512KB-аас бага PNG/GIF/WEBP файл байна.","error");return;}
+      try{
+        const ext=file.name.split(".").pop().toLowerCase(), storagePath=room.id+"/"+crypto.randomUUID()+"."+ext;
+        const {error}=await state.supabase.storage.from("room-emojis").upload(storagePath,file,{contentType:file.type,upsert:false});
+        if(error)throw error;
+        const {data}=state.supabase.storage.from("room-emojis").getPublicUrl(storagePath);
+        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis",{method:"POST",body:JSON.stringify({name,imageUrl:data.publicUrl,storagePath})});
+        const fresh=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis"); state.roomCustomEmojis=fresh.emojis||[]; renderCommunityRoomChat();
+      }catch(err){showGlobalNotice(err.message,"error");}
+    };
+    panel.querySelectorAll("[data-room-emoji-delete]").forEach(btn=>btn.onclick=async()=>{
+      try{await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis/"+encodeURIComponent(btn.dataset.roomEmojiDelete),{method:"DELETE"});const fresh=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/emojis");state.roomCustomEmojis=fresh.emojis||[];renderCommunityRoomChat();}
+      catch(err){showGlobalNotice(err.message,"error");}
+    });
     $("room-message-form").onsubmit = async e => {
       e.preventDefault();
-      const input=$("room-message-input"), body=input.value.trim();
-      if(!body)return;
+      const input=$("room-message-input"), body=input.value.trim(), files=[...($("room-message-media")?.files||[])];
+      if(!body&&!files.length)return;
+      if(files.length>6){showGlobalNotice("Нэг мессежид 6 хүртэл файл оруулна.","error");return;}
       const submit=e.submitter; if(submit)submit.disabled=true;
       try {
-        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages",{method:"POST",body:JSON.stringify({body})});
-        const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages");
-        state.communityRoomMessages=data.messages||[];
-        renderCommunityRoomChat();
+        const media=await Promise.all(files.map(async file=>{
+          const isVideo=file.type.startsWith("video/"), allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime"].includes(file.type);
+          if(!allowed||file.size>(isVideo?40:8)*1024*1024)throw new Error("Файлын төрөл эсвэл хэмжээ зөвшөөрөгдөхгүй байна.");
+          const ext=file.name.split(".").pop().toLowerCase(), storagePath=room.id+"/"+state.session.user.id+"/"+crypto.randomUUID()+"."+ext;
+          const {error}=await state.supabase.storage.from("room-media").upload(storagePath,file,{contentType:file.type,upsert:false}); if(error)throw error;
+          const {data}=state.supabase.storage.from("room-media").getPublicUrl(storagePath);
+          return {url:data.publicUrl,type:isVideo?"video":"image"};
+        }));
+        await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages",{method:"POST",body:JSON.stringify({body,media})});
+        const data=await api("/api/community/rooms/"+encodeURIComponent(room.id)+"/messages"); state.communityRoomMessages=data.messages||[]; renderCommunityRoomChat();
       } catch(err) { showGlobalNotice(err.message,"error"); }
-      finally { const current=$("room-message-input"); if(current)current.focus(); }
+      finally { const current=$("room-message-input"); if(current)current.focus(); if(submit)submit.disabled=false; }
     };
   }
 
