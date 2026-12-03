@@ -677,6 +677,17 @@
         </div>
         <button class="btn sm" type="button" id="community-refresh-btn">Шинэчлэх</button>
       </div>
+      <section class="panel community-players-panel" aria-labelledby="community-players-title">
+        <div class="section-header">
+          <div><h3 id="community-players-title">Тоглогчдын нийтийн профайл</h3><p class="muted small">Профайлаа нийтийн болгосон тоглогчдын мэдээлэл</p></div>
+        </div>
+        <div class="toolbar-3 community-player-toolbar">
+          <label>Тоглогч хайх<input id="community-player-search" maxlength="60" placeholder="Нэр, тоглоом эсвэл тоглогчийн ID…"></label>
+          <label>Тоглоом<select id="community-player-game"><option value="">Бүх тоглоом</option></select></label>
+          <button class="btn secondary sm" type="button" id="community-player-search-btn">Хайх</button>
+        </div>
+        <div id="community-player-list" class="community-player-list" aria-live="polite"></div>
+      </section>
       <article class="panel" id="community-compose-panel">
         <h3>Нийтлэл оруулах</h3>
         <p class="muted small community-rules">ЗАР СУРТАЛЧИЛГАА ХОРИГЛОНО: худалдах, худалдан авах, үйлчилгээ сурталчлах, промо код, хямдрал, урилгын болон лавлагааны холбоос нийтлэхгүй. Худалдааны зар зөвхөн Зах зээл хэсэгт орно. Зөрчилтэй нийтлэл, сэтгэгдлийг систем автоматаар хаана.</p>
