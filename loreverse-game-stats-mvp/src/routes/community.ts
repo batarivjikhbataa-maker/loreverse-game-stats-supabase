@@ -20,13 +20,24 @@ const commercialPatterns = [
   /зар(на|наа|ж|ж байна|на уу)|худалдан ав|худалдаж ав|данс(аа)? зар|аккаунт(аа)? зар|үнэ( нь)? тохир|үнэ бич|зарын|зар тавих|борлуул(на|алт)|үйлчилгээ санал|сурталчилгаа|хямдрал|урамшуулал|купон|промо код/i,
   /солилц(оно|ъё)|арилж(ина|ъя)|захиалга ав|үйлчилгээ авна|үйлчилгээ үзүүлнэ/i
 ];
-const promotionalContactPattern = /(https?:\/\/|www\.|t\.me\/|discord\.gg\/|facebook\.com\/|instagram\.com\/|telegram|whatsapp|dm me|inbox me|личкээр|чатаар холбогд|холбоо бариарай)/i;
+const promotionalContactPattern = /(https?:\/\/|www\.|t\.me\/|discord\.gg\/|facebook\.com\/|instagram\.com\/|telegram|whatsapp|dm me|inbox me|личкээр|чатаар холбогд|холбоо бариарай|утсаар холбогд)/i;
+
+function normalizeCommunityText(value: string): string {
+  return value.normalize("NFKC").toLocaleLowerCase("mn-MN")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\s\p{P}\p{S}]+/gu, "");
+}
 
 function isCommunityAdOrSale(value: string): boolean {
   const normalized = value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[\s\p{P}]+/gu, " ").trim();
   if (commercialPatterns.some(pattern => pattern.test(normalized))) return true;
-  // Contact links combined with commercial intent are treated as advertising.
-  return promotionalContactPattern.test(value) && /(зар|зарна|үнэ|худалда|борлуул|үйлчилгээ|захиалга|promo|discount|sell|buy|sale)/i.test(normalized);
+  const compact = normalizeCommunityText(value);
+  if (/(зарна|зар|худалданав|худалдажав|дансазар|аккаунтаазар|борлуулалт|сурталчилгаа|хямдрал|захиалгаав)/u.test(compact)) return true;
+  return promotionalContactPattern.test(value) && /(зар|үнэ|худалда|борлуул|үйлчилгээ|захиалга|promo|discount|sell|buy|sale|дагаарай|subscribe)/i.test(normalized);
+}
+
+function isCommunityContentAd(body: string, media: Array<{url:string;type:string}> = []): boolean {
+  return isCommunityAdOrSale(body) || media.some(item => /(affiliate|referral|promo|discount|shop|store|market|sale|sell|buy)/i.test(item.url));
 }
 
 const communityPresence = new Map<string, number>();
@@ -76,7 +87,7 @@ export function createCommunityRouter(provider: SupabaseProvider) {
   router.post("/posts", requireAuth, async (req,res,next) => {
     const parsed=postSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Нийтлэлийн мэдээлэл буруу байна."});
-    if(isCommunityAdOrSale(parsed.data.body)) return res.status(400).json({error:"Худалдах, худалдан авах зар Нийгэмлэгт оруулахгүй. Marketplace ашиглана уу."});
+    if(isCommunityContentAd(parsed.data.body, parsed.data.media)) return res.status(400).json({error:"LOREVERSE Community-д бүх төрлийн зар, сурталчилгаа хориглоно. Зөвхөн тоглоомын хэлэлцүүлэг, мэдээлэл нийтэлнэ үү."});
     try {
       const {data,error}=await req.userDb!.from("community_posts").insert({
         author_id:req.authUser!.id,game_slug:parsed.data.gameSlug,category:parsed.data.category,
@@ -97,7 +108,7 @@ export function createCommunityRouter(provider: SupabaseProvider) {
   router.post("/posts/:postId/comments", requireAuth, async (req,res,next)=>{
     const parsed=commentSchema.safeParse(req.body);
     if(!parsed.success) return res.status(400).json({error:"Сэтгэгдэл 1–1500 тэмдэгт байх ёстой."});
-    if(isCommunityAdOrSale(parsed.data.body)) return res.status(400).json({error:"Худалдааны зар, санал сэтгэгдэлд оруулахыг хориглоно."});
+    if(isCommunityAdOrSale(parsed.data.body)) return res.status(400).json({error:"LOREVERSE Community-д бүх төрлийн зар, сурталчилгаа хориглоно."});
     try{
       const {data,error}=await req.userDb!.from("community_post_comments").insert({
         post_id:req.params.postId,author_id:req.authUser!.id,body:parsed.data.body,status:"published"
