@@ -626,6 +626,9 @@
     }
     form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = false; });
     const meta = user.user_metadata?.loreverse_profile || {};
+    form.hidden = true;
+    const editButton = $("account-profile-edit");
+    if (editButton) editButton.hidden = false;
     const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
     const displayName = String(meta.displayName || fallbackName).slice(0, 40);
     const avatar = safeHttps(meta.avatarUrl || "");
@@ -1662,6 +1665,19 @@
       }
     };
     $("lib-search-btn").onclick = () => loadLibrary().catch(err => showGlobalNotice(err.message, "error"));
+
+    // Main LOREVERSE account profile edit controls
+    $("account-profile-edit").onclick = () => {
+      if (!state.session) return openAuthModal("signin");
+      $("account-profile-form").hidden = false;
+      $("account-profile-edit").hidden = true;
+      $("account-profile-msg").textContent = "";
+      $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    $("account-profile-cancel").onclick = () => {
+      renderAccountProfile();
+      $("account-profile-msg").textContent = "";
+    };
 
     // Main LOREVERSE account profile
     $("account-profile-form").onsubmit = async e => {
