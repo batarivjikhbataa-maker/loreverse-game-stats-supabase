@@ -727,7 +727,27 @@
           const result = await api("/api/profiles/lookup", {
             method: "POST", body: JSON.stringify({ gameId: p.gameId, playerIdentifier: p.playerIdentifier })
           });
-          const d = result.details || {}, st = d.steam || {}, dota = d.dota2;
+          const d = result.details || {};
+          if (d.genshin) {
+            const g = d.genshin;
+            const characters = (g.characters || []).map(c => {
+              const stats = c.stats || {};
+              const weapon = c.weapon ? `Зэвсэг #${c.weapon.id} · Lv.${c.weapon.level ?? "—"} · R${c.weapon.rarity ?? "—"}` : "Зэвсгийн мэдээлэл алга";
+              const artifacts = (c.artifacts || []).map(a => `Artifact #${a.id} +${Math.max(0, Number(a.level || 0) - 1)}`).join(" · ") || "Artifact мэдээлэл алга";
+              return `<article class="item-card"><strong>Character ID: ${c.avatarId ?? "—"}</strong><p>Level: ${c.level ?? "—"} · Constellation: C${c.constellation ?? 0} · Friendship: ${c.friendship ?? "—"}</p><p>HP: ${stats.hp ?? "—"} · ATK: ${stats.atk ?? "—"} · DEF: ${stats.def ?? "—"}</p><p>CRIT Rate: ${stats.critRate ?? "—"} · CRIT DMG: ${stats.critDmg ?? "—"} · ER: ${stats.energyRecharge ?? "—"} · EM: ${stats.elementalMastery ?? "—"}</p><p>${weapon}</p><p>${artifacts}</p></article>`;
+            }).join("");
+            const content = `<div class="profile-details-grid">
+              <div><strong>Genshin UID</strong><p>${esc(g.uid)}</p></div>
+              <div><strong>Adventure Rank</strong><p>${g.adventureRank ?? "—"}</p></div>
+              <div><strong>World Level</strong><p>${g.worldLevel ?? "—"}</p></div>
+              <div><strong>Achievements</strong><p>${g.achievements ?? "—"}</p></div>
+              <div><strong>Spiral Abyss</strong><p>${g.abyssFloor ?? "—"} - ${g.abyssChamber ?? "—"}</p></div>
+              <div><strong>Нийтийн Showcase дүр</strong><p>${g.showcaseCount ?? 0}</p></div>
+            </div><p><strong>Signature:</strong> ${esc(g.signature || "—")}</p><h4>Showcase дүрүүд</h4>${characters || "<p>Showcase-д дүр тавиагүй эсвэл мэдээлэл нууц байна.</p>"}`;
+            box.innerHTML = content + `<p class="muted">${esc(result.notice || "")}</p>`;
+            return;
+          }
+          const st = d.steam || {}, dota = d.dota2;
           const hours = st.gameHours == null ? "Нууц эсвэл мэдээлэл байхгүй" : st.gameHours + " цаг";
           const bans = st.bans ? `VAC: ${st.bans.vacBanned ? "Бан-тай" : "Бангүй"} · Game ban: ${st.bans.gameBanCount} · VAC ban: ${st.bans.vacBanCount} · Economy: ${esc(st.bans.economyBan)}` : "Бан мэдээлэл авах боломжгүй";
           let content = `<div class="profile-details-grid">
