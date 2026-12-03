@@ -3401,3 +3401,24 @@ body.room-create-popup-open { overflow:hidden; }
 .community-bot-form{display:flex;gap:8px;align-items:center}
 .community-bot-form input{min-width:0;flex:1}
 @media(max-width:700px){.community-bot-panel{padding:11px}.community-bot-message{max-width:96%}}
+
+
+/* Room media, custom emoji management and voice chat */
+.room-header-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.room-message-media{display:block;max-width:min(100%,420px);max-height:300px;object-fit:contain;border-radius:10px;margin:8px 0;border:1px solid var(--border)}
+.room-message-form{align-items:center;flex-wrap:wrap}
+.room-message-form>input{flex:1 1 150px;min-width:0}
+.room-media-pick{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface-elevated);font-size:12px;cursor:pointer}
+.room-media-pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.room-upload-note{display:block;padding:0 12px 10px}
+.room-emoji-manager{padding:12px;border-bottom:1px solid var(--border);background:rgba(24,42,66,.55)}
+.room-custom-emoji-list{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.room-custom-emoji-list>span{position:relative;display:grid;justify-items:center;gap:3px;min-width:48px;padding:5px;border:1px solid var(--border);border-radius:9px}
+.room-custom-emoji-list img{width:30px;height:30px;object-fit:contain}
+.room-custom-emoji-list small{font-size:10px;max-width:72px;overflow-wrap:anywhere}
+.room-custom-emoji-list button{position:absolute;right:-5px;top:-7px;width:19px;height:19px;border:0;border-radius:50%;background:var(--danger);color:#fff;cursor:pointer}
+#room-emoji-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#room-emoji-form input[name="name"]{width:150px;min-width:0}
+#room-emoji-form input[type="file"]{max-width:180px;font-size:11px}
+.room-voice-status{gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.room-message-form{align-items:stretch}.room-media-pick{flex:1}.room-header-tools{justify-content:flex-end}}
