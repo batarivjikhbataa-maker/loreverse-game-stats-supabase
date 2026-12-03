@@ -88,7 +88,7 @@ export function createCommunityRouter(provider: SupabaseProvider) {
       const db = provider.createAnonClient();
       const { data, error } = await db.from("community_posts")
         .select("id,author_id,game_slug,category,body,spoiler_level,status,created_at")
-        .eq("status", "published").order("created_at", { ascending: false }).limit(50);
+        .eq("status", "published").is("room_id", null).order("created_at", { ascending: false }).limit(50);
       if (error) return res.status(400).json({ error: error.message });
       const rows = data ?? [];
       const authorIds = [...new Set(rows.map((p: any) => p.author_id))];
