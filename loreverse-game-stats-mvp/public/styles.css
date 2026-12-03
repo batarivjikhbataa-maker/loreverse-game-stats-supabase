@@ -2390,3 +2390,11 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .profile-top-actions{display:grid;grid-template-columns:1fr; width:100%}
   .profile-top-actions .btn{width:100%;white-space:normal}
 }
+
+
+/* UID-based game profile detail panel */
+.profile-details{grid-column:1/-1;margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.profile-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-details p{margin:5px 0 10px;overflow-wrap:anywhere}
+.profile-details a{color:var(--blue-accent);text-decoration:underline}
+@media(max-width:560px){.profile-details-grid{grid-template-columns:1fr}}
