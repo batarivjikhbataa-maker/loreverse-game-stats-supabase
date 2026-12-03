@@ -32,7 +32,7 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
 
     if (gameId === "genshin_impact") {
       const uid = steamId;
-      if (!/^\\d{8,10}$/.test(uid)) {
+      if (!/^\d{8,10}$/.test(uid)) {
         return res.status(400).json({ error: "Genshin Impact UID нь 8–10 оронтой тоо байх ёстой." });
       }
       try {
