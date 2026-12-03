@@ -326,9 +326,13 @@
             <label>Тоглоомын нэр
               <input id="prof-game-name" required maxlength="80" placeholder="Жишээ: Mobile Legends">
             </label>
-            <label>Тоглогчийн ID
-              <input id="prof-player-id" required maxlength="80" placeholder="Жишээ: 12345678 (Server 3012)">
+            <label>Тоглоомын UID / Player ID
+              <input id="prof-player-id" required maxlength="80" placeholder="SteamID64 эсвэл тоглоомын UID">
             </label>
+            <div class="wide profile-lookup-row">
+              <button class="btn secondary sm" type="button" id="profile-lookup-btn">UID-аар профайл хайх</button>
+              <span id="profile-lookup-msg" class="small muted" aria-live="polite">CS2 болон Dota 2 дээр SteamID64-аар автоматаар хайна.</span>
+            </div>
             <label>Түвшин / Rank
               <input id="prof-level-rank" maxlength="60" placeholder="Mythic Glory / Radiant / Level 85">
             </label>
