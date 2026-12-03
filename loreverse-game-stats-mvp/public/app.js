@@ -707,7 +707,7 @@
             <button class="btn secondary sm" type="button" data-edit-prof="${esc(p.id)}">Засах</button>
             <button class="btn danger sm" type="button" data-del-prof="${esc(p.id)}">Устгах</button>
           </div>
-          <div class="profile-details small" data-profile-details="${esc(p.id)}">Тоглоомын мэдээлэл автоматаар татаж байна…</div>
+          <div class="profile-details small" data-profile-details="${esc(p.id)}" hidden>Тоглоомын мэдээлэл автоматаар татаж байна…</div>
         </article>`;
       })
       .join("");
