@@ -1022,55 +1022,38 @@
             const statNames = { "1":"Суурь HP","2":"Нийт HP","4":"Суурь ATK","5":"Нийт ATK","7":"Суурь DEF","8":"Нийт DEF","20":"CRIT Rate","22":"CRIT DMG","23":"Energy Recharge","28":"Elemental Mastery","30":"Physical DMG","40":"Pyro DMG","41":"Electro DMG","42":"Hydro DMG","43":"Dendro DMG","44":"Anemo DMG","45":"Geo DMG","46":"Cryo DMG" };
             const statLabel = id => statNames[id] || String(id || "Stat");
             const fmt = (v, suffix="") => v == null ? "—" : (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1)) : esc(v)) + suffix;
-            const characters = (g.characters || []).map((c, index) => {
-              const st = c.stats || {}, weapon = c.weapon || {};
-              const talentEntries = Object.entries(c.talentLevels || {});
-              const talentText = talentEntries.length ? talentEntries.map(([id,level]) => `#${esc(id)} Lv.${fmt(level)}`).join(" · ") : "Нээлттэй өгөгдөл алга";
-              const stat = (label,value,suffix="") => `<div class="gi-stat"><span>${label}</span><b>${fmt(value,suffix)}</b></div>`;
-              const artRows = (c.artifacts || []).map((a,i) => {
-                const main = a.mainStat || {};
-                const mainName = statLabel(main.mainPropId || main.name || "Main stat");
-                const mainVal = main.statValue == null ? "" : fmt(main.statValue, typeof main.statValue === "number" && main.statValue <= 1 ? "%" : "");
-                const subs = (a.substats || []).map(x => `<span>${esc(statLabel(x.appendPropId || x.propId || x.name))} +${fmt(x.statValue)}</span>`).join("");
-                return `<div class="gi-artifact"><div class="gi-artifact-head"><span class="gi-artifact-icon">✦</span><div><b>Artifact ${i+1}</b><small>+${Math.max(0,Number(a.level||0)-1)} · ${a.rarity||"—"}★</small></div><strong>${esc(mainName)} ${mainVal}</strong></div><div class="gi-substats">${subs || "<span>Дэд үзүүлэлт алга</span>"}</div></div>`;
+            const characters = Array.isArray(g.characters) ? g.characters : [];
+            const statLabel = {hp:"Max HP",atk:"ATK",def:"DEF",elementalMastery:"Elemental Mastery",critRate:"CRIT Rate",critDmg:"CRIT DMG",energyRecharge:"Energy Recharge",physicalDamage:"Physical DMG Bonus",pyroDamage:"Pyro DMG Bonus",electroDamage:"Electro DMG Bonus",hydroDamage:"Hydro DMG Bonus",dendroDamage:"Dendro DMG Bonus",anemoDamage:"Anemo DMG Bonus",geoDamage:"Geo DMG Bonus",cryoDamage:"Cryo DMG Bonus"};
+            const percentKeys = new Set(["critRate","critDmg","energyRecharge","physicalDamage","pyroDamage","electroDamage","hydroDamage","dendroDamage","anemoDamage","geoDamage","cryoDamage"]);
+            const fmtStat = (key,value) => value == null ? "—" : percentKeys.has(key) ? (Number(value) * (Math.abs(Number(value)) <= 1.5 ? 100 : 1)).toFixed(1) + "%" : Number(value).toLocaleString("en-US",{maximumFractionDigits:1});
+            const selectedCharacter = characters[0] || null;
+            const tabHtml = characters.map((c,i) => '<button type="button" class="enka-avatar-tab' + (i===0?' active':'') + '" data-enka-character="' + i + '" aria-label="Дүр ' + (i+1) + '"><span class="enka-avatar-fallback">' + esc(String(c.avatarId || i+1).slice(-2)) + '</span></button>').join("");
+            const renderCharacter = (c,index) => {
+              if (!c) return '<div class="empty-box">Нийтийн Showcase-д дүр байхгүй байна.</div>';
+              const st=c.stats||{}, weapon=c.weapon||{}, arts=Array.isArray(c.artifacts)?c.artifacts:[];
+              const totalStats=["hp","atk","def","elementalMastery","critRate","critDmg","energyRecharge","physicalDamage","pyroDamage","electroDamage","hydroDamage","dendroDamage","anemoDamage","geoDamage","cryoDamage"];
+              const statHtml=totalStats.filter(k=>st[k]!=null).map(k=>{
+                const baseKey=k==="hp"?"baseHp":k==="atk"?"baseAtk":k==="def"?"baseDef":null;
+                const base=baseKey?st[baseKey]:null;
+                const extra=base!=null?Number(st[k])-Number(base):null;
+                return '<div class="enka-stat-row"><span>' + esc(statLabel[k]||k) + '</span><strong>' + esc(fmtStat(k,st[k])) + (base!=null?'<small>' + esc(fmtStat(k,base)) + ' base · +' + esc(fmtStat(k,extra)) + '</small>':'') + '</strong></div>';
               }).join("");
-              const image = `https://enka.network/ui/UI_AvatarIcon_${encodeURIComponent(c.avatarId)}.png`;
-              return `<article class="gi-character">
-                <header class="gi-character-head"><img src="${image}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="gi-char-title"><span class="gi-kicker">SHOWCASE CHARACTER ${String(index+1).padStart(2,"0")}</span><h3>Character ID ${esc(c.avatarId ?? "—")}</h3><p>Түвшин Lv. ${fmt(c.level)} <span>·</span> Өргөмжлөл ${fmt(c.ascension)} <span>·</span> Одон C${fmt(c.constellation, "")} <span>·</span> Нөхөрлөл ${fmt(c.friendship)}</p><small class="gi-talent-levels">Авьяас: ${talentText}</small></div><span class="gi-element">✦</span></header>
-                <div class="gi-character-body">
-                  <section class="gi-combat"><div class="gi-section-title">НИЙТ ТУЛААНЫ ҮЗҮҮЛЭЛТ</div><div class="gi-stats-grid">
-                    ${stat("Max HP",st.hp)}${stat("ATK",st.atk)}${stat("DEF",st.def)}${stat("Elemental Mastery",st.elementalMastery)}${stat("CRIT Rate",st.critRate,"%")}${stat("CRIT DMG",st.critDmg,"%")}${stat("Energy Recharge",st.energyRecharge,"%")}
-                  </div><div class="gi-weapon"><span class="gi-weapon-symbol">⚔</span><div><small>ЗЭВСЭГ</small><b>${weapon.id ? "Weapon ID "+esc(weapon.id) : "Зэвсгийн мэдээлэл алга"}</b><span>Lv. ${fmt(weapon.level)} · R${fmt(weapon.refinement)} · ${fmt(weapon.rarity)}★</span></div></div></section>
-                  <section class="gi-artifacts-wrap"><div class="gi-section-title">ARTIFACT BUILD <span>${(c.artifacts||[]).length}/5</span></div>${artRows || '<p class="gi-empty">Artifact мэдээлэл нээлттэй биш байна.</p>'}</section>
-                </div>
-              </article>`;
-            }).join("");
-            const content = `<section class="gi-dashboard">
-              <header class="gi-profile-banner"><div><span class="gi-kicker">GENSHIN IMPACT · PLAYER PROFILE</span><h2>${esc(g.nickname || p.displayName || "Traveler")}</h2><p>${esc(g.signature || "Аялагчийн профайл")}</p></div><div class="gi-uid">UID <b>${esc(g.uid)}</b></div></header>
-              <div class="gi-overview">
-                <div class="gi-overview-item"><small>ADVENTURE RANK</small><strong>${fmt(g.adventureRank)}</strong><span>AR</span></div>
-                <div class="gi-overview-item"><small>WORLD LEVEL</small><strong>${fmt(g.worldLevel)}</strong><span>WL</span></div>
-                <div class="gi-overview-item"><small>ACHIEVEMENTS</small><strong>${fmt(g.achievements)}</strong><span>Unlocked</span></div>
-                <div class="gi-overview-item"><small>SPIRAL ABYSS</small><strong>${g.abyssFloor ? `F${fmt(g.abyssFloor)} · ${fmt(g.abyssChamber)}` : "—"}</strong><span>Floor / Chamber</span></div>
-                <div class="gi-overview-item"><small>SHOWCASE</small><strong>${fmt(g.showcaseCount)}</strong><span>Characters</span></div>
-              </div>
-              <div class="gi-section-heading"><div><span class="gi-kicker">CHARACTER BUILDS</span><h2>Showcase дүрүүд</h2></div><span class="gi-count">${g.showcaseCount || 0} CHARACTERS</span></div>
-              ${characters || '<div class="gi-empty">Showcase-д дүр тавиагүй эсвэл профайлын мэдээлэл нууц байна.</div>'}
-              <section class="gi-catalog">
-                <div class="gi-section-heading"><div><span class="gi-kicker">GAME DATABASE</span><h2>Genshin мэдээллийн сан</h2></div><span class="gi-count">WIKI DATA</span></div>
-                <div class="gi-catalog-controls">
-                  <select class="input" data-gi-folder="${esc(p.id)}" aria-label="Каталогын төрөл">
-                    <option value="characters">Characters</option><option value="weapons">Weapons</option><option value="artifacts">Artifacts</option><option value="materials">Materials</option><option value="talents">Talents</option><option value="constellations">Constellations</option><option value="domains">Domains</option>
-                  </select>
-                  <input class="input" data-gi-query="${esc(p.id)}" placeholder="Жишээ: Beidou, Wolf's Gravestone..." maxlength="80">
-                  <button class="btn primary" type="button" data-gi-search="${esc(p.id)}">Хайх</button>
-                </div>
-                <div class="gi-catalog-results" data-gi-results="${esc(p.id)}"><p class="gi-empty">Дүр, зэвсэг, Artifact болон материалын мэдээллийг эндээс хайна.</p></div>
-                <p class="gi-disclaimer">Мэдээллийн сан: genshin-db (MIT). Тоглоомын UID мэдээлэлтэй андуурч болохгүй. Нэр болон зурагны эрх нь тус тусын эзэмшигчид хадгалагдана.</p>
-              </section>
-              <p class="gi-disclaimer">${esc(result.notice || "Нийтийн Showcase мэдээлэл.")}</p>
-            </section>`;
+              const weaponHtml=weapon.id?'<div class="enka-weapon">' + (weapon.icon?'<img class="enka-equip-icon" src="https://enka.network/ui/' + esc(weapon.icon) + '.png" alt="" loading="lazy" onerror="this.hidden=true">':'') + '<div><strong>Weapon ID ' + esc(weapon.id) + '</strong><span>Lv. ' + esc(weapon.level??"—") + ' · R' + esc(weapon.refinement??"—") + ' · ' + esc(weapon.rarity??"—") + '★</span></div></div>':'<p class="muted" style="padding:12px 16px">Зэвсгийн мэдээлэл байхгүй.</p>';
+              const artifactHtml=arts.map((a,i)=>{
+                const main=a.mainStat||{}, subs=Array.isArray(a.substats)?a.substats:[];
+                const mainVal=main.value==null?"—":(Number(main.value)<=1.5? (Number(main.value)*100).toFixed(1)+"%":Number(main.value).toLocaleString("en-US",{maximumFractionDigits:1}));
+                return '<article class="enka-artifact"><header>' + (a.icon?'<img class="enka-artifact-icon" src="https://enka.network/ui/' + esc(a.icon) + '.png" alt="" loading="lazy" onerror="this.hidden=true">':'<span class="enka-artifact-icon">✦</span>') + '<div><strong>Artifact ' + (i+1) + '</strong><span>+' + Math.max(0,Number(a.level||0)-1) + ' · ' + esc(a.rarity??"—") + '★</span></div></header><div class="enka-mainstat"><span>' + esc(main.propId||"Main stat") + '</span><b>' + esc(mainVal) + '</b></div><div class="enka-substats">' + (subs.length?subs.map(x=>'<div><span>' + esc(x.propId||"Substat") + '</span><b>' + esc(Number(x.value)<=1.5?(Number(x.value)*100).toFixed(1)+"%":Number(x.value).toLocaleString("en-US",{maximumFractionDigits:1})) + '</b></div>').join(""):'<div>Дэд үзүүлэлт байхгүй</div>') + '</div></article>';
+              }).join("");
+              return '<div class="enka-character-title"><span>CHARACTER DETAILS · ' + (index+1) + '</span><h2>Character ID ' + esc(c.avatarId??"—") + ' <small>Lv. ' + esc(c.level??"—") + '</small></h2><span>Constellation C' + esc(c.constellation??0) + ' · Friendship ' + esc(c.friendship??"—") + ' · Ascension ' + esc(c.ascension??"—") + '</span></div><section class="enka-section"><h3>Character Stats</h3><div class="enka-stats-grid">' + (statHtml||'<p class="muted" style="padding:12px">Үзүүлэлт байхгүй.</p>') + '</div></section><section class="enka-section"><h3>Weapons</h3>' + weaponHtml + '</section><section class="enka-section"><h3>Artifacts <small>' + arts.length + '/5</small></h3><div class="enka-artifacts-grid">' + (artifactHtml||'<p class="muted">Artifact мэдээлэл байхгүй.</p>') + '</div></section><details class="enka-section"><summary class="enka-details-summary">Talent болон нэмэлт мэдээлэл</summary><div class="enka-talent-list">' + Object.entries(c.talentLevels||{}).map(([id,level])=>'<span>Talent ' + esc(id) + ' · Lv. ' + esc(level) + '</span>').join("") + '</div></details>';
+            };
+            const content = '<section class="enka-shell"><header class="enka-topline"><div><strong>GENSHIN IMPACT · CHARACTER DETAILS</strong><span>' + esc(g.nickname || p.displayName || "Traveler") + ' · UID ' + esc(g.uid) + ' · ' + esc(g.adventureRank!=null?"AR "+g.adventureRank:"AR —") + ' · WL ' + esc(g.worldLevel??"—") + '</span></div><span>SHOWCASE ' + characters.length + '</span></header><nav class="enka-avatar-strip" aria-label="Дүр сонгох">' + (tabHtml||'<span class="muted">Showcase хоосон байна.</span>') + '</nav><div id="enka-selected-character">' + renderCharacter(selectedCharacter,0) + '</div><p class="enka-source-note small muted">Эх сурвалж: Enka.Network · Зөвхөн нээлттэй Character Showcase-д байршуулсан мэдээлэл.</p></section>';
             box.innerHTML = content;
+            box.querySelectorAll("[data-enka-character]").forEach(button => button.addEventListener("click", () => {
+              const index = Number(button.dataset.enkaCharacter);
+              box.querySelectorAll(".enka-avatar-tab").forEach(tab => tab.classList.toggle("active", tab === button));
+              const target = box.querySelector("#enka-selected-character");
+              if (target && characters[index]) target.innerHTML = renderCharacter(characters[index], index);
+            }));
             const catalogButton = box.querySelector("[data-gi-search]");
             if (catalogButton) catalogButton.onclick = async () => {
               const folder = box.querySelector("[data-gi-folder]")?.value || "characters";
