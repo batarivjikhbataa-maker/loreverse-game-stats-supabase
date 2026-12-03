@@ -730,21 +730,44 @@
           const d = result.details || {};
           if (d.genshin) {
             const g = d.genshin;
-            const characters = (g.characters || []).map(c => {
-              const stats = c.stats || {};
-              const weapon = c.weapon ? `Зэвсэг #${c.weapon.id} · Lv.${c.weapon.level ?? "—"} · R${c.weapon.rarity ?? "—"}` : "Зэвсгийн мэдээлэл алга";
-              const artifacts = (c.artifacts || []).map(a => `Artifact #${a.id} +${Math.max(0, Number(a.level || 0) - 1)}`).join(" · ") || "Artifact мэдээлэл алга";
-              return `<article class="item-card"><strong>Character ID: ${c.avatarId ?? "—"}</strong><p>Level: ${c.level ?? "—"} · Constellation: C${c.constellation ?? 0} · Friendship: ${c.friendship ?? "—"}</p><p>HP: ${stats.hp ?? "—"} · ATK: ${stats.atk ?? "—"} · DEF: ${stats.def ?? "—"}</p><p>CRIT Rate: ${stats.critRate ?? "—"} · CRIT DMG: ${stats.critDmg ?? "—"} · ER: ${stats.energyRecharge ?? "—"} · EM: ${stats.elementalMastery ?? "—"}</p><p>${weapon}</p><p>${artifacts}</p></article>`;
+            const statNames = { "FIGHT_PROP_BASE_HP":"HP","FIGHT_PROP_BASE_ATTACK":"ATK","FIGHT_PROP_BASE_DEFENSE":"DEF","FIGHT_PROP_CRITICAL":"CRIT Rate","FIGHT_PROP_CRITICAL_HURT":"CRIT DMG","FIGHT_PROP_CHARGE_EFFICIENCY":"Energy Recharge","FIGHT_PROP_ELEMENT_MASTERY":"Elemental Mastery","FIGHT_PROP_FIRE_ADD_HURT":"Pyro DMG","FIGHT_PROP_ELEC_ADD_HURT":"Electro DMG","FIGHT_PROP_WATER_ADD_HURT":"Hydro DMG","FIGHT_PROP_WIND_ADD_HURT":"Anemo DMG","FIGHT_PROP_ICE_ADD_HURT":"Cryo DMG","FIGHT_PROP_ROCK_ADD_HURT":"Geo DMG","FIGHT_PROP_GRASS_ADD_HURT":"Dendro DMG","FIGHT_PROP_PHYSICAL_ADD_HURT":"Physical DMG","FIGHT_PROP_HEAL_ADD":"Healing Bonus" };
+            const statLabel = id => statNames[id] || String(id || "Stat");
+            const fmt = (v, suffix="") => v == null ? "—" : (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1)) : esc(v)) + suffix;
+            const characters = (g.characters || []).map((c, index) => {
+              const st = c.stats || {}, weapon = c.weapon || {};
+              const stat = (label,value,suffix="") => `<div class="gi-stat"><span>${label}</span><b>${fmt(value,suffix)}</b></div>`;
+              const artRows = (c.artifacts || []).map((a,i) => {
+                const main = a.mainStat || {};
+                const mainName = statLabel(main.mainPropId || main.name || "Main stat");
+                const mainVal = main.statValue == null ? "" : fmt(main.statValue, typeof main.statValue === "number" && main.statValue <= 1 ? "%" : "");
+                const subs = (a.substats || []).map(x => `<span>${esc(statLabel(x.appendPropId || x.propId || x.name))} +${fmt(x.statValue)}</span>`).join("");
+                return `<div class="gi-artifact"><div class="gi-artifact-head"><span class="gi-artifact-icon">✦</span><div><b>Artifact ${i+1}</b><small>+${Math.max(0,Number(a.level||0)-1)} · ${a.rarity||"—"}★</small></div><strong>${esc(mainName)} ${mainVal}</strong></div><div class="gi-substats">${subs || "<span>Дэд үзүүлэлт алга</span>"}</div></div>`;
+              }).join("");
+              const image = `https://enka.network/ui/UI_AvatarIcon_${encodeURIComponent(c.avatarId)}.png`;
+              return `<article class="gi-character">
+                <header class="gi-character-head"><img src="${image}" alt="" loading="lazy" onerror="this.style.display='none'"><div class="gi-char-title"><span class="gi-kicker">SHOWCASE CHARACTER ${String(index+1).padStart(2,"0")}</span><h3>Character ID ${esc(c.avatarId ?? "—")}</h3><p>Lv. ${fmt(c.level)} <span>·</span> C${fmt(c.constellation, "")} <span>·</span> Friendship ${fmt(c.friendship)}</p></div><span class="gi-element">✦</span></header>
+                <div class="gi-character-body">
+                  <section class="gi-combat"><div class="gi-section-title">ҮНДСЭН ҮЗҮҮЛЭЛТ</div><div class="gi-stats-grid">
+                    ${stat("Max HP",st.hp)}${stat("ATK",st.atk)}${stat("DEF",st.def)}${stat("Elemental Mastery",st.elementalMastery)}${stat("CRIT Rate",st.critRate,"%")}${stat("CRIT DMG",st.critDmg,"%")}${stat("Energy Recharge",st.energyRecharge,"%")}
+                  </div><div class="gi-weapon"><span class="gi-weapon-symbol">⚔</span><div><small>ЗЭВСЭГ</small><b>${weapon.id ? "Weapon ID "+esc(weapon.id) : "Зэвсгийн мэдээлэл алга"}</b><span>Lv. ${fmt(weapon.level)} · R${fmt(weapon.refinement)} · ${fmt(weapon.rarity)}★</span></div></div></section>
+                  <section class="gi-artifacts-wrap"><div class="gi-section-title">ARTIFACT BUILD <span>${(c.artifacts||[]).length}/5</span></div>${artRows || '<p class="gi-empty">Artifact мэдээлэл нээлттэй биш байна.</p>'}</section>
+                </div>
+              </article>`;
             }).join("");
-            const content = `<div class="profile-details-grid">
-              <div><strong>Genshin UID</strong><p>${esc(g.uid)}</p></div>
-              <div><strong>Adventure Rank</strong><p>${g.adventureRank ?? "—"}</p></div>
-              <div><strong>World Level</strong><p>${g.worldLevel ?? "—"}</p></div>
-              <div><strong>Achievements</strong><p>${g.achievements ?? "—"}</p></div>
-              <div><strong>Spiral Abyss</strong><p>${g.abyssFloor ?? "—"} - ${g.abyssChamber ?? "—"}</p></div>
-              <div><strong>Нийтийн Showcase дүр</strong><p>${g.showcaseCount ?? 0}</p></div>
-            </div><p><strong>Signature:</strong> ${esc(g.signature || "—")}</p><h4>Showcase дүрүүд</h4>${characters || "<p>Showcase-д дүр тавиагүй эсвэл мэдээлэл нууц байна.</p>"}`;
-            box.innerHTML = content + `<p class="muted">${esc(result.notice || "")}</p>`;
+            const content = `<section class="gi-dashboard">
+              <header class="gi-profile-banner"><div><span class="gi-kicker">GENSHIN IMPACT · PLAYER PROFILE</span><h2>${esc(g.nickname || p.displayName || "Traveler")}</h2><p>${esc(g.signature || "Аялагчийн профайл")}</p></div><div class="gi-uid">UID <b>${esc(g.uid)}</b></div></header>
+              <div class="gi-overview">
+                <div class="gi-overview-item"><small>ADVENTURE RANK</small><strong>${fmt(g.adventureRank)}</strong><span>AR</span></div>
+                <div class="gi-overview-item"><small>WORLD LEVEL</small><strong>${fmt(g.worldLevel)}</strong><span>WL</span></div>
+                <div class="gi-overview-item"><small>ACHIEVEMENTS</small><strong>${fmt(g.achievements)}</strong><span>Unlocked</span></div>
+                <div class="gi-overview-item"><small>SPIRAL ABYSS</small><strong>${g.abyssFloor ? `F${fmt(g.abyssFloor)} · ${fmt(g.abyssChamber)}` : "—"}</strong><span>Floor / Chamber</span></div>
+                <div class="gi-overview-item"><small>SHOWCASE</small><strong>${fmt(g.showcaseCount)}</strong><span>Characters</span></div>
+              </div>
+              <div class="gi-section-heading"><div><span class="gi-kicker">CHARACTER BUILDS</span><h2>Showcase дүрүүд</h2></div><span class="gi-count">${g.showcaseCount || 0} CHARACTERS</span></div>
+              ${characters || '<div class="gi-empty">Showcase-д дүр тавиагүй эсвэл профайлын мэдээлэл нууц байна.</div>'}
+              <p class="gi-disclaimer">${esc(result.notice || "Нийтийн Showcase мэдээлэл.")}</p>
+            </section>`;
+            box.innerHTML = content;
             return;
           }
           const st = d.steam || {}, dota = d.dota2;
