@@ -253,14 +253,61 @@
       </div>
     </section>
 
-    <!-- 3. GAME PROFILE -->
+    <!-- 3. PLAYER PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
       <div class="section-header">
         <div>
-          <h2>Тоглоомын профайл</h2>
-          <p class="muted small">Нэг LOREVERSE бүртгэл дотор олон тоглоомын профайл үүсгэж удирдана</p>
+          <h2>Миний профайл</h2>
+          <p class="muted small">LOREVERSE үндсэн бүртгэлийн мэдээллээ удирдаж, тоглоомын профайлуудаа нэг дороос хараарай</p>
         </div>
-        <button class="btn sm" type="button" id="toggle-profile-form">+ Профайл үүсгэх</button>
+      </div>
+
+      <article class="panel account-profile-panel">
+        <div class="section-header">
+          <div>
+            <h3>Үндсэн профайл</h3>
+            <p class="muted small">Таны LOREVERSE тоглогчийн нэр, зураг болон танилцуулга</p>
+          </div>
+        </div>
+        <div id="account-profile-preview" class="account-profile-preview"></div>
+        <form id="account-profile-form" class="account-profile-form">
+          <div class="form-grid">
+            <label>Тоглогчийн нэр
+              <input id="account-profile-name" required minlength="2" maxlength="40" placeholder="Таны харагдах нэр">
+            </label>
+            <label>Улс / бүс
+              <input id="account-profile-country" maxlength="60" placeholder="Монгол">
+            </label>
+            <label class="wide">Танилцуулга
+              <textarea id="account-profile-bio" maxlength="240" placeholder="Өөрийнхөө тухай товч танилцуулна уу…"></textarea>
+            </label>
+            <label class="wide">Аватар зураг (HTTPS URL)
+              <input id="account-profile-avatar-url" type="url" maxlength="1000" placeholder="https://...">
+            </label>
+            <label class="wide">Эсвэл зураг оруулах
+              <input id="account-profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <small class="muted">PNG, JPG эсвэл WEBP зураг. Supabase Storage-д хадгална.</small>
+            </label>
+            <label>Профайлын харагдах байдал
+              <select id="account-profile-visibility">
+                <option value="private">Зөвхөн надад</option>
+                <option value="public">Нийтийн профайл</option>
+              </select>
+            </label>
+          </div>
+          <div id="account-profile-msg" class="small muted" aria-live="polite"></div>
+          <div class="actions-row">
+            <button class="btn sm" type="submit">Үндсэн профайл хадгалах</button>
+          </div>
+        </form>
+      </article>
+
+      <div class="section-header" style="margin-top:24px">
+        <div>
+          <h3>Миний тоглоомын профайлууд</h3>
+          <p class="muted small">Тоглоом бүрийн ID, сервер болон rank тусдаа хадгалагдана</p>
+        </div>
+        <button class="btn sm" type="button" id="toggle-profile-form">+ Тоглоомын профайл</button>
       </div>
 
       <article class="panel" id="profile-form-panel" hidden>
@@ -590,7 +637,7 @@
   <script src="/auth-helper.js" defer></script>
   <script src="/storage-helper.js" defer></script>
   <script src="/ui-helper.js" defer></script>
-  <script src="/app.js?v=loreverse-main-banner-20261203-6" defer></script>
+  <script src="/app.js?v=loreverse-main-profile-20261203-1" defer></script>
   <script src="/ai.js" defer></script>
 </body>
 </html>
