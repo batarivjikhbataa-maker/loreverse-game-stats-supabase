@@ -2898,7 +2898,15 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 #sec-community .community-mobile-accordion { min-width: 0; }
 #sec-community .community-mobile-accordion > summary { display: none; }
 #sec-community .community-mobile-accordion-content { display: contents; }
-@media (max-width: 700px) {
+@media (max-width: 1000px) {
+  #sec-community .community-three-column { grid-template-columns: minmax(0,1fr); gap: 11px; }
+  #sec-community .community-left-column,
+  #sec-community .community-center-column,
+  #sec-community .community-right-column { grid-column: auto; }
+  #sec-community .community-mobile-accordion { width: 100%; }
+  #sec-community .community-mobile-accordion-content { width: 100%; min-width: 0; }
+  #sec-community .community-mobile-accordion-content > aside,
+  #sec-community .community-mobile-accordion-content > main { width: 100%; min-width: 0; }
   #sec-community .community-three-column { gap: 11px; }
   #sec-community .community-mobile-accordion {
     display: block;
