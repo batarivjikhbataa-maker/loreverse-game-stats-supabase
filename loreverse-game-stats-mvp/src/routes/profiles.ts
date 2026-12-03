@@ -172,30 +172,46 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
           const props = c.fightPropMap || {};
           const weapon = (c.equipList || []).find((e: any) => e.weapon);
           const artifacts = (c.equipList || []).filter((e: any) => e.reliquary);
+          const valueOf = (item: any) => item?.propValue ?? item?.statValue ?? null;
+          const affixValues = weapon?.weapon?.affixMap ? Object.values(weapon.weapon.affixMap) : [];
+          const levelValue = c.propMap?.["4001"]?.val ?? c.propMap?.["4001"]?.ival ?? c.level ?? null;
           return {
-            avatarId: c.avatarId ?? c.avatarID ?? null,
-            level: Number(c.propMap?.["4001"]?.val ?? c.level ?? 0) || null,
+            avatarId: c.avatarID ?? c.avatarId ?? null,
+            level: levelValue == null ? null : Number(levelValue),
+            ascension: c.propMap?.["1002"]?.val ?? c.propMap?.["1002"]?.ival ?? null,
             constellation: Array.isArray(c.talentIdList) ? c.talentIdList.length : 0,
             friendship: c.fetterInfo?.expLevel ?? null,
+            talentLevels: c.skillLevelMap || {},
             stats: {
-              hp: props["2000"] ?? props["1"] ?? null,
-              atk: props["2001"] ?? props["4"] ?? null,
-              def: props["2002"] ?? props["7"] ?? null,
-              critRate: props["20"] ?? null,
-              critDmg: props["22"] ?? null,
-              energyRecharge: props["23"] ?? null,
-              elementalMastery: props["28"] ?? null
+              hp: props["2"] ?? null, baseHp: props["1"] ?? null,
+              atk: props["5"] ?? null, baseAtk: props["4"] ?? null,
+              def: props["8"] ?? null, baseDef: props["7"] ?? null,
+              critRate: props["20"] ?? null, critDmg: props["22"] ?? null,
+              energyRecharge: props["23"] ?? null, elementalMastery: props["28"] ?? null,
+              physicalDamage: props["30"] ?? null,
+              pyroDamage: props["40"] ?? null, electroDamage: props["41"] ?? null,
+              hydroDamage: props["42"] ?? null, dendroDamage: props["43"] ?? null,
+              anemoDamage: props["44"] ?? null, geoDamage: props["45"] ?? null,
+              cryoDamage: props["46"] ?? null
             },
             weapon: weapon ? {
               id: weapon.itemId, level: weapon.weapon?.level ?? null,
-              refinement: weapon.weapon?.affixMap ? Object.values(weapon.weapon.affixMap)[0] : null,
-              rarity: weapon.flat?.rankLevel ?? null
+              ascension: weapon.weapon?.promoteLevel ?? null,
+              refinement: affixValues.length ? Number(affixValues[0]) + 1 : null,
+              rarity: weapon.flat?.rankLevel ?? null, icon: weapon.flat?.icon ?? null
             } : null,
             artifacts: artifacts.map((a: any) => ({
               id: a.itemId, level: a.reliquary?.level ?? null,
-              rarity: a.flat?.rankLevel ?? null, setNameHash: a.flat?.setNameTextMapHash ?? null,
-              mainStat: a.flat?.reliquaryMainstat ?? null,
-              substats: a.flat?.reliquarySubstats ?? []
+              rarity: a.flat?.rankLevel ?? null,
+              setNameHash: a.flat?.setNameTextHashMap ?? null,
+              icon: a.flat?.icon ?? null, slot: a.flat?.equipType ?? null,
+              mainStat: a.flat?.reliquaryMainstat ? {
+                propId: a.flat.reliquaryMainstat.mainPropId ?? null,
+                value: valueOf(a.flat.reliquaryMainstat)
+              } : null,
+              substats: (a.flat?.reliquarySubstats || []).map((item: any) => ({
+                propId: item.appendPropId ?? item.propId ?? null, value: valueOf(item)
+              }))
             }))
           };
         }) : [];
