@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { connectLoreverse, loadLoreverseWorkspace, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -73,6 +74,9 @@ const FIVE_MINUTES = 5 * 60 * 1000;
 
 export function App() {
   const [state, setState] = useState<PersistedState>(() => loadPersistedState());
+  const backendUserIdRef = useRef<string | null>(null);
+  const backendReadyRef = useRef(false);
+  const [backendConnected, setBackendConnected] = useState(false);
 
   // Navigation state
   const [activeView, setActiveView] = useState<'server' | 'dm' | 'discover'>('server');
@@ -141,6 +145,57 @@ export function App() {
     setToast(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
+  }, []);
+
+
+  // Connect this UI to the existing LOREVERSE Supabase project and authenticated parent session.
+  useEffect(() => {
+    let active = true;
+    let unsubscribe = () => {};
+    let refreshTimer = 0;
+    const start = async () => {
+      try {
+        const connected = await connectLoreverse();
+        if (!active) return;
+        backendUserIdRef.current = connected.userId;
+        const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+        if (!active) return;
+        setState((prev) => ({ ...prev, ...workspace, dmThreads: [], friendIds: [], friendRequests: [], discoverServers: workspace.servers.filter((s) => !s.memberIds.includes(connected.userId)), settings: { ...prev.settings, autoReplyEnabled: false } }));
+        const firstServer = workspace.servers[0];
+        const firstChannel = firstServer?.channels.find((c) => c.type !== 'voice');
+        if (firstServer) setActiveServerId(firstServer.id);
+        if (firstChannel) setActiveChannelByServer({ [firstServer.id]: firstChannel.id });
+        setActiveView('server');
+        setShowFriends(false);
+        backendReadyRef.current = true;
+        setBackendConnected(true);
+        unsubscribe = subscribeLoreverseMessages((message) => {
+          if (!active) return;
+          setState((prev) => {
+            const list = prev.messages[message.channelId] ?? [];
+            if (list.some((item) => item.id === message.id)) return prev;
+            const users = prev.users[message.authorId] ? prev.users : { ...prev.users, [message.authorId]: { id: message.authorId, displayName: 'LOREVERSE хэрэглэгч', username: 'user', status: 'online', avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: 'LU', bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: '' } };
+            return { ...prev, users, messages: { ...prev.messages, [message.channelId]: [...list, message] } };
+          });
+        });
+      } catch (error) {
+        if (active) {
+          backendReadyRef.current = false;
+          setBackendConnected(false);
+          console.error('LOREVERSE Community connection:', error);
+        }
+      }
+    };
+    void start();
+    refreshTimer = window.setInterval(() => {
+      const token = window.parent?.loreverseGetAccessToken?.();
+      if (token && backendUserIdRef.current && token !== lastToken) {
+        lastToken = token;
+        void start();
+      }
+    }, 30000);
+    let lastToken = window.parent?.loreverseGetAccessToken?.() ?? null;
+    return () => { active = false; window.clearInterval(refreshTimer); unsubscribe(); };
   }, []);
 
   // Cleanup timers on unmount
@@ -609,33 +664,24 @@ export function App() {
       }
     }
 
-    const newMsg: ChatMessage = {
-      id: generateId('m'),
-      channelId: activeConversationId,
-      authorId: state.currentUser.id,
-      content: trimmed,
-      timestamp: Date.now(),
-      replyToId: replyTo?.id,
-      attachments: pendingAttachments.length > 0 ? [...pendingAttachments] : undefined,
-      reactions: [],
-    };
-
-    appendMessage(activeConversationId, newMsg);
-    setReplyTo(null);
-    setPendingAttachments([]);
-    playMessageSound(state.settings.soundEnabled);
-    requestAnimationFrame(() => scrollToBottom(true));
-
-    if (trimmed) {
-      scheduleSimulatedReply(
-        activeConversationId,
-        trimmed,
-        newMsg.id,
-        isDm,
-        activeDmThread?.participantId,
-        activeServer?.memberIds ?? [],
-      );
+    if (activeView !== 'server' || !backendReadyRef.current || !backendUserIdRef.current) {
+      showToast('LOREVERSE бүртгэлээр нэвтэрч серверийн суваг сонгоно уу.');
+      return;
     }
+    if (pendingAttachments.length) {
+      showToast('Файл хавсралтын Storage холболт дараагийн алхамд хийгдэнэ.');
+      return;
+    }
+    void sendLoreverseMessage(activeConversationId, backendUserIdRef.current, trimmed).then((newMsg) => {
+      setState((prev) => {
+        const list = prev.messages[activeConversationId] ?? [];
+        if (list.some((m) => m.id === newMsg.id)) return prev;
+        return { ...prev, messages: { ...prev.messages, [activeConversationId]: [...list, newMsg] } };
+      });
+      setReplyTo(null);
+      playMessageSound(state.settings.soundEnabled);
+      requestAnimationFrame(() => scrollToBottom(true));
+    }).catch((error) => showToast(error instanceof Error ? error.message : 'Мессеж илгээж чадсангүй.'));
   };
 
   const handleSendSticker = (stickerId: string) => {
@@ -956,7 +1002,17 @@ export function App() {
     categoryId: string,
     topic: string,
   ) => {
-    if (!activeServer) return;
+    if (!activeServer || !backendReadyRef.current) return;
+    void createLoreverseChannel(activeServer.id, name, type, topic).then(async () => {
+      const connected = await connectLoreverse();
+      const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+      setState((prev) => ({ ...prev, ...workspace }));
+      const refreshed = workspace.servers.find((s) => s.id === activeServer.id);
+      const created = refreshed?.channels.find((c) => c.name === name && c.type === type);
+      if (created && type !== 'voice') setActiveChannelByServer((prev) => ({ ...prev, [activeServer.id]: created.id }));
+      showToast('Суваг Supabase-д хадгалагдлаа');
+    }).catch((error) => showToast(error instanceof Error ? error.message : 'Суваг үүсгэж чадсангүй.'));
+    return;
     const chId = generateId('ch');
     setState((prev) => ({
       ...prev,
@@ -990,6 +1046,18 @@ export function App() {
   };
 
   const handleJoinDiscoverServer = (srv: Server) => {
+    if (!backendReadyRef.current) return;
+    void joinLoreverseServer(srv.id).then(async () => {
+      const connected = await connectLoreverse();
+      const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+      setState((prev) => ({ ...prev, ...workspace }));
+      setActiveServerId(srv.id);
+      const first = workspace.servers.find((s) => s.id === srv.id)?.channels.find((c) => c.type !== 'voice');
+      if (first) setActiveChannelByServer((prev) => ({ ...prev, [srv.id]: first.id }));
+      setActiveView('server');
+      showToast('Серверт амжилттай нэгдлээ');
+    }).catch((error) => showToast(error instanceof Error ? error.message : 'Серверт нэгдэж чадсангүй.'));
+    return;
     setState((prev) => {
       if (prev.servers.some((s) => s.id === srv.id)) return prev;
       return {
