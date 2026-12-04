@@ -129,7 +129,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   }, [voice]);
 
   return (
-    <aside className="w-[240px] shrink-0 h-full bg-[var(--dc-sidebar)] flex flex-col min-h-0 border-r border-[var(--dc-border)]">
+    <aside className="community-channel-sidebar w-[240px] shrink-0 h-full bg-[var(--dc-sidebar)] flex flex-col min-h-0 border-r border-[var(--dc-border)]">
       {/* Top Header */}
       {mode === 'server' && server ? (
         <div className="relative shrink-0" ref={menuRef}>
@@ -241,19 +241,19 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
       )}
 
       {/* Middle Scrollable List */}
-      <div className="flex-1 overflow-y-auto dc-scroll-thin px-2 py-3 space-y-4 min-h-0">
+      <div className="community-channel-scroll flex-1 overflow-y-auto dc-scroll-thin px-2 py-3 space-y-4 min-h-0">
         {mode === 'server' && server ? (
           server.categories.map((cat) => {
             const catChannels = server.channels.filter((c) => c.categoryId === cat.id);
             const isCollapsed = Boolean(cat.collapsed);
 
             return (
-              <div key={cat.id} className="space-y-0.5">
-                <div className="flex items-center justify-between px-1 py-0.5 group">
+              <div key={cat.id} className="community-channel-category space-y-1">
+                <div className="community-channel-category-heading flex items-center justify-between px-2 py-1.5 group">
                   <button
                     type="button"
                     onClick={() => onToggleCategory(cat.id)}
-                    className="flex items-center gap-1 text-[11px] font-bold tracking-[0.03em] text-[var(--dc-text-muted)] hover:text-[var(--dc-text-normal)] transition-colors min-w-0"
+                    className="community-channel-category-toggle flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)] transition-colors min-w-0"
                   >
                     {isCollapsed ? (
                       <ChevronRight className="w-3 h-3 shrink-0" />
@@ -267,7 +267,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                     onClick={() => onOpenCreateChannel(cat.id)}
                     title="Суваг нэмэх"
                     aria-label={`${cat.name} хэсэгт суваг нэмэх`}
-                    className="p-0.5 rounded text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)] opacity-70 hover:opacity-100 transition-opacity"
+                    className="community-channel-add p-1 rounded-md text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)] opacity-70 hover:opacity-100 transition-opacity"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -366,14 +366,14 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                   const Icon = ch.type === 'announcement' ? Megaphone : Hash;
 
                   return (
-                    <div key={ch.id} className="relative flex items-center group">
+                    <div key={ch.id} className="community-channel-row relative flex items-center group">
                       {ch.unread && !isActive && !isMuted && (
                         <span className="absolute -left-2 w-1 h-2 rounded-r-full bg-[var(--dc-text-primary)]" />
                       )}
                       <button
                         type="button"
                         onClick={() => onSelectChannel(ch.id)}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-[5px] text-[14.5px] transition-colors ${
+                        className={`community-channel-button w-full flex items-center gap-2 px-2.5 py-2 rounded-[7px] text-[14px] transition-colors ${
                           isActive
                             ? 'bg-[var(--dc-active)] text-[var(--dc-text-primary)] font-semibold'
                             : ch.unread && !isMuted
