@@ -639,7 +639,11 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
               const channel = server?.channels.find((candidate) => candidate.id === item.channelId);
               return Boolean(server && member && channel && canMemberViewChannel(member, channel));
             });
-            entry.ws.send(JSON.stringify({ ...event, payload: visibleItems } satisfies ServerEvent));
+            const scopedEvent: ServerEvent =
+              event.type === 'voice:update'
+                ? { type: 'voice:update', payload: visibleItems as VoiceParticipant[] }
+                : { type: 'typing:update', payload: visibleItems as TypingState[] };
+            entry.ws.send(JSON.stringify(scopedEvent));
             continue;
           }
 
