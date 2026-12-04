@@ -1,6 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { supabase } from '../lib/supabase';
 
 export function AuthGate() {
   const [mode, setMode] = useState<'quick' | 'login' | 'signup'>('quick');
@@ -18,53 +17,11 @@ export function AuthGate() {
 
   const handleEmailAuth = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
-    setLoading(true);
-    try {
-      if (mode === 'login') {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-        if (loginErr) throw loginErr;
-      } else {
-        const cleanName = displayName.trim() || email.split('@')[0];
-        localStorage.setItem('loreverse_user_name', cleanName);
-        const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: cleanName },
-          },
-        });
-        if (signUpErr) throw signUpErr;
-        if (!data.session) {
-          setNotice('Бүртгэл үүслээ. Имэйлээ баталгаажуулаад нэвтэрнэ үү.');
-        }
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Нэвтрэхэд алдаа гарлаа.');
-    } finally {
-      setLoading(false);
-    }
+    window.location.assign('/?section=profiles&returnTo=%2Fcommunity-app%2F');
   };
 
   const handleGoogleLogin = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.href,
-        },
-      });
-      if (oauthErr) throw oauthErr;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google нэвтрэлт амжилтгүй.');
-      setLoading(false);
-    }
+    window.location.assign('/?section=profiles&returnTo=%2Fcommunity-app%2F');
   };
 
   return (
