@@ -12,7 +12,9 @@ import { createMarketplaceRouter, isMarketplaceAdminConfigured } from "./routes/
 import { createProfilesRouter } from "./routes/profiles.js";
 import { createStatsRouter } from "./routes/stats.js";
 import { createGenshinRouter } from "./routes/genshin.js";
+import { createRiotRouter } from "./routes/riot.js";
 import { createEnvSteamClient, type SteamClient } from "./steam.js";
+import { riotIsConfigured, riotApiIsConfigured } from "./riot.js";
 import {
   createEnvSupabaseProvider,
   makeRequireSupabaseAuth,
@@ -74,6 +76,8 @@ export function createApp(deps: AppDeps = {}) {
       configIssue: cfg.configIssue ?? diag?.configIssue ?? null,
       steamStatsApiConfigured: steamClient.isConfigured(),
       steamLinkConfigured: steamClient.isLinkSecretConfigured() && provider.isAdminConfigured(),
+      riotRsoConfigured: riotIsConfigured() && provider.isAdminConfigured(),
+      riotApiConfigured: riotApiIsConfigured(),
       aiConfigured: Boolean(process.env.OPENAI_API_KEY)
     });
   });
@@ -102,6 +106,8 @@ export function createApp(deps: AppDeps = {}) {
       serverMissingVars,
       steamStatsApiConfigured: steamClient.isConfigured(),
       steamLinkConfigured: steamClient.isLinkSecretConfigured() && provider.isAdminConfigured(),
+      riotRsoConfigured: riotIsConfigured() && provider.isAdminConfigured(),
+      riotApiConfigured: riotApiIsConfigured(),
       aiConfigured: Boolean(process.env.OPENAI_API_KEY),
       environment: production ? "production" : "development"
     });
@@ -123,6 +129,7 @@ export function createApp(deps: AppDeps = {}) {
   app.use("/api/library", rateLimit(120, 60_000), createLibraryRouter(provider, steamClient));
   app.use("/api/links", rateLimit(60, 60_000), createLinksRouter(provider, steamClient));
   app.use("/api/stats", rateLimit(90, 60_000), createStatsRouter(provider, steamClient));
+  app.use("/api/riot", rateLimit(60, 60_000), createRiotRouter(provider));
   app.use("/api/marketplace", rateLimit(90, 60_000), createMarketplaceRouter(provider));
   app.use("/api/community", rateLimit(120, 60_000), createCommunityRouter(provider));
   app.use("/api/community/rooms", rateLimit(90, 60_000), createCommunityRoomsRouter(provider));
