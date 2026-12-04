@@ -3634,10 +3634,60 @@ body.room-create-popup-open { overflow:hidden; }
 /* Unified profile + Steam identity row, with compact presence controls */
 #sec-profiles .account-profile-preview {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+#sec-profiles .account-profile-preview > .account-profile-identity,
+#sec-profiles .account-profile-preview > .account-steam-profile,
+#sec-profiles .account-profile-preview > .profile-presence-controls {
+  min-width: 170px;
+  width: auto;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0 !important;
+  grid-column: auto !important;
+  align-self: stretch;
+}
+#sec-profiles .account-profile-preview > .account-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+}
+#sec-profiles .account-profile-preview > .account-steam-profile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 9px !important;
+}
+#sec-profiles .account-profile-preview > .profile-presence-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px;
+}
+#sec-profiles .account-profile-preview .profile-presence-control-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+}
+#sec-profiles .account-profile-preview .profile-presence-control-row .btn {
+  width: 100%;
+}
+#sec-profiles .account-profile-preview .account-profile-identity .avatar-img,
+#sec-profiles .account-profile-preview .account-profile-identity .avatar-fallback {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
 }
 #sec-profiles .account-profile-identity {
   min-width: 0;
@@ -3682,7 +3732,7 @@ body.room-create-popup-open { overflow:hidden; }
 #sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
 #sec-profiles .friends-accepted { grid-column: auto; }
 @media (max-width: 340px) {
-  #sec-profiles .account-profile-preview { grid-template-columns: minmax(0,1fr); }
+  #sec-profiles .account-profile-preview { grid-template-columns: repeat(3, minmax(170px, 1fr)); }
 }
 #sec-profiles .account-profile-preview .account-steam-profile {
   grid-column: auto !important;
@@ -3693,8 +3743,8 @@ body.room-create-popup-open { overflow:hidden; }
   justify-content: center;
 }
 #sec-profiles .account-profile-preview .profile-presence-controls {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
+  grid-column: auto !important;
+  margin: 0 !important;
 }
 #sec-profiles .account-profile-preview .account-profile-identity {
   overflow-wrap: anywhere;
