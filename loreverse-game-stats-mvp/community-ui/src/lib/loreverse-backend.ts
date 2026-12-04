@@ -84,7 +84,11 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
     categories: [], channels: [], memberIds: [],
   }));
   serverRows = joinedRows;
-  if (!serverIds.length) {\n    const { data: ownProfile } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').eq('user_id', userId).maybeSingle();\n    const profileUser = ownProfile ? mapUser(userId, ownProfile, true) : currentUser;\n    return { currentUser: profileUser, users: { [userId]: profileUser }, servers: [], discoverServers, messages: {} };\n  }
+  if (!serverIds.length) {
+    const { data: ownProfile } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').eq('user_id', userId).maybeSingle();
+    const profileUser = ownProfile ? mapUser(userId, ownProfile, true) : currentUser;
+    return { currentUser: profileUser, users: { [userId]: profileUser }, servers: [], discoverServers, messages: {} };
+  }
   const [{ data: channelsData, error: channelError }, { data: rosterData }] = await Promise.all([
     client.from('community_channels').select('id,server_id,name,description,channel_type,is_private,position').in('server_id', serverIds).order('position', { ascending: true }),
     client.from('community_server_members').select('server_id,user_id,role').in('server_id', serverIds),
