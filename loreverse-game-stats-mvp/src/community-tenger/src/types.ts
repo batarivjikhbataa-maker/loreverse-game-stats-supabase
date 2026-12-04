@@ -376,7 +376,7 @@ export type ServerEvent =
   | { type: 'typing:update'; payload: TypingState[] }
   | { type: 'message:created'; payload: ChatMessage }
   | { type: 'message:updated'; payload: ChatMessage }
-  | { type: 'message:deleted'; payload: { messageId: string } }
+  | { type: 'message:deleted'; payload: { messageId: string; serverId: string; channelId: string } }
   | { type: 'server:created'; payload: DiscordServer }
   | { type: 'server:updated'; payload: DiscordServer }
   | { type: 'server:deleted'; payload: { serverId: string } }
