@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { connectLoreverse, uploadLoreverseServerMedia, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
+import { connectLoreverse, uploadLoreverseServerMedia, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest, loadLoreverseServerMembers, setLoreverseServerMemberRole } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -23,6 +23,7 @@ import {
   ImageLightbox,
   InviteModal,
   QuickSwitcherModal,
+  ServerAdminModal,
   UserSettingsModal,
 } from './components/Modals';
 import {
@@ -134,6 +135,7 @@ export function App() {
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [serverAdminOpen, setServerAdminOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1225,6 +1227,7 @@ export function App() {
       setStatusAnchor({ x: r.left, y: r.top });
     },
     onOpenSettings: () => setSettingsOpen(true),
+    onOpenAdmin: () => setServerAdminOpen(true),
     onUserClick: openUserPopout,
   };
 
@@ -1767,6 +1770,19 @@ export function App() {
           url={lightbox.url}
           name={lightbox.name}
           onClose={() => setLightbox(null)}
+        />
+      )}
+
+      {serverAdminOpen && activeServer && (
+        <ServerAdminModal
+          server={activeServer}
+          currentUserId={state.currentUser.id}
+          onLoadMembers={loadLoreverseServerMembers}
+          onSetRole={async (serverId, userId, role) => {
+            await setLoreverseServerMemberRole(serverId, userId, role);
+            showToast(role === 'admin' ? 'Админ эрх олголоо' : role === 'moderator' ? 'Модераторын эрх олголоо' : 'Админ / модераторын эрхийг цуцаллаа');
+          }}
+          onClose={() => setServerAdminOpen(false)}
         />
       )}
 
