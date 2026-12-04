@@ -61,6 +61,7 @@ function deriveLocalUser(session: Session | null): LocalUser {
 
 export function useDiscordSocket() {
   const [authReady, setAuthReady] = useState(false);
+  const [siteAuthVerified, setSiteAuthVerified] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [localUser, setLocalUser] = useState<LocalUser>(() => deriveLocalUser(null));
 
@@ -92,27 +93,76 @@ export function useDiscordSocket() {
   localUserRef.current = localUser;
   sessionRef.current = session;
 
-  // Listen to Supabase Auth session
+  // Community access is granted only after the main LOREVERSE API verifies the same bearer token.
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session ?? null);
-      setLocalUser(deriveLocalUser(data.session ?? null));
-      setAuthReady(true);
-    });
+    let validationRun = 0;
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return;
-      setSession(nextSession);
-      setLocalUser(deriveLocalUser(nextSession));
-      setAuthReady(true);
-      if (!nextSession) {
+    const applySession = async (nextSession: Session | null) => {
+      const run = ++validationRun;
+      setSiteAuthVerified(false);
+      setSession(null);
+      if (!nextSession || nextSession.user.is_anonymous) {
+        if (active && run === validationRun) {
+          setLocalUser(deriveLocalUser(null));
+          setServers([]);
+          setMessages([]);
+          setAuditLogs([]);
+          setInitialized(false);
+          setAuthReady(true);
+        }
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/me', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${nextSession.access_token}` },
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            await supabase.auth.signOut();
+          }
+          throw new Error(`Main site auth verification failed: ${response.status}`);
+        }
+        const payload = await response.json() as { user?: { id?: string } };
+        if (!payload.user?.id || payload.user.id !== nextSession.user.id) {
+          await supabase.auth.signOut();
+          throw new Error('Main site user mismatch');
+        }
+        if (!active || run !== validationRun) return;
+        setSession(nextSession);
+        setLocalUser(deriveLocalUser(nextSession));
+        setSiteAuthVerified(true);
+        setAuthReady(true);
+      } catch {
+        if (!active || run !== validationRun) return;
+        setSession(null);
+        setSiteAuthVerified(false);
+        setLocalUser(deriveLocalUser(null));
         setServers([]);
         setMessages([]);
         setAuditLogs([]);
         setInitialized(false);
+        setAuthReady(true);
       }
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthReady(true);
+        return;
+      }
+      void applySession(data.session ?? null);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      // Defer network validation outside the Supabase auth callback to avoid holding its lock.
+      Promise.resolve().then(() => applySession(nextSession));
     });
 
     return () => {
@@ -193,7 +243,7 @@ export function useDiscordSocket() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !session || session.user.is_anonymous) {
+    if (!authReady || !siteAuthVerified || !session || session.user.is_anonymous) {
       wsRef.current?.close();
       wsRef.current = null;
       setConnected(false);
@@ -385,7 +435,7 @@ export function useDiscordSocket() {
       if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
       wsRef.current?.close();
     };
-  }, [authReady, session?.access_token, registerOnSocket]);
+  }, [authReady, siteAuthVerified, session?.access_token, registerOnSocket]);
 
   const refreshConnection = useCallback(() => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && sessionRef.current) {
