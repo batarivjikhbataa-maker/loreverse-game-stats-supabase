@@ -51,7 +51,7 @@ function mapUser(id: string, row: any, isCurrent = false): UserProfile {
   const name = row?.display_name || row?.username || 'LOREVERSE хэрэглэгч';
   return {
     id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'),
-    status: row?.presence_status === 'busy' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : 'online',
+    status: row?.presence_status === 'dnd' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : row?.presence_status === 'invisible' ? 'offline' : 'online',
     avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: name.slice(0,2).toUpperCase(),
     bannerColor: '#4752c4', role: 'member', roles: [], bio: row?.bio || '',
     joinedAt: row?.created_at ? new Date(row.created_at).toLocaleDateString('mn-MN') : '',
@@ -211,7 +211,7 @@ export async function sendLoreverseFriendRequest(username: string): Promise<User
   const clean = username.replace(/^@/, '').trim();
   const { data: target, error: findError } = await client.from('user_profiles')
     .select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at')
-    .eq('is_public', true).or(`username.ilike.${clean},display_name.ilike.${clean}`).limit(1).maybeSingle();
+    .eq('is_public', true).ilike('username', clean).limit(1).maybeSingle();
   if (findError) throw findError;
   if (!target) throw new Error(`“${username}” нэртэй нийтийн хэрэглэгч олдсонгүй.`);
   if (target.user_id === userId) throw new Error('Өөртөө найзын хүсэлт илгээх боломжгүй.');
