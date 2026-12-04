@@ -1794,6 +1794,7 @@ th.num {
 
 /* Main account profile editor */
 .account-profile-panel{margin:0 0 22px}
+.profile-presence-status{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:4px 8px;border:1px solid var(--line-soft);border-radius:999px;font-size:12px;font-weight:600;color:var(--text-muted);background:var(--surface)}.profile-presence-status>span{font-size:9px;color:var(--text-muted)}.profile-presence-status.presence-online>span{color:#22c55e}.profile-presence-status.presence-away>span{color:#eab308}.profile-presence-status.presence-dnd>span{color:#ef4444}.profile-presence-status.presence-playing>span{color:#3b82f6}.profile-presence-status.presence-invisible>span{color:#94a3b8}
 .account-profile-preview{display:flex;align-items:center;gap:14px;padding:14px;margin:10px 0 18px;border:1px solid var(--line-soft);border-radius:14px;background:var(--surface-elevated);min-width:0}
 .account-profile-preview>div:last-child{min-width:0}
 .account-profile-preview strong{display:block;font-size:16px;overflow-wrap:anywhere}
