@@ -693,8 +693,8 @@ export function createInitialState(): PersistedState {
   return {
     currentUser,
     users,
-    servers,
-    discoverServers,
+    servers: servers.filter((server) => server.id !== 'srv_dev'),
+    discoverServers: discoverServers.filter((server) => server.id !== 'srv_dev'),
     dmThreads: [
       { id: 'dm_u_bataa', participantId: 'u_bataa' },
       { id: 'dm_u_saruul', participantId: 'u_saruul' },
@@ -742,11 +742,12 @@ export function loadPersistedState(): PersistedState {
       srv_photo: showcaseDesignStudy,
       srv_music: showcaseUiPreview,
     };
-    parsed.servers = parsed.servers.map((s) => ({
+    // Remove the demo UB Dev Hub server from this preview and any previously saved browser state.
+    parsed.servers = parsed.servers.filter((s) => s.id !== 'srv_dev').map((s) => ({
       ...s,
       bannerUrl: bannerMap[s.id] ?? s.bannerUrl,
     }));
-    parsed.discoverServers = (parsed.discoverServers ?? fresh.discoverServers).map((s) => ({
+    parsed.discoverServers = (parsed.discoverServers ?? fresh.discoverServers).filter((s) => s.id !== 'srv_dev').map((s) => ({
       ...s,
       bannerUrl: bannerMap[s.id] ?? s.bannerUrl,
     }));
