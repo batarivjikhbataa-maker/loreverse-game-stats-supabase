@@ -25,6 +25,13 @@ create table if not exists public.loreverse_community_servers (
   updated_at timestamptz not null default now()
 );
 
+
+-- Server profile media: persistent logo and banner paths
+alter table public.loreverse_community_servers
+  add column if not exists icon_path text,
+  add column if not exists banner_url text,
+  add column if not exists banner_path text;
+
 -- 3. Isolated Server Members Table
 create table if not exists public.loreverse_community_members (
   id uuid primary key default gen_random_uuid(),
