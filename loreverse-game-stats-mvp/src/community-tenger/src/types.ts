@@ -150,6 +150,7 @@ export interface DiscordServer {
   name: string;
   description: string;
   iconUrl?: string;
+  bannerUrl?: string;
   accentColor: string;
   shortCode: string;
   ownerId: string;
