@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { connectLoreverse, uploadLoreverseServerMedia, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest, loadLoreverseServerMembers, setLoreverseServerMemberRole } from './lib/loreverse-backend';
+import { connectLoreverse, uploadLoreverseServerMedia, updateLoreverseServerDetails, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest, loadLoreverseServerMembers, setLoreverseServerMemberRole } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -24,6 +24,7 @@ import {
   InviteModal,
   QuickSwitcherModal,
   ServerAdminModal,
+  ServerSettingsModal,
   UserSettingsModal,
 } from './components/Modals';
 import {
@@ -136,6 +137,7 @@ export function App() {
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverAdminOpen, setServerAdminOpen] = useState(false);
+  const [serverSettingsOpen, setServerSettingsOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1231,7 +1233,7 @@ export function App() {
       const r = e.currentTarget.getBoundingClientRect();
       setStatusAnchor({ x: r.left, y: r.top });
     },
-    onOpenSettings: () => setSettingsOpen(true),
+    onOpenSettings: () => setServerSettingsOpen(true),
     onOpenAdmin: () => setServerAdminOpen(true),
     onUserClick: openUserPopout,
   };
@@ -1775,6 +1777,21 @@ export function App() {
           url={lightbox.url}
           name={lightbox.name}
           onClose={() => setLightbox(null)}
+        />
+      )}
+
+      {serverSettingsOpen && activeServer && activeServer.ownerId === state.currentUser.id && (
+        <ServerSettingsModal
+          server={activeServer}
+          onSave={async (name, description, iconFile, bannerFile) => {
+            await updateLoreverseServerDetails(activeServer.id, name, description);
+            await uploadLoreverseServerMedia(activeServer.id, iconFile, bannerFile);
+            const connected = await connectLoreverse();
+            const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+            setState(prev => ({ ...prev, ...workspace }));
+            showToast('Серверийн тохиргоо хадгалагдлаа');
+          }}
+          onClose={() => setServerSettingsOpen(false)}
         />
       )}
 
