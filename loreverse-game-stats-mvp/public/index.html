@@ -91,7 +91,7 @@
           </button>
           <button class="home-feature-card" type="button" data-goto="status">
             <span class="home-feature-icon" aria-hidden="true">●</span>
-            <span class="home-feature-copy"><strong>Статус</strong><small>Онлайн төлөв болон тоглож буй тоглоомоо удирдах</small></span>
+            <span class="home-feature-copy"><strong>Статус</strong><small>Тоглож байгаа тоглоомуудын төлөв</small></span>
             <span class="home-feature-arrow" aria-hidden="true">↗</span>
           </button>
           <button class="home-feature-card" type="button" data-goto="stats">
@@ -305,7 +305,18 @@
       </div>
     </section>
 
-ion>
+    <!-- GAME STATUS -->
+    <section id="sec-status" class="app-section" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Тоглоомын статус</h2>
+          <p class="muted small">Таны тоглож байгаа тоглоомууд</p>
+        </div>
+      </div>
+      <article class="panel" id="game-status-panel" aria-live="polite">
+        <div class="muted small">Тоглоомын төлөв ачаалж байна…</div>
+      </article>
+    </section>
 
     <!-- 3. PLAYER PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
