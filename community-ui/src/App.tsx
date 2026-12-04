@@ -1231,7 +1231,7 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[var(--dc-rail)] text-[var(--dc-text-normal)]">
+    <div className="h-[100dvh] min-h-0 w-screen overflow-hidden flex bg-[var(--dc-rail)] text-[var(--dc-text-normal)]">
       {/* Desktop Left Navigation: Server Rail + Channel/DM Sidebar */}
       <div className="hidden md:flex h-full shrink-0">
         <ServerRail
