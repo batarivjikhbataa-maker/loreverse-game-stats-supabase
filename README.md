@@ -1,22 +1,15 @@
-# LOREVERSE GAME
+# LOREVERSE — Discord маягийн Монгол Чат & Nitro Чимэглэлийн Апп
 
-LOREVERSE Supabase Auth болон PostgreSQL (`nfacspfctvunwbxtvvyi`) дээр суурилсан тоглоомын профайл, тоглоомын сан, статистик, зах зээл болон нийгэмлэгийн платформ.
+## Файлын бүтэц
+- `index.html` — Үндсэн аппликейшн (Серверүүд, сувгууд, бодит цагийн чат, Nitro чимэглэл, гишүүдийн карт)
+- `css/style.css` — `#0B0B12` болон `#7C3AED` өнгөний систем, Avatar Decoration хөдөлгөөнт хүрээ, гар утасны responsive загвар
+- `js/config.js` — Supabase холболтын тохиргоо
+- `js/app.js` — Чат, суваг солих, чимэглэл сонгох, `localStorage` болон Supabase Realtime логик
+- `supabase/schema.sql` — Supabase SQL Editor дээр хуулж ажиллуулах хүснэгтийн бүтэц
 
-## Source code
-Бүх эх код `loreverse-game-stats-mvp/` хавтаст байрлана:
-
-- Монгол заавар: [README-MN.md](loreverse-game-stats-mvp/README-MN.md)
-- Supabase migration ба заавар: [supabase/README-MIGRATION.md](loreverse-game-stats-mvp/supabase/README-MIGRATION.md)
-- Node.js тохиргоо: [package.json](loreverse-game-stats-mvp/package.json)
-- Вэб интерфэйс: [public/index.html](loreverse-game-stats-mvp/public/index.html)
-- Сервер: [src/app.ts](loreverse-game-stats-mvp/src/app.ts) / [src/server.ts](loreverse-game-stats-mvp/src/server.ts)
-
-## Local development
-```bash
-cd loreverse-game-stats-mvp
-npm install
-cp ../.env.example .env
-npm run dev
-```
-
-`.env` дотор `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_ADMIN_USER_ID` утгуудыг тохируулна. Нууц түлхүүрийг GitHub-д бүү байршуул.
+## Хэрхэн ажиллуулах вэ?
+1. **Шууд турших (Локал горим):** ZIP файлыг задлаад `index.html` файлыг хөтөч дээр нээнэ. Мессеж болон сонгосон чимэглэлүүд таны хөтөч дээр хадгалагдана.
+2. **Олон хэрэглэгч зэрэг чатладаг болгох (Supabase Realtime):**
+   - Supabase төслийнхөө **SQL Editor** руу орж `supabase/schema.sql` доторх кодыг ажиллуулна.
+   - `js/config.js` файл дотор `SUPABASE_URL` болон `SUPABASE_ANON_KEY` утгуудыг оруулна.
+   - Cloudflare Pages, GitHub Pages эсвэл Capacitor Android апп руу шууд байршуулна.

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LOREVERSE — Монгол Нийгэмлэг & Чат</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileSidebar(false)"></div>
+
+  <div class="app-shell">
+    <!-- Зүүн талын серверийн хурдан цэс -->
+    <nav class="guild-rail" aria-label="Серверүүд">
+      <button class="guild-icon active" title="LOREVERSE Төв" data-guild="loreverse" onclick="switchGuild('loreverse', this)">
+        <span>LV</span>
+      </button>
+      <button class="guild-icon" title="Анимэ & Манга" data-guild="anime" onclick="switchGuild('anime', this)">
+        <span>АМ</span>
+      </button>
+      <button class="guild-icon" title="Тоглоомын Лор" data-guild="games" onclick="switchGuild('games', this)">
+        <span>ТЛ</span>
+      </button>
+      <div class="rail-divider"></div>
+      <button class="guild-icon rail-action" title="Чимэглэлийн дэлгүүр" onclick="openDecoModal()">
+        <span>✦</span>
+      </button>
+    </nav>
+
+    <!-- Сувгийн жагсаалт & Өөрийн профайл -->
+    <aside class="sidebar-left" id="sidebarLeft">
+      <div class="server-header">
+        <div>
+          <div class="server-title" id="guildTitle">LOREVERSE Төв</div>
+          <div class="server-subtitle" id="connectionBadge">● Локал горим (Бэлэн)</div>
+        </div>
+        <button class="btn-icon mobile-only" onclick="toggleMobileSidebar(false)">✕</button>
+      </div>
+
+      <div class="channels-scroll" id="channelList"></div>
+
+      <div class="my-profile-bar">
+        <div class="my-profile-trigger" onclick="openProfileModal()">
+          <div class="avatar-box" style="width: 40px; height: 40px;" id="myAvatarBox">
+            <img src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=BataaMN" alt="Миний аватар" class="avatar-img" id="myAvatarImg" />
+            <span class="deco-layer deco-cyber-ring" id="myDecoLayer"></span>
+          </div>
+          <div class="my-profile-meta">
+            <div class="my-name" id="myDisplayName">Аялагч_MN</div>
+            <div class="my-role-tag" id="myStatusText">✦ Nitro Чимэглэл</div>
+          </div>
+        </div>
+        <button class="btn-deco-mini" onclick="openDecoModal()" title="Чимэглэл солих">✦</button>
+      </div>
+    </aside>
+
+    <!-- Гол чат хэсэг -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="btn-icon mobile-only" onclick="toggleMobileSidebar(true)" aria-label="Сувгууд">☰</button>
+          <span class="channel-hash">#</span>
+          <h1 class="chat-channel-name" id="activeChannelTitle">ерөнхий-чат</h1>
+          <span class="chat-topic" id="activeChannelTopic">Монгол хэл дээрх лор ба нийгэмлэгийн яриа</span>
+        </div>
+        <div class="chat-header-right">
+          <button class="btn-ghost" onclick="openDecoModal()">✦ Чимэглэл</button>
+          <button class="btn-ghost" onclick="toggleMembersPanel()">👥 Гишүүд</button>
+        </div>
+      </header>
+
+      <section class="messages-feed" id="messagesFeed"></section>
+
+      <form class="chat-input-area" id="chatForm">
+        <div class="input-box">
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="# ерөнхий-чат сувагт мессеж бичих..."
+            maxlength="1000"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-send">Илгээх</button>
+        </div>
+      </form>
+    </main>
+
+    <!-- Баруун талын гишүүдийн жагсаалт -->
+    <aside class="sidebar-right" id="sidebarRight">
+      <div class="category-label" id="membersHeader">Идэвхтэй гишүүд — 4</div>
+      <div id="membersList"></div>
+    </aside>
+  </div>
+
+  <!-- Nitro Чимэглэл & Дэлгүүрийн Modal -->
+  <div class="modal-backdrop" id="decoModal" onclick="handleBackdropClick(event, 'decoModal')">
+    <div class="modal-card">
+      <div class="profile-effect-overlay" id="modalEffectLayer"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">Nitro Профайл Чимэглэл</h2>
+            <p class="modal-sub">Аватарын хүрээ болон профайл картны эффект сонгох</p>
+          </div>
+          <button class="btn-close" onclick="closeModal('decoModal')">✕</button>
+        </div>
+
+        <div class="preview-card" id="previewCardBox">
+          <div class="profile-effect-overlay" id="previewEffectOverlay"></div>
+          <div class="preview-inner">
+            <div class="avatar-box" style="width: 84px; height: 84px;" id="previewAvatarBox">
+              <img src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=BataaMN" alt="Урьдчилан харах" class="avatar-img" id="previewAvatarImg" />
+              <span class="deco-layer deco-cyber-ring" id="previewDecoLayer"></span>
+            </div>
+            <div class="preview-user-info">
+              <div class="preview-username" id="previewUsername">Аялагч_MN</div>
+              <div class="preview-badge" id="previewDecoName">Нил ягаан кибер хүрээ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-mini-title">1. Аватар хүрээ (Avatar Decoration)</div>
+        <div class="deco-grid" id="decoGrid"></div>
+
+        <div class="section-mini-title">2. Профайл картны эффект (Profile Effect)</div>
+        <div class="deco-grid" id="effectGrid"></div>
+
+        <div class="custom-url-row">
+          <label for="customDecoUrl">Тусгай тунгалаг WebP / PNG хүрээний холбоос (сонголтоор):</label>
+          <input type="url" id="customDecoUrl" placeholder="https://example.com/frame.webp" oninput="applyCustomDecoUrl(this.value)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Хэрэглэгчийн нэр / аватар / Supabase тохируулах Modal -->
+  <div class="modal-backdrop" id="profileModal" onclick="handleBackdropClick(event, 'profileModal')">
+    <div class="modal-card">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">Хувийн мэдээлэл ба Холболт</h2>
+            <p class="modal-sub">Нэр, аватар солих эсвэл Supabase Realtime холбох</p>
+          </div>
+          <button class="btn-close" onclick="closeModal('profileModal')">✕</button>
+        </div>
+
+        <div class="form-stack">
+          <div class="field-group">
+            <label for="inputDisplayName">Таны харагдах нэр</label>
+            <input type="text" id="inputDisplayName" placeholder="Аялагч_MN" maxlength="28" />
+          </div>
+          <div class="field-group">
+            <label for="inputAvatarUrl">Аватар зургийн URL</label>
+            <input type="url" id="inputAvatarUrl" placeholder="https://..." />
+          </div>
+          <div class="field-group">
+            <label for="inputCustomStatus">Төлөв (Status)</label>
+            <input type="text" id="inputCustomStatus" placeholder="Лор судалж байна..." maxlength="40" />
+          </div>
+          <button type="button" class="btn-primary" onclick="saveProfileSettings()">Хадгалах</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Гишүүний профайл харах Modal -->
+  <div class="modal-backdrop" id="memberViewModal" onclick="handleBackdropClick(event, 'memberViewModal')">
+    <div class="modal-card">
+      <div class="profile-effect-overlay" id="memberEffectOverlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Гишүүний карт</h2>
+          <button class="btn-close" onclick="closeModal('memberViewModal')">✕</button>
+        </div>
+        <div class="preview-inner" id="memberViewBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
