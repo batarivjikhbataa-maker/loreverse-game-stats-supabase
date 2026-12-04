@@ -69,6 +69,48 @@ export default function App() {
     name: string;
   } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [sessionExpiring, setSessionExpiring] = useState(false);
+  const inactivityTimersRef = useRef<{
+    warning?: ReturnType<typeof setTimeout>;
+    logout?: ReturnType<typeof setTimeout>;
+  }>({});
+
+  const resetInactivityTimer = useCallback(() => {
+    const timers = inactivityTimersRef.current;
+    if (timers.warning) clearTimeout(timers.warning);
+    if (timers.logout) clearTimeout(timers.logout);
+    setSessionExpiring(false);
+    timers.warning = setTimeout(() => {
+      setSessionExpiring(true);
+      timers.logout = setTimeout(() => {
+        void signOut();
+      }, 60 * 1000);
+    }, 29 * 60 * 1000);
+  }, [signOut]);
+
+  useEffect(() => {
+    if (!session || session.user.is_anonymous) return;
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'touchstart',
+      'wheel',
+      'scroll',
+    ];
+    const handleActivity = () => resetInactivityTimer();
+    resetInactivityTimer();
+    activityEvents.forEach((eventName) =>
+      window.addEventListener(eventName, handleActivity, { passive: true })
+    );
+    return () => {
+      activityEvents.forEach((eventName) =>
+        window.removeEventListener(eventName, handleActivity)
+      );
+      const timers = inactivityTimersRef.current;
+      if (timers.warning) clearTimeout(timers.warning);
+      if (timers.logout) clearTimeout(timers.logout);
+    };
+  }, [session?.user?.id, resetInactivityTimer]);
 
   const [connectedVoiceChannelId, setConnectedVoiceChannelId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -752,6 +794,40 @@ export default function App() {
           onSave={updateLocalProfile}
           onSignOut={signOut}
         />
+      )}
+
+      {sessionExpiring && session && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="session-expiring-title"
+            className="w-full max-w-sm rounded-xl border border-white/[0.08] bg-[#1E1F22] p-5 shadow-2xl"
+          >
+            <h2 id="session-expiring-title" className="text-base font-bold text-white">
+              Идэвхгүй хугацаа дуусах гэж байна
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-[#B5BAC1]">
+              Та 30 минут идэвхгүй байсан тул 1 минутын дараа бүртгэлээс автоматаар гарна.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="rounded-lg px-3 py-2 text-xs font-semibold text-[#DA373C] hover:bg-[#DA373C]/15"
+              >
+                Одоо гарах
+              </button>
+              <button
+                type="button"
+                onClick={resetInactivityTimer}
+                className="rounded-lg bg-[#5865F2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4752C4]"
+              >
+                Үргэлжлүүлэх
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
