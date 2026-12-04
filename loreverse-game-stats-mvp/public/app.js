@@ -2309,6 +2309,10 @@
     const name = profile.displayName || link.displayName || "Steam хэрэглэгч";
     const steamGames = (state.library || []).filter(game => game.sourceType === "steam").length;
     const profileUrl = "https://steamcommunity.com/profiles/" + encodeURIComponent(link.externalId);
+    const meta = state.session?.user?.user_metadata?.loreverse_profile || {};
+    const presenceStatus = ["auto","online","away","dnd","playing","invisible"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const presenceLabels = { auto: "Автомат төлөв", online: "Онлайн", away: "Түр эзгүй", dnd: "Бүү саад бол", playing: "Тоглож байна", invisible: "Үл үзэгдэгч" };
+    const playingGameName = presenceStatus === "playing" ? (state.catalog.find(game => game.id === meta.playingGameId)?.name || "Тоглоом сонгоогүй") : "";
     el.innerHTML = `
       <section class="account-steam-profile" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface,transparent)">
         <div style="display:flex;align-items:center;gap:12px">
@@ -2323,6 +2327,7 @@
             <span class="small muted">Холбосон тоглоом</span>
           </div>
         </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><strong style="display:block;margin-bottom:5px">Одоо тоглож байна</strong><span class="profile-presence-status presence-${esc(presenceStatus)}"><span aria-hidden="true">●</span> ${esc(presenceLabels[presenceStatus])}${playingGameName ? " · " + esc(playingGameName) : ""}</span><div class="small muted" style="margin-top:4px">LOREVERSE профайлын төлөв</div></div>
         <div class="small muted" style="margin-top:10px"><a href="${esc(profileUrl)}" target="_blank" rel="noopener noreferrer">Steam профайл нээх ↗</a></div>
       </section>`;
   }
