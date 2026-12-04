@@ -175,6 +175,7 @@ export function getAdminSupabaseClient(): SupabaseClient | null {
 export interface VerifiedSupabaseUser {
   id: string;
   email?: string;
+  isAnonymous: boolean;
   displayName: string;
   avatarUrl?: string;
 }
@@ -199,6 +200,7 @@ export async function verifySupabaseJwt(
   return {
     id: u.id,
     email: u.email,
+    isAnonymous: Boolean(u.is_anonymous),
     displayName,
     avatarUrl,
   };
