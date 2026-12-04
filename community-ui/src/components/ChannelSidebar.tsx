@@ -106,7 +106,8 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
-  const displayBannerUrl = server?.bannerUrl || (server?.name === 'LOREVERSE Community' ? loreverseCommunityBanner : undefined);
+  const isLoreverseServer = server?.name?.trim().toLocaleLowerCase().includes('loreverse') ?? false;
+  const displayBannerUrl = server?.bannerUrl || (isLoreverseServer ? loreverseCommunityBanner : undefined);
 
   useEffect(() => {
     if (!serverMenuOpen) return;
