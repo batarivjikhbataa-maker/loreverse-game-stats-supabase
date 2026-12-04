@@ -1255,3 +1255,52 @@ export const ServerAdminModal: React.FC<{
     </ModalFrame>
   );
 };
+
+
+/* ---------------- Server Settings Modal ---------------- */
+export const ServerSettingsModal: React.FC<{
+  server: Server;
+  onSave: (name: string, description: string, iconFile?: File, bannerFile?: File) => Promise<void>;
+  onClose: () => void;
+}> = ({ server, onSave, onClose }) => {
+  const [name, setName] = useState(server.name);
+  const [description, setDescription] = useState(server.description);
+  const [iconFile, setIconFile] = useState<File>();
+  const [bannerFile, setBannerFile] = useState<File>();
+  const [iconPreview, setIconPreview] = useState(server.iconUrl || '');
+  const [bannerPreview, setBannerPreview] = useState(server.bannerUrl || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!iconFile) return; const url = URL.createObjectURL(iconFile); setIconPreview(url); return () => URL.revokeObjectURL(url); }, [iconFile]);
+  useEffect(() => { if (!bannerFile) return; const url = URL.createObjectURL(bannerFile); setBannerPreview(url); return () => URL.revokeObjectURL(url); }, [bannerFile]);
+  return (
+    <ModalFrame onClose={onClose} maxWidth="max-w-[560px]">
+      <form onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { await onSave(name.trim(), description.trim(), iconFile, bannerFile); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'Серверийн тохиргоо хадгалж чадсангүй.'); } finally { setSaving(false); } }}>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--dc-divider)]">
+          <h2 className="font-display font-bold text-[17px] text-[var(--dc-text-primary)]">Серверийн тохиргоо</h2>
+          <button type="button" onClick={onClose} aria-label="Хаах" className="text-[var(--dc-text-muted)]"><X className="w-4 h-4" /></button>
+        </div>
+        <div className="p-5 space-y-4 max-h-[72vh] overflow-y-auto dc-scroll">
+          {bannerPreview && <img src={bannerPreview} alt="Серверийн баннер" className="w-full h-28 rounded-lg object-cover" />}
+          <div className="grid grid-cols-2 gap-3">
+            <label className="rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-rail)] p-3 cursor-pointer">
+              <span className="block text-xs font-semibold text-[var(--dc-text-primary)] mb-2">Серверийн лого</span>
+              <span className="flex h-20 items-center justify-center overflow-hidden rounded-md bg-[var(--dc-chat)] text-xs text-[var(--dc-text-muted)]">{iconPreview ? <img src={iconPreview} alt="Лого" className="h-full w-full object-cover" /> : 'Лого сонгох'}</span>
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => setIconFile(e.target.files?.[0])} />
+            </label>
+            <label className="rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-rail)] p-3 cursor-pointer">
+              <span className="block text-xs font-semibold text-[var(--dc-text-primary)] mb-2">Серверийн баннер</span>
+              <span className="flex h-20 items-center justify-center overflow-hidden rounded-md bg-[var(--dc-chat)] text-xs text-[var(--dc-text-muted)]">{bannerPreview ? <img src={bannerPreview} alt="Баннер" className="h-full w-full object-cover" /> : 'Баннер сонгох'}</span>
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => setBannerFile(e.target.files?.[0])} />
+            </label>
+          </div>
+          <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WEBP, GIF · 8MB хүртэл</p>
+          <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Серверийн нэр</label><input required maxLength={40} value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)]" /></div>
+          <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Тайлбар</label><textarea maxLength={300} rows={3} value={description} onChange={e => setDescription(e.target.value)} className="w-full p-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)] resize-y" /></div>
+          {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+        </div>
+        <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--dc-divider)]"><button type="button" onClick={onClose} className="px-3 py-2 text-sm text-[var(--dc-text-secondary)]">Болих</button><button type="submit" disabled={saving || !name.trim()} className="px-4 py-2 rounded-md bg-[var(--dc-blurple)] text-white text-sm font-semibold disabled:opacity-50">{saving ? 'Хадгалж байна…' : 'Өөрчлөлт хадгалах'}</button></div>
+      </form>
+    </ModalFrame>
+  );
+};
