@@ -234,7 +234,7 @@ export async function saveLoreverseProfile(profile: UserProfile): Promise<void> 
   if (readError) throw readError;
   const { error } = await client.from('user_profiles').upsert({
     user_id: profile.id,
-    username: existing?.username ?? profile.username.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24) || null,
+    username: existing?.username ?? (profile.username.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24) || null),
     display_name: profile.displayName,
     avatar_url: existing?.avatar_url ?? profile.avatarUrl ?? '',
     bio: profile.bio ?? '', country: existing?.country ?? '',
@@ -254,7 +254,7 @@ export async function updateLoreversePresence(status: UserStatus, profile: UserP
   const presence_status = status === 'idle' ? 'away' : status === 'dnd' ? 'dnd' : status === 'offline' ? 'invisible' : 'online';
   const patch = {
     ...(existing ?? {}), user_id: userId, display_name: profile.displayName,
-    avatar_url: existing?.avatar_url ?? '', bio: existing?.bio ?? profile.bio ?? '',
+    avatar_url: existing?.avatar_url ?? profile.avatarUrl ?? '', bio: existing?.bio ?? profile.bio ?? '',
     country: existing?.country ?? '', player_type: existing?.player_type ?? 'casual',
     favorite_game_ids: existing?.favorite_game_ids ?? [], platforms: existing?.platforms ?? [],
     social_links: existing?.social_links ?? {}, is_public: existing?.is_public ?? true,
