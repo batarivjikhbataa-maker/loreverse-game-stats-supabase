@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AtSign,
   Check,
@@ -707,6 +707,7 @@ export const UserSettingsModal: React.FC<{
   currentUser: UserProfile;
   settings: AppSettings;
   onUpdateProfile: (patch: Partial<UserProfile>) => void;
+  onUploadAvatar: (file: File) => Promise<void>;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestSound: () => void;
   onResetDemo: () => void;
@@ -715,6 +716,7 @@ export const UserSettingsModal: React.FC<{
   currentUser,
   settings,
   onUpdateProfile,
+  onUploadAvatar,
   onUpdateSettings,
   onTestSound,
   onResetDemo,
@@ -725,6 +727,9 @@ export const UserSettingsModal: React.FC<{
   const [bio, setBio] = useState(currentUser.bio);
   const [customStatus, setCustomStatus] = useState(currentUser.customStatus ?? '');
   const [savedNotice, setSavedNotice] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -898,8 +903,43 @@ export const UserSettingsModal: React.FC<{
               </div>
 
               <div className="flex items-center gap-4 p-4 rounded-xl bg-[var(--dc-sidebar)] border border-[var(--dc-divider)]">
-                <UserAvatar user={currentUser} size="lg" showStatus cutoutColor="var(--dc-sidebar)" />
-                <div className="space-y-2">
+                <div className="flex flex-col items-center gap-2 shrink-0">
+                  <UserAvatar user={currentUser} size="lg" showStatus cutoutColor="var(--dc-sidebar)" />
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (!file) return;
+                      setAvatarError('');
+                      setAvatarUploading(true);
+                      try {
+                        await onUploadAvatar(file);
+                      } catch (error) {
+                        setAvatarError(error instanceof Error ? error.message : 'Зураг оруулж чадсангүй.');
+                      } finally {
+                        setAvatarUploading(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={avatarUploading}
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="px-2.5 py-1.5 rounded-[4px] bg-[var(--dc-blurple)] hover:opacity-90 disabled:opacity-50 text-white text-[11px] font-semibold"
+                  >
+                    {avatarUploading ? 'Оруулж байна…' : currentUser.avatarUrl ? 'Зураг солих' : 'Зураг оруулах'}
+                  </button>
+                  {currentUser.avatarUrl && (
+                    <button type="button" onClick={() => onUpdateProfile({ avatarUrl: undefined })} className="text-[11px] text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)]">
+                      Арилгах
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2 min-w-0">
                   <div className="text-[12px] font-semibold text-[var(--dc-text-secondary)]">
                     Аватарын өнгө сонгох
                   </div>
@@ -922,6 +962,8 @@ export const UserSettingsModal: React.FC<{
                       />
                     ))}
                   </div>
+                  {avatarError && <p className="text-[12px] text-[#ed4245]">{avatarError}</p>}
+                  <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WebP · 5 MB хүртэл</p>
                 </div>
               </div>
 

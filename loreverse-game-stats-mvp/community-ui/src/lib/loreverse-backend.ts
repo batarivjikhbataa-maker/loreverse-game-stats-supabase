@@ -47,6 +47,7 @@ function mapUser(id: string, row: any, isCurrent = false): UserProfile {
     id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'),
     status: row?.presence_status === 'dnd' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : row?.presence_status === 'invisible' ? 'offline' : 'online',
     avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: name.slice(0,2).toUpperCase(),
+    avatarUrl: row?.avatar_url || undefined,
     bannerColor: '#4752c4', role: 'member', roles: [], bio: row?.bio || '',
     joinedAt: row?.created_at ? new Date(row.created_at).toLocaleDateString('mn-MN') : '',
     isCurrentUser: isCurrent, activity: row?.playing_game_name || undefined,
@@ -218,6 +219,33 @@ export async function respondLoreverseFriendRequest(requestId: string, status: '
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const { error } = await client.from('friend_requests').update({ status, updated_at: new Date().toISOString() }).eq('id', requestId);
   if (error) throw error;
+}
+
+
+export async function uploadLoreverseAvatar(file: File): Promise<string> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) throw new Error('JPG, PNG эсвэл WebP зураг сонгоно уу.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Зургийн хэмжээ 5 MB-аас бага байх ёстой.');
+  const { data: authData, error: authError } = await client.auth.getUser(accessToken ?? undefined);
+  if (authError || !authData.user) throw new Error('Нэвтрэлтийн хэрэглэгч олдсонгүй.');
+  const userId = authData.user.id;
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+  const path = `${userId}/avatar-${Date.now()}.${extension}`;
+  const { error: uploadError } = await client.storage.from('profile-avatars').upload(path, file, {
+    cacheControl: '3600', contentType: file.type, upsert: false,
+  });
+  if (uploadError) throw uploadError;
+  const { data: publicData } = client.storage.from('profile-avatars').getPublicUrl(path);
+  const { data: existing, error: readError } = await client.from('user_profiles')
+    .select('*').eq('user_id', userId).maybeSingle();
+  if (readError) throw readError;
+  const { error: saveError } = await client.from('user_profiles').upsert({
+    ...(existing ?? {}), user_id: userId, avatar_url: publicData.publicUrl,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
+  if (saveError) throw saveError;
+  return publicData.publicUrl;
 }
 
 export async function updateLoreversePresence(status: UserStatus, profile: UserProfile): Promise<void> {
