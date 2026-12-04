@@ -135,9 +135,9 @@ export const ServerRail: React.FC<ServerRailProps> = ({
                 <circle cx="40" cy="8" r="18" fill="#ffffff" />
                 <circle cx="6" cy="44" r="16" fill="#000000" />
               </svg>
-              <span className="relative z-10 tracking-tight drop-shadow-xs">
-                {server.shortName}
-              </span>
+              {server.iconUrl ? (
+                <img src={server.iconUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : <span className="relative z-10 tracking-tight drop-shadow-xs">{server.shortName}</span>}
             </button>
             {mentionCount > 0 && !isActive && (
               <span className="pointer-events-none absolute bottom-0 right-2.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--dc-red)] text-white text-[11px] font-bold flex items-center justify-center border-[3px] border-[var(--dc-rail)] tabular-nums leading-none">
