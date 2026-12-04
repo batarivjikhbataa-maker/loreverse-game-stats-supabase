@@ -254,6 +254,35 @@ export async function createLoreverseServer(name: string, description: string): 
   return String(data);
 }
 
+export async function uploadLoreverseServerMedia(serverId: string, iconFile?: File, bannerFile?: File): Promise<void> {
+  if (!client || !accessToken) throw new Error('Supabase холболт эхлээгүй байна.');
+  if (!iconFile && !bannerFile) return;
+  const { data: authData, error: authError } = await client.auth.getUser(accessToken);
+  if (authError || !authData.user) throw new Error('Хэрэглэгчийн эрх баталгаажаагүй байна.');
+  const userId = authData.user.id;
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  const uploadOne = async (file: File, kind: 'icon' | 'banner') => {
+    if (!allowed.includes(file.type)) throw new Error('Зөвхөн JPG, PNG, WEBP эсвэл GIF зураг оруулна уу.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Зургийн хэмжээ 8MB-аас бага байх ёстой.');
+    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+    const path = `${userId}/${serverId}/${kind}-${Date.now()}.${ext}`;
+    const { data, error } = await client!.storage.from('community-server-media').upload(path, file, {
+      cacheControl: '3600', contentType: file.type, upsert: false,
+    });
+    if (error) throw error;
+    return client!.storage.from('community-server-media').getPublicUrl(data.path).data.publicUrl;
+  };
+  const [iconUrl, bannerUrl] = await Promise.all([
+    iconFile ? uploadOne(iconFile, 'icon') : Promise.resolve(undefined),
+    bannerFile ? uploadOne(bannerFile, 'banner') : Promise.resolve(undefined),
+  ]);
+  const patch: Record<string, string> = {};
+  if (iconUrl) patch.icon_url = iconUrl;
+  if (bannerUrl) patch.banner_url = bannerUrl;
+  const { error } = await client.from('community_servers').update(patch).eq('id', serverId);
+  if (error) throw error;
+}
+
 export async function createLoreverseChannel(serverId: string, name: string, type: string, description: string): Promise<string> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const { data, error } = await client.from('community_channels')
