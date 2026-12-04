@@ -776,7 +776,7 @@ export const UserSettingsModal: React.FC<{
   onOpenAdmin,
   onClose,
 }) => {
-  const [section, setSection] = useState<'profile' | 'appearance' | 'chat' | 'admin'>('appearance');
+  const [section, setSection] = useState<'profile' | 'appearance' | 'chat'>('appearance');
   const [displayName, setDisplayName] = useState(currentUser.displayName);
   const [bio, setBio] = useState(currentUser.bio);
   const [customStatus, setCustomStatus] = useState(currentUser.customStatus ?? '');
@@ -837,15 +837,6 @@ export const UserSettingsModal: React.FC<{
               {item.label}
             </button>
           ))}
-          {canManageServer && (
-            <button
-              type="button"
-              onClick={() => setSection('admin')}
-              className={"mt-3 px-3 py-2 rounded-[5px] text-[14px] font-semibold text-left whitespace-nowrap " + (section === 'admin' ? 'bg-[var(--dc-active)] text-[var(--dc-text-primary)]' : 'text-[var(--dc-text-secondary)] hover:bg-[var(--dc-hover)]')}
-            >
-              Админ удирдлага
-            </button>
-          )}
         </div>
         <button
           type="button"
@@ -871,13 +862,6 @@ export const UserSettingsModal: React.FC<{
         </button>
 
         <div className="max-w-3xl space-y-8">
-          {section === 'admin' && canManageServer && server && currentUserId && onLoadMembers && onSetRole && (
-            <div>
-              <h2 className="font-display font-bold text-[20px] text-[var(--dc-text-primary)] mb-1">Серверийн админ удирдлага</h2>
-              <p className="text-[13.5px] text-[var(--dc-text-muted)] mb-5">{server.name} · Гишүүдийн эрхийг удирдах</p>
-              <ServerAdminModal server={server} currentUserId={currentUserId} onLoadMembers={onLoadMembers} onSetRole={onSetRole} onClose={onClose} inline />
-            </div>
-          )}
           {section === 'appearance' && (
             <>
               <div>
