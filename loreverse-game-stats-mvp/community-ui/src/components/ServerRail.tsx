@@ -52,7 +52,7 @@ export const ServerRail: React.FC<ServerRailProps> = ({
   return (
     <nav
       aria-label="Серверүүд"
-      className="w-[72px] shrink-0 h-full bg-[var(--dc-rail)] flex flex-col items-center py-3 gap-2 overflow-y-auto dc-scroll-subtle relative z-20"
+      className="community-server-rail w-[72px] shrink-0 h-full bg-[var(--dc-rail)] flex flex-col items-center py-3 gap-2 overflow-y-auto dc-scroll-subtle relative z-20"
     >
       {/* Home / Direct Messages */}
       <div className="relative flex items-center justify-center w-full group">
