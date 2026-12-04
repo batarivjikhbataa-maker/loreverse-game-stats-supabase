@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Signal,
   UserPlus,
   Users,
@@ -64,6 +65,7 @@ interface ChannelSidebarProps {
   onToggleDeafen: () => void;
   onOpenStatusMenu: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onOpenSettings: () => void;
+  onOpenAdmin: () => void;
   onUserClick: (user: UserProfile, e: React.MouseEvent<HTMLElement>) => void;
 }
 
@@ -100,6 +102,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   onToggleDeafen,
   onOpenStatusMenu,
   onOpenSettings,
+  onOpenAdmin,
   onUserClick,
 }) => {
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
@@ -207,6 +210,19 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 <Plus className="w-4 h-4" />
               </button>
               <div className="my-1 h-px bg-[var(--dc-divider)]" />
+              {server.ownerId === currentUser.id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServerMenuOpen(false);
+                    onOpenAdmin();
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] text-[var(--dc-text-normal)] hover:bg-[var(--dc-blurple)] hover:text-white transition-colors"
+                >
+                  <span>Админ удирдлага</span>
+                  <ShieldCheck className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
