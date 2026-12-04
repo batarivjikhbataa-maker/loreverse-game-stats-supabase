@@ -3683,9 +3683,8 @@
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace(/^#/, "");
     const routeParams = new URLSearchParams(location.search);
-    const requestedSection = routeParams.get("section");
     const isAuthCallback = routeParams.has("code") || routeParams.has("error") || routeParams.has("state");
-    const [initialSection, hashQuery] = (requestedSection || rawHash || "profiles").split("?");
+    const [initialSection, hashQuery] = (isAuthCallback ? (rawHash || "profiles") : "profiles").split("?");
     switchSection(initialSection);
     if (hashQuery) {
       const params = new URLSearchParams(hashQuery);
