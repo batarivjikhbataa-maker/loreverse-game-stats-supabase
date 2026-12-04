@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc && npm --prefix community-ui install --include=dev --no-audit --no-fund && npm --prefix community-ui run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-ui', { recursive: true }); await cp('community-ui/dist', 'public/community-ui', { recursive: true });\"",
+    "build": "tsc && npm --prefix community-ui install --include=dev --no-audit --no-fund && npm --prefix community-ui run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-ui', { recursive: true }); await cp('community-ui/dist', 'public/community-ui', { recursive: true });\" && npm --prefix ../tenger-community-import install --include=dev --no-audit --no-fund && npm --prefix ../tenger-community-import run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-app', { recursive: true }); await cp('../tenger-community-import/dist', 'public/community-app', { recursive: true });\"",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.js"
@@ -16,12 +16,14 @@
     "express": "^4.21.2",
     "helmet": "^8.0.0",
     "openai": "^7.65.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
     "@types/node": "^22.13.4",
     "tsx": "^4.19.3",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "@types/ws": "^8.5.13"
   }
 }

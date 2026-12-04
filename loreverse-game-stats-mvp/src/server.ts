@@ -1,5 +1,7 @@
 import dotenv from "dotenv";
 import path from "node:path";
+import { createServer } from "node:http";
+import { attachTengerCommunity } from "./community-tenger/server.js";
 import { createApp } from "./app.js";
 import { logSupabaseStartupDiagnostics } from "./supabase.js";
 
@@ -15,6 +17,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 logSupabaseStartupDiagnostics();
 
 const app = createApp();
-app.listen(port, "0.0.0.0", () => {
+const server = createServer(app);
+await attachTengerCommunity(app, server);
+server.listen(port, "0.0.0.0", () => {
   console.log(`LOREVERSE GAME listening at http://0.0.0.0:${port}`);
 });

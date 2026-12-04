@@ -1,0 +1,6 @@
+{
+  "name": "LOREVERSE Community",
+  "description": "LOREVERSE Community — Discord загварын серверийн эрхийн удирдлага, сувгийн тусгай зөвшөөрөл, модерац ба бодит цагийн харилцааны систем.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

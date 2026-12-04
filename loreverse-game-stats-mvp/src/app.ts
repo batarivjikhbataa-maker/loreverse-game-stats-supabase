@@ -35,7 +35,7 @@ export function createApp(deps: AppDeps = {}) {
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
   app.use(helmet({ contentSecurityPolicy: false }));
-  app.use(express.json({ limit: "64kb" }));
+  app.use(express.json({ limit: "8mb" }));
 
   const buckets = new Map<string, { count: number; resetAt: number }>();
   let lastBucketSweep = 0;

@@ -1,0 +1,39 @@
+name: Tenger Community integration check
+
+on:
+  push:
+    branches:
+      - tenger-community-integration
+    paths:
+      - "loreverse-game-stats-mvp/**"
+      - "tenger-community-import/**"
+      - ".github/workflows/tenger-integration-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "loreverse-game-stats-mvp/**"
+      - "tenger-community-import/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: loreverse-game-stats-mvp/package.json
+      - name: Install main app dependencies
+        working-directory: loreverse-game-stats-mvp
+        run: npm install --no-audit --no-fund
+      - name: Build main app and Community UI
+        working-directory: loreverse-game-stats-mvp
+        run: npm run build
+      - name: Run main app tests
+        working-directory: loreverse-game-stats-mvp
+        run: npm test
