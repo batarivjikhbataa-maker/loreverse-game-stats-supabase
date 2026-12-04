@@ -154,8 +154,30 @@
     });
   }
 
+  function renderGameStatus() {
+    const panel = $("game-status-panel");
+    if (!panel) return;
+    if (!state.session) {
+      panel.innerHTML = '<div class="empty-box">Тоглоомын төлөв харахын тулд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.</div>';
+      return;
+    }
+    const playing = (state.library || []).filter(game => game.status === "playing");
+    if (!playing.length) {
+      panel.innerHTML = '<div class="empty-box">Одоогоор тоглож байгаа гэж тэмдэглэсэн тоглоом алга. Тоглоомын сангаас тоглоомын төлөвийг “Тоглож байгаа” гэж тохируулна уу.</div>';
+      return;
+    }
+    panel.innerHTML = '<div class="grid-3">' + playing.map(game => `
+      <article class="item-card">
+        <div class="meta-line"><span>${esc(game.platform || "Платформ тодорхойгүй")}</span><span>·</span><span class="verified-text">Тоглож байгаа</span></div>
+        <h3 style="margin-top:8px">${esc(game.gameTitle || "Тоглоом")}</h3>
+        ${game.genre ? `<p class="small muted">${esc(game.genre)}</p>` : ""}
+      </article>
+    `).join("") + '</div>';
+  }
+
   function switchSection(name) {
     if (name === "library" || name === "stats") name = "profiles";
+    if (name === "status") renderGameStatus();
     document.querySelectorAll(".app-section").forEach(sec => {
       sec.hidden = sec.id !== "sec-" + name;
     });
