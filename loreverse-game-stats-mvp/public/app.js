@@ -1468,6 +1468,7 @@
       const data = await api("/api/library?" + p.toString());
       state.library = data.games || [];
       renderLibrary();
+      renderAccountSteamSummary();
     } catch (err) {
       if (ui && el) {
         el.innerHTML = ui.errorStateHtml({ message: err.message, retryId: "lib-retry-btn" });
@@ -2295,6 +2296,37 @@
     }).join("");
   }
 
+  function renderAccountSteamSummary() {
+    const el = $("account-steam-summary");
+    if (!el) return;
+    const link = (state.links || []).find(item => item.provider === "steam" && item.verified);
+    if (!link) {
+      el.innerHTML = "";
+      return;
+    }
+    const profile = state.steamProfile || {};
+    const avatar = safeHttps(profile.avatarUrl || "");
+    const name = profile.displayName || link.displayName || "Steam хэрэглэгч";
+    const steamGames = (state.library || []).filter(game => game.sourceType === "steam").length;
+    const profileUrl = "https://steamcommunity.com/profiles/" + encodeURIComponent(link.externalId);
+    el.innerHTML = `
+      <section class="account-steam-profile" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface,transparent)">
+        <div style="display:flex;align-items:center;gap:12px">
+          ${avatar ? `<img src="${esc(avatar)}" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover" referrerpolicy="no-referrer">` : '<div class="profile-steam-icon" aria-hidden="true">S</div>'}
+          <div style="min-width:0;flex:1">
+            <strong>Холбосон Steam аккаунт</strong>
+            <div>${esc(name)}</div>
+            <div class="small verified-text">Баталгаажсан</div>
+          </div>
+          <div style="text-align:right;flex:0 0 auto">
+            <strong style="display:block;font-size:22px">${steamGames}</strong>
+            <span class="small muted">Холбосон тоглоом</span>
+          </div>
+        </div>
+        <div class="small muted" style="margin-top:10px"><a href="${esc(profileUrl)}" target="_blank" rel="noopener noreferrer">Steam профайл нээх ↗</a></div>
+      </section>`;
+  }
+
   function renderSteamLinkUI() {
     const steamLink = (state.links || []).find(l => l.provider === "steam" && l.verified);
     const statusEl = $("steam-link-status"), linkBtn = $("steam-link-btn"), unlinkBtn = $("steam-unlink-btn"), syncBtn = $("steam-sync-btn");
@@ -2315,6 +2347,7 @@
       state.steamProfile = null;
       renderSteamLinkUI();
       renderAccountProfile();
+      renderAccountSteamSummary();
       return;
     }
     const data = await api("/api/links");
@@ -2337,6 +2370,7 @@
     }
     renderSteamLinkUI();
     renderAccountProfile();
+    renderAccountSteamSummary();
   }
 
   async function loadAllData() {
