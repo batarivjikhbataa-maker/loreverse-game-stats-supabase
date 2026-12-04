@@ -383,6 +383,15 @@ export function ChannelSidebar({
         </button>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          <a
+            href="https://loreversegame.wordpress.com/?section=profiles&returnTo=%2Fcommunity-app%2F"
+            title="LOREVERSE профайл / Нэвтрэх"
+            aria-label="LOREVERSE профайл / Нэвтрэх"
+            className="flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-semibold text-[#B5BAC1] transition-colors hover:bg-white/[0.08] hover:text-white"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>Профайл</span>
+          </a>
           <button
             type="button"
             title={muted ? 'Микрофон нээх' : 'Микрофон хаах'}
