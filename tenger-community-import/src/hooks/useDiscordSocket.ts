@@ -125,6 +125,40 @@ export function useDiscordSocket() {
     setServerError(null);
   }, []);
 
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let active = true;
+    const loadSiteProfileAvatar = async () => {
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('display_name, avatar_url')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      if (!active || error || !data) return;
+      const siteAvatar = typeof data.avatar_url === 'string' ? data.avatar_url : '';
+      if (siteAvatar) localStorage.setItem(STORAGE_KEYS.avatar, siteAvatar);
+      else localStorage.removeItem(STORAGE_KEYS.avatar);
+      setLocalUser((prev) => ({
+        ...prev,
+        name: typeof data.display_name === 'string' && data.display_name.trim() ? data.display_name : prev.name,
+        avatar: siteAvatar || undefined,
+      }));
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'user:presence',
+          payload: {
+            name: typeof data.display_name === 'string' && data.display_name.trim() ? data.display_name : localUserRef.current.name,
+            avatar: siteAvatar || undefined,
+            status: localUserRef.current.status,
+          },
+        }));
+      }
+    };
+    void loadSiteProfileAvatar();
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
   const sendEvent = useCallback((event: ClientEvent) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
