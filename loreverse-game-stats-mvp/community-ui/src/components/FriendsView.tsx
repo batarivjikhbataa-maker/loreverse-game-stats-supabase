@@ -22,7 +22,7 @@ interface FriendsViewProps {
   onStartCall: (userId: string) => void;
   onAcceptRequest: (reqId: string) => void;
   onDeclineRequest: (reqId: string) => void;
-  onSendFriendRequest: (username: string) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
+  onSendFriendRequest: (username: string) => Promise<{ ok: boolean; message: string }>;
   onOpenMobileMenu: () => void;
   onUserClick: (user: UserProfile, e: React.MouseEvent<HTMLElement>) => void;
 }

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
 import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
 import {
   ArrowDown,
@@ -174,7 +176,7 @@ export function App() {
           setState((prev) => {
             const list = prev.messages[message.channelId] ?? [];
             if (list.some((item) => item.id === message.id)) return prev;
-            const users = prev.users[message.authorId] ? prev.users : { ...prev.users, [message.authorId]: { id: message.authorId, displayName: 'LOREVERSE хэрэглэгч', username: 'user', status: 'online', avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: 'LU', bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: '' } };
+            const users = prev.users[message.authorId] ? prev.users : { ...prev.users, [message.authorId]: { id: message.authorId, displayName: 'LOREVERSE хэрэглэгч', username: 'user', status: 'online' as UserStatus, avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: 'LU', bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: '' } };
             return { ...prev, users, messages: { ...prev.messages, [message.channelId]: [...list, message] } };
           });
         });
@@ -1005,27 +1007,13 @@ export function App() {
       const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
       setState((prev) => ({ ...prev, ...workspace }));
       setActiveServerId(srv.id);
-      const first = workspace.servers.find((s) => s.id === srv.id)?.channels.find((c) => c.type !== 'voice');
-      if (first) setActiveChannelByServer((prev) => ({ ...prev, [srv.id]: first.id }));
+      const firstChannel = workspace.servers.find((server) => server.id === srv.id)?.channels.find((channel) => channel.type !== 'voice');
+      if (firstChannel) setActiveChannelByServer((prev) => ({ ...prev, [srv.id]: firstChannel.id }));
       setActiveView('server');
+      setShowFriends(false);
+      setShowVoiceStage(false);
       showToast('Серверт амжилттай нэгдлээ');
     }).catch((error) => showToast(error instanceof Error ? error.message : 'Серверт нэгдэж чадсангүй.'));
-    return;
-    setState((prev) => {
-      if (prev.servers.some((s) => s.id === srv.id)) return prev;
-      return {
-        ...prev,
-        servers: [...prev.servers, { ...srv, memberCount: srv.memberCount + 1 }],
-      };
-    });
-    const firstCh = srv.channels.find((c) => c.type !== 'voice')?.id;
-    setActiveServerId(srv.id);
-    if (firstCh) {
-      setActiveChannelByServer((prev) => ({ ...prev, [srv.id]: firstCh }));
-    }
-    setActiveView('server');
-    setShowVoiceStage(false);
-    showToast(`“${srv.name}” серверт нэгдлээ`);
   };
 
   // Drag & Drop image files onto chat
