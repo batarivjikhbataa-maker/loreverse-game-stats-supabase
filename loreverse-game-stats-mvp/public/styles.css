@@ -3681,8 +3681,31 @@ body.room-create-popup-open { overflow:hidden; }
 .profile-presence-controls .presence-playing-game { display: grid; gap: 6px; }
 #sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
 #sec-profiles .friends-accepted { grid-column: auto; }
-@media (max-width: 390px) {
+@media (max-width: 340px) {
   #sec-profiles .account-profile-preview { grid-template-columns: minmax(0,1fr); }
+}
+#sec-profiles .account-profile-preview .account-steam-profile {
+  grid-column: auto !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#sec-profiles .account-profile-preview .profile-presence-controls {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+}
+#sec-profiles .account-profile-preview .account-profile-identity {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  #sec-profiles .account-profile-identity { gap: 7px; padding: 8px; }
+  #sec-profiles .account-profile-identity .avatar-img,
+  #sec-profiles .account-profile-identity .avatar-fallback {
+    width: 38px; height: 38px; flex-basis: 38px;
+  }
+  #sec-profiles .account-steam-profile { font-size: 11px; }
 }
 #sec-profiles .account-profile-identity {
   display: flex;
