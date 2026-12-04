@@ -565,6 +565,11 @@ export function App() {
   // Send message & slash command processing
   const handleSendMessage = (rawText: string) => {
     if (!activeConversationId) return;
+    // Require a verified backend session for every command and message.
+    if (!backendReadyRef.current || !backendUserIdRef.current) {
+      showToast('LOREVERSE бүртгэлээр нэвтэрч Community ашиглана уу.');
+      return;
+    }
     const trimmed = rawText.trim();
     const isDm = activeView === 'dm';
 
