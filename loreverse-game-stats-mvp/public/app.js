@@ -908,6 +908,30 @@
     });
   }
 
+  function renderPresenceSettings() {
+    const user = state.session?.user || null;
+    const form = $("presence-settings-form");
+    if (!form) return;
+    const controls = form.querySelectorAll("select,button");
+    if (!user) {
+      controls.forEach(el => { el.disabled = true; });
+      $("presence-status-preview").textContent = "Статусаа удирдахын тулд нэвтэрнэ үү.";
+      return;
+    }
+    controls.forEach(el => { el.disabled = false; });
+    const meta = user.user_metadata?.loreverse_profile || {};
+    const presence = ["auto","online","away","dnd","playing","invisible"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const select = $("presence-status-select");
+    const gameSelect = $("presence-playing-game");
+    select.value = presence;
+    gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    gameSelect.value = meta.playingGameId || state.catalog[0]?.id || "";
+    $("presence-playing-game-wrap").hidden = presence !== "playing";
+    const labels = {auto:"Автомат",online:"Онлайн",away:"Түр эзгүй",dnd:"Бүү саад бол",playing:"Тоглож байна",invisible:"Үл үзэгдэгч"};
+    const gameName = state.catalog.find(g => g.id === gameSelect.value)?.name || "";
+    $("presence-status-preview").textContent = "Одоогийн төлөв: " + labels[presence] + (presence === "playing" && gameName ? " · " + gameName : "");
+  }
+
   function renderAccountProfile() {
     const user = state.session?.user || null;
     const preview = $("account-profile-preview");
@@ -931,11 +955,7 @@
     $("account-profile-bio").value = String(meta.bio || "");
     $("account-profile-avatar-url").value = String(meta.avatarUrl || "");
     $("account-profile-visibility").value = meta.visibility === "public" ? "public" : "private";
-    const presence = ["auto","online","away","dnd","playing","invisible"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
-    $("account-profile-presence").value = presence;
-    $("account-profile-playing-game").innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
-    $("account-profile-playing-game").value = meta.playingGameId || state.catalog[0]?.id || "";
-    $("account-profile-playing-game-wrap").hidden = presence !== "playing";
+    renderPresenceSettings();
     preview.innerHTML = `
       ${avatar
         ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(displayName)}" referrerpolicy="no-referrer">`
@@ -2910,6 +2930,47 @@
       } catch (err) { $("friends-message").textContent = err.message; btn.disabled = false; }
     });
 
+    const presenceSelect = $("presence-status-select");
+    if (presenceSelect) presenceSelect.onchange = () => {
+      $("presence-playing-game-wrap").hidden = presenceSelect.value !== "playing";
+    };
+    if ($("presence-settings-form")) $("presence-settings-form").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.session || !state.supabase) return openAuthModal("signin");
+      const msg = $("presence-settings-message");
+      const save = e.currentTarget.querySelector('button[type="submit"]');
+      save.disabled = true;
+      msg.textContent = "Статус хадгалж байна…";
+      try {
+        const current = state.session.user?.user_metadata?.loreverse_profile || {};
+        const presenceStatus = $("presence-status-select").value;
+        const playingGameId = presenceStatus === "playing" ? $("presence-playing-game").value : "";
+        const updated = { ...current, presenceStatus, playingGameId };
+        const { data, error } = await state.supabase.auth.updateUser({ data: { loreverse_profile: updated } });
+        if (error) throw error;
+        if (data?.user) state.session.user = data.user;
+        await api("/api/profiles/social-profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            displayName: updated.displayName || state.session.user?.user_metadata?.full_name || state.session.user?.email?.split("@")[0] || "Тоглогч",
+            avatarUrl: updated.avatarUrl || "",
+            bio: updated.bio || "",
+            country: updated.country || "",
+            isPublic: updated.visibility === "public",
+            presenceStatus,
+            playingGameId,
+            playingGameName: state.catalog.find(g => g.id === playingGameId)?.name || ""
+          })
+        });
+        renderPresenceSettings();
+        msg.textContent = "Статус амжилттай хадгалагдлаа.";
+        msg.className = "small verified-text";
+      } catch (err) {
+        msg.textContent = err.message || "Статус хадгалахад алдаа гарлаа.";
+        msg.className = "small error-text";
+      } finally { save.disabled = false; }
+    };
+
     // Single profile edit action; game UID is managed inside the edit form.
     $("profile-top-edit").onclick = () => {
       if (!state.session) return openAuthModal("signin");
@@ -2928,9 +2989,6 @@
       }
       $("account-profile-uid-msg").textContent = "";
       $("account-profile-form").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    $("account-profile-presence").onchange = () => {
-      $("account-profile-playing-game-wrap").hidden = $("account-profile-presence").value !== "playing";
     };
     $("account-profile-cancel").onclick = () => {
       renderAccountProfile();
@@ -2986,8 +3044,8 @@
           bio: $("account-profile-bio").value.trim(),
           avatarUrl,
           visibility: $("account-profile-visibility").value,
-          presenceStatus: $("account-profile-presence").value,
-          playingGameId: $("account-profile-presence").value === "playing" ? $("account-profile-playing-game").value : ""
+          presenceStatus: state.session.user?.user_metadata?.loreverse_profile?.presenceStatus || "auto",
+          playingGameId: state.session.user?.user_metadata?.loreverse_profile?.playingGameId || ""
         };
         const { data, error } = await state.supabase.auth.updateUser({
           data: { loreverse_profile: profile }
