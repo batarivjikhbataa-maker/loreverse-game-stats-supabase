@@ -30,6 +30,7 @@ import type {
 } from '../types';
 import { formatDuration, statusLabel } from '../utils/format';
 import { AppTag, UserAvatar } from './UserAvatar';
+import loreverseCommunityBanner from '../assets/images/server_banner_dev_1796374915449.jpg';
 
 interface ChannelSidebarProps {
   mode: 'server' | 'dm';
@@ -105,6 +106,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+  const displayBannerUrl = server?.bannerUrl || (server?.name === 'LOREVERSE Community' ? loreverseCommunityBanner : undefined);
 
   useEffect(() => {
     if (!serverMenuOpen) return;
@@ -133,14 +135,14 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
       {/* Top Header */}
       {mode === 'server' && server ? (
         <div className="relative shrink-0" ref={menuRef}>
-          {server.bannerUrl ? (
+          {displayBannerUrl ? (
             <button
               type="button"
               onClick={() => setServerMenuOpen((v) => !v)}
               className="relative w-full h-[112px] overflow-hidden text-left block group"
             >
               <img
-                src={server.bannerUrl}
+                src={displayBannerUrl}
                 alt={server.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
