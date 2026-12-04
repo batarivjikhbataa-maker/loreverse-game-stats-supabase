@@ -1,5 +1,5 @@
 import { Check, Copy, Download, Hash, Shield, Trash2, Volume2, X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import type { LocalUser } from '../hooks/useDiscordSocket';
 import type {
   ChannelPermissionsMap,
@@ -468,7 +468,7 @@ interface ServerSettingsModalProps {
   open: boolean;
   server?: DiscordServer;
   onClose: () => void;
-  onUpdateServer: (name: string, description: string) => void;
+  onUpdateServer: (name: string, description: string, iconFile?: File, bannerFile?: File) => Promise<void>;
   onDeleteChannel: (channelId: string) => void;
   onOpenPermissions: () => void;
 }
@@ -483,13 +483,41 @@ export function ServerSettingsModal({
 }: ServerSettingsModalProps) {
   const [name, setName] = useState(server?.name || '');
   const [description, setDescription] = useState(server?.description || '');
+  const [iconFile, setIconFile] = useState<File>();
+  const [bannerFile, setBannerFile] = useState<File>();
+  const [iconPreview, setIconPreview] = useState(server?.iconUrl || '');
+  const [bannerPreview, setBannerPreview] = useState(server?.bannerUrl || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!iconFile) return;
+    const url = URL.createObjectURL(iconFile);
+    setIconPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [iconFile]);
+  useEffect(() => {
+    if (!bannerFile) return;
+    const url = URL.createObjectURL(bannerFile);
+    setBannerPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [bannerFile]);
 
   if (!open || !server) return null;
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    onUpdateServer(name, description);
-    onClose();
+    if (saving || !name.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      await onUpdateServer(name.trim(), description.trim(), iconFile, bannerFile);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Серверийн тохиргоо хадгалж чадсангүй.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -507,6 +535,23 @@ export function ServerSettingsModal({
         </div>
 
         <form onSubmit={handleSave} className="mt-4 space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="cursor-pointer rounded-lg border border-white/[0.1] bg-[#141518] p-3">
+              <span className="mb-2 block text-xs font-semibold text-[#B5BAC1]">Серверийн лого</span>
+              <span className="flex h-20 items-center justify-center overflow-hidden rounded-md bg-[#1E1F22] text-xs text-[#949BA4]">
+                {iconPreview ? <img src={iconPreview} alt="Серверийн лого" className="h-full w-full object-cover" /> : 'Лого сонгох'}
+              </span>
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setIconFile(e.target.files?.[0])} />
+            </label>
+            <label className="cursor-pointer rounded-lg border border-white/[0.1] bg-[#141518] p-3">
+              <span className="mb-2 block text-xs font-semibold text-[#B5BAC1]">Серверийн баннер</span>
+              <span className="flex h-20 items-center justify-center overflow-hidden rounded-md bg-[#1E1F22] text-xs text-[#949BA4]">
+                {bannerPreview ? <img src={bannerPreview} alt="Серверийн баннер" className="h-full w-full object-cover" /> : 'Баннер сонгох'}
+              </span>
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setBannerFile(e.target.files?.[0])} />
+            </label>
+          </div>
+          <p className="text-[11px] text-[#949BA4]">PNG, JPG, WEBP, GIF · Лого 2MB, баннер 4MB хүртэл</p>
           <div>
             <label htmlFor="edit-srv-name" className="mb-1.5 block text-xs font-medium text-[#B5BAC1]">
               Серверийн нэр
@@ -547,11 +592,13 @@ export function ServerSettingsModal({
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#5865F2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4752C4]"
+              disabled={saving || !name.trim()}
+              className="rounded-lg bg-[#5865F2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4752C4] disabled:opacity-50"
             >
-              Өөрчлөлт хадгалах
+              {saving ? 'Хадгалж байна…' : 'Өөрчлөлт хадгалах'}
             </button>
           </div>
+          {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
         </form>
 
         {/* Channel Management */}
