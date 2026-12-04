@@ -358,10 +358,13 @@ export async function setLoreverseServerMemberRole(
   role: 'admin' | 'moderator' | 'member',
 ): Promise<void> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
-  const { error } = await client.rpc('community_set_server_member_role', {
-    p_server_id: serverId,
-    p_user_id: userId,
-    p_role: role,
-  });
+  const { data, error } = await client
+    .from('community_server_members')
+    .update({ role })
+    .eq('server_id', serverId)
+    .eq('user_id', userId)
+    .select('user_id')
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Эрх өөрчлөх боломжгүй. Та серверийн эзэмшигч эсэхээ шалгана уу.');
 }
