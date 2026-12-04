@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Hash,
+  ImagePlus,
   Plus,
   RotateCcw,
   Search,
@@ -63,12 +64,28 @@ const SERVER_COLORS = [
 ];
 
 export const CreateServerModal: React.FC<{
-  onCreate: (name: string, color: { bg: string; accent: string }, desc: string) => void;
+  onCreate: (name: string, color: { bg: string; accent: string }, desc: string, iconFile?: File, bannerFile?: File) => Promise<void>;
   onClose: () => void;
 }> = ({ onCreate, onClose }) => {
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [colorIdx, setColorIdx] = useState(0);
+  const [iconFile, setIconFile] = useState<File>();
+  const [bannerFile, setBannerFile] = useState<File>();
+  const [iconPreview, setIconPreview] = useState('');
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  useEffect(() => {
+    if (!iconFile) { setIconPreview(''); return; }
+    const url = URL.createObjectURL(iconFile); setIconPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [iconFile]);
+  useEffect(() => {
+    if (!bannerFile) { setBannerPreview(''); return; }
+    const url = URL.createObjectURL(bannerFile); setBannerPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [bannerFile]);
 
   const initials =
     name
@@ -85,8 +102,14 @@ export const CreateServerModal: React.FC<{
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          onCreate(name.trim(), SERVER_COLORS[colorIdx], desc.trim());
-          onClose();
+          if (creating) return;
+          setCreating(true); setSubmitError('');
+          try {
+            await onCreate(name.trim(), SERVER_COLORS[colorIdx], desc.trim(), iconFile, bannerFile);
+            onClose();
+          } catch (error) {
+            setSubmitError(error instanceof Error ? error.message : 'Сервер үүсгэж чадсангүй.');
+          } finally { setCreating(false); }
         }}
       >
         <div className="p-6 text-center relative">
@@ -128,6 +151,22 @@ export const CreateServerModal: React.FC<{
                 />
               ))}
             </div>
+            <div className="w-full grid grid-cols-2 gap-3 text-left">
+              <label className="cursor-pointer rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-rail)] p-3 hover:border-[var(--dc-blurple)]">
+                <span className="flex items-center gap-2 text-xs font-semibold text-[var(--dc-text-primary)]"><ImagePlus className="w-4 h-4" /> Серверийн зураг</span>
+                <span className="mt-2 flex h-16 items-center justify-center overflow-hidden rounded-md bg-[var(--dc-chat)] text-[11px] text-[var(--dc-text-muted)]">
+                  {iconPreview ? <img src={iconPreview} alt="Серверийн зураг" className="h-full w-full object-cover" /> : 'Зураг сонгох'}
+                </span>
+                <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setIconFile(e.target.files?.[0])} />
+              </label>
+              <label className="cursor-pointer rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-rail)] p-3 hover:border-[var(--dc-blurple)]">
+                <span className="flex items-center gap-2 text-xs font-semibold text-[var(--dc-text-primary)]"><ImagePlus className="w-4 h-4" /> Серверийн баннер</span>
+                <span className="mt-2 flex h-16 items-center justify-center overflow-hidden rounded-md bg-[var(--dc-chat)] text-[11px] text-[var(--dc-text-muted)]">
+                  {bannerPreview ? <img src={bannerPreview} alt="Серверийн баннер" className="h-full w-full object-cover" /> : 'Өргөн зураг сонгох'}
+                </span>
+                <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setBannerFile(e.target.files?.[0])} />
+              </label>
+            </div>
           </div>
 
           <div className="space-y-3 text-left">
@@ -162,6 +201,7 @@ export const CreateServerModal: React.FC<{
           </div>
         </div>
 
+        {submitError && <p role="alert" className="px-6 pb-2 text-xs text-red-400">{submitError}</p>}
         <div className="px-6 py-4 bg-[var(--dc-modal-footer)] flex items-center justify-between">
           <button
             type="button"
@@ -172,10 +212,10 @@ export const CreateServerModal: React.FC<{
           </button>
           <button
             type="submit"
-            disabled={!name.trim()}
+            disabled={!name.trim() || creating}
             className="px-5 py-2 rounded-[4px] bg-[var(--dc-blurple)] hover:bg-[var(--dc-blurple-hover)] disabled:opacity-45 text-white text-[13.5px] font-semibold transition-colors"
           >
-            Үүсгэх
+            {creating ? 'Үүсгэж байна…' : 'Үүсгэх'}
           </button>
         </div>
       </form>
