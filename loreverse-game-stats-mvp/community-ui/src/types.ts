@@ -14,6 +14,7 @@ export interface UserProfile {
   avatarBg: string;
   avatarAccent: string;
   initials: string;
+  avatarUrl?: string;
   bannerColor: string;
   role: RoleGroup;
   roleLabel?: string;
