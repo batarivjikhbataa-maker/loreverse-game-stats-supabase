@@ -2658,10 +2658,6 @@
       });
     }
 
-    document.querySelectorAll("[data-external-url]").forEach(btn => {
-      btn.onclick = () => { window.location.href = btn.dataset.externalUrl; };
-    });
-
     document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
     });
@@ -3590,7 +3586,7 @@
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace("#", "");
     const [initialSection, hashQuery] = rawHash.split("?");
-    if (["dashboard", "games", "library", "profiles", "status", "stats", "marketplace", "community"].includes(initialSection)) {
+    if (["dashboard", "games", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
       switchSection(initialSection);
     }
     if (hashQuery) {
