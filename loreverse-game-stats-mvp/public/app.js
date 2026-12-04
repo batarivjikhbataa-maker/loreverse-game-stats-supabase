@@ -2873,7 +2873,7 @@
         if (!sb) {
           throw new Error(state.config?.configIssue || "Supabase Auth идэвхжээгүй байна (/api/config шалгана уу).");
         }
-        const redirectTo = location.origin + location.pathname;
+        const redirectTo = location.origin + location.pathname + location.search;
         const inIframe = window.top !== window.self;
         const { data, error } = await window.LoreverseAuth.withTimeout(
           sb.auth.signInWithOAuth({
@@ -2955,7 +2955,7 @@
             sb.auth.signUp({
               email: check.email,
               password: check.password,
-              options: { emailRedirectTo: location.origin + location.pathname }
+              options: { emailRedirectTo: location.origin + location.pathname + location.search }
             }),
             15000
           );
@@ -2970,7 +2970,7 @@
           const { error } = await window.LoreverseAuth.withTimeout(
             sb.auth.signInWithOtp({
               email: check.email,
-              options: { emailRedirectTo: location.origin + location.pathname }
+              options: { emailRedirectTo: location.origin + location.pathname + location.search }
             }),
             15000
           );
