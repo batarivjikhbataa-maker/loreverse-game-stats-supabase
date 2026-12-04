@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { ChatMessage, PersistedState, Server, UserProfile } from '../types';
+import type { ChatMessage, PersistedState, Server, UserProfile, UserStatus, FriendRequest, DirectMessageThread } from '../types';
 
 declare global {
   interface Window {
@@ -67,7 +67,7 @@ function mapMessage(row: any): ChatMessage {
   };
 }
 
-export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'>> {
+export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'|'dmThreads'|'friendIds'|'friendRequests'>> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   // The RPC safely joins the canonical LOREVERSE server if it exists; it is idempotent.
   await client.rpc('community_join_loreverse_server');
@@ -130,6 +130,105 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
     };
   });
   return { currentUser, users, servers, discoverServers, messages };
+}
+
+function mapDirectMessage(row: any, channelId: string): ChatMessage {
+  return { id: row.id, channelId, authorId: row.sender_id, content: row.body, timestamp: new Date(row.created_at).getTime(), reactions: [] };
+}
+
+export async function loadDirectWorkspace(userId: string): Promise<{ dmThreads: DirectMessageThread[]; friendIds: string[]; friendRequests: FriendRequest[]; users: Record<string, UserProfile>; messages: Record<string, ChatMessage[]> }> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const [{ data: conversations, error: convError }, { data: requests, error: reqError }] = await Promise.all([
+    client.from('direct_conversations').select('id,user_one,user_two,created_at')
+      .or(`user_one.eq.${userId},user_two.eq.${userId}`).order('created_at', { ascending: false }),
+    client.from('friend_requests').select('id,requester_id,addressee_id,status,created_at')
+      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).order('created_at', { ascending: false }),
+  ]);
+  if (convError) throw convError;
+  if (reqError) throw reqError;
+  const convRows = conversations ?? [];
+  const requestRows = requests ?? [];
+  const participantIds = [...new Set([
+    ...convRows.map((c: any) => c.user_one === userId ? c.user_two : c.user_one),
+    ...requestRows.map((r: any) => r.requester_id === userId ? r.addressee_id : r.requester_id),
+  ])];
+  const { data: profiles, error: profileError } = participantIds.length
+    ? await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').in('user_id', participantIds)
+    : { data: [], error: null };
+  if (profileError) throw profileError;
+  const users: Record<string, UserProfile> = {};
+  for (const row of profiles ?? []) users[row.user_id] = mapUser(row.user_id, row);
+  const friendIds = requestRows.filter((r: any) => r.status === 'accepted')
+    .map((r: any) => r.requester_id === userId ? r.addressee_id : r.requester_id);
+  const friendRequests: FriendRequest[] = requestRows.filter((r: any) => r.status === 'pending').map((r: any) => ({
+    id: r.id, userId: r.requester_id === userId ? r.addressee_id : r.requester_id,
+    direction: r.requester_id === userId ? 'outgoing' : 'incoming', createdAt: new Date(r.created_at).toLocaleDateString('mn-MN'),
+  }));
+  const dmThreads: DirectMessageThread[] = convRows.map((c: any) => ({
+    id: c.id, participantId: c.user_one === userId ? c.user_two : c.user_one,
+  }));
+  const messages: Record<string, ChatMessage[]> = {};
+  for (const conv of convRows) messages[conv.id] = [];
+  if (convRows.length) {
+    const { data: dmRows, error: dmError } = await client.from('direct_messages')
+      .select('id,conversation_id,sender_id,body,created_at,read_at')
+      .in('conversation_id', convRows.map((c: any) => c.id)).order('created_at', { ascending: true }).limit(1000);
+    if (dmError) throw dmError;
+    for (const row of dmRows ?? []) (messages[row.conversation_id] ??= []).push(mapDirectMessage(row, row.conversation_id));
+  }
+  return { dmThreads, friendIds, friendRequests, users, messages };
+}
+
+export async function getOrCreateDirectConversation(userId: string, targetId: string): Promise<string> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { data: existing, error: findError } = await client.from('direct_conversations').select('id,user_one,user_two')
+    .or(`and(user_one.eq.${userId},user_two.eq.${targetId}),and(user_one.eq.${targetId},user_two.eq.${userId})`).limit(1).maybeSingle();
+  if (findError) throw findError;
+  if (existing) return existing.id;
+  const [user_one, user_two] = [userId, targetId].sort();
+  const { data, error } = await client.from('direct_conversations').insert({ user_one, user_two }).select('id').single();
+  if (error) {
+    const { data: retry } = await client.from('direct_conversations').select('id')
+      .or(`and(user_one.eq.${user_one},user_two.eq.${user_two})`).limit(1).maybeSingle();
+    if (retry) return retry.id;
+    throw error;
+  }
+  return data.id;
+}
+
+export async function sendLoreverseDirectMessage(conversationId: string, senderId: string, body: string): Promise<ChatMessage> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { data, error } = await client.from('direct_messages').insert({ conversation_id: conversationId, sender_id: senderId, body })
+    .select('id,conversation_id,sender_id,body,created_at').single();
+  if (error) throw error;
+  return mapDirectMessage(data, conversationId);
+}
+
+export async function sendLoreverseFriendRequest(targetId: string): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { error } = await client.from('friend_requests').insert({ requester_id: (await client.auth.getUser(accessToken ?? undefined)).data.user?.id, addressee_id: targetId, status: 'pending' });
+  if (error) throw error;
+}
+
+export async function respondLoreverseFriendRequest(requestId: string, status: 'accepted'|'rejected'): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { error } = await client.from('friend_requests').update({ status, updated_at: new Date().toISOString() }).eq('id', requestId);
+  if (error) throw error;
+}
+
+export async function updateLoreversePresence(status: UserStatus, profile: UserProfile): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const token = accessToken;
+  if (!token) throw new Error('Нэвтрэлтийн токен олдсонгүй.');
+  const response = await fetch('/api/profiles/social-profile', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      displayName: profile.displayName, avatarUrl: '', bio: profile.bio, country: '', isPublic: true,
+      presenceStatus: status === 'idle' ? 'away' : status === 'dnd' ? 'dnd' : status === 'offline' ? 'invisible' : 'online',
+      playingGameId: '', playingGameName: '',
+    }),
+  });
+  if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'Төлөв хадгалж чадсангүй.'); }
 }
 
 export async function sendLoreverseMessage(channelId: string, authorId: string, body: string): Promise<ChatMessage> {
