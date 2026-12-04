@@ -3592,3 +3592,40 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-profiles .profile-steam-content { align-items: flex-start; }
   #sec-profiles .profile-steam-actions { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Profile-only header cleanup */
+.topbar-inner {
+  gap: 16px;
+}
+.nav-actions {
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .topbar-inner {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .brand {
+    font-size: 12px;
+    letter-spacing: .07em;
+  }
+  .nav-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .nav-actions .btn {
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  .brand { font-size: 10px; }
+  .nav-actions { gap: 4px; }
+  .nav-actions .btn { padding: 6px 7px; font-size: 10px; }
+}
