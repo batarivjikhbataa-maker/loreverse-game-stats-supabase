@@ -66,7 +66,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
   // The RPC safely joins the canonical LOREVERSE server if it exists; it is idempotent.
   await client.rpc('community_join_loreverse_server');
   const { data: serversData, error: serverError } = await client.from('community_servers')
-    .select('id,name,description,icon_url,owner_id,is_public,created_at').order('created_at', { ascending: true });
+    .select('id,name,description,icon_url,banner_url,owner_id,is_public,created_at').order('created_at', { ascending: true });
   if (serverError) throw serverError;
   let serverRows = serversData ?? [];
   const { data: membershipsData } = await client.from('community_server_members')
@@ -79,6 +79,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
   const discoverServers: Server[] = discoverRows.map((row: any, index: number) => ({
     id: row.id, name: row.name, shortName: row.name.split(/\\s+/).map((w: string) => w[0]).join('').slice(0,2).toUpperCase(),
     iconBg: ['#5865f2','#23a55a','#eb459e','#f0b232'][index % 4], iconAccent: '#8ea1ff',
+    iconUrl: row.icon_url || undefined, bannerUrl: row.banner_url || undefined,
     description: row.description || '', memberCount: 0, onlineCount: 0, inviteCode: '',
     categories: [], channels: [], memberIds: [],
   }));
@@ -116,7 +117,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
     return {
       id: row.id, name: row.name, shortName: row.name.split(/\s+/).map((w: string) => w[0]).join('').slice(0,2).toUpperCase(),
       iconBg: ['#5865f2','#23a55a','#eb459e','#f0b232'][index % 4], iconAccent: '#8ea1ff',
-      bannerUrl: undefined, description: row.description || '', memberCount: ownMembers.length,
+      iconUrl: row.icon_url || undefined, bannerUrl: row.banner_url || undefined, description: row.description || '', memberCount: ownMembers.length,
       onlineCount: ownMembers.length, inviteCode: '', categories: [
         { id: textCategory, name: 'ТЕКСТ СУВГУУД' }, { id: voiceCategory, name: 'ДУУТ СУВГУУД' },
       ], channels: mappedChannels, memberIds: ownMembers.map((m: any) => m.user_id),
