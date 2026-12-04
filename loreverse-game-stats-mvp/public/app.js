@@ -2976,7 +2976,6 @@
       if (!state.session) return openAuthModal("signin");
       $("account-profile-form").hidden = false;
       $("profile-top-edit").hidden = true;
-      $("account-profile-playing-game-wrap").hidden = $("account-profile-presence").value !== "playing";
       $("account-profile-msg").textContent = "";
       const gameSelect = $("account-profile-game");
       gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
