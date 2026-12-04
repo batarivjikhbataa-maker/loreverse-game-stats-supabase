@@ -1561,7 +1561,7 @@
       const face = avatar ? `<img class="avatar-img" src="${esc(avatar)}" alt="" loading="lazy">` : `<span class="avatar-fallback">${name.slice(0,1).toUpperCase()}</span>`;
       const actions = mode === "incoming"
         ? `<button class="btn sm" type="button" data-friend-accept="${esc(r.id)}">Зөвшөөрөх</button><button class="btn secondary sm" type="button" data-friend-reject="${esc(r.id)}">Татгалзах</button>`
-        : mode === "outgoing" ? '<span class="small muted">Хариу хүлээж байна</span>' : '<span class="small verified-text">Найзууд</span>';
+        : mode === "outgoing" ? `<span class="small muted">Хариу хүлээж байна</span><button class="btn secondary sm" type="button" data-friend-cancel="${esc(r.id)}">Буцаах</button>` : '<span class="small verified-text">Найзууд</span>';
       return `<div class="friend-row">${face}<div class="friend-row-copy"><strong>${name}</strong><small class="muted">${esc(p.username ? "@"+p.username : p.country || "")}</small></div><div class="friend-row-actions">${actions}</div></div>`;
     };
     incoming.innerHTML = state.friendRequests.filter(r => r.direction === "incoming" && r.status === "pending").map(r => card(r,"incoming")).join("") || '<p class="small muted">Ирсэн хүсэлт алга.</p>';
@@ -3008,6 +3008,17 @@
         await Promise.all([loadFriendRequests(), searchFriends()]);
       } catch (err) { $("friends-message").textContent = err.message; btn.disabled = false; }
     });
+    $("friends-outgoing-list").addEventListener("click", async e => {
+      const btn = e.target.closest("[data-friend-cancel]");
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        await api("/api/profiles/friends/requests/" + encodeURIComponent(btn.dataset.friendCancel), { method: "DELETE" });
+        $("friends-message").textContent = "Найзын хүсэлтийг буцаалаа.";
+        await loadFriendRequests();
+      } catch (err) { $("friends-message").textContent = err.message; btn.disabled = false; }
+    });
+
     $("friends-incoming-list").addEventListener("click", async e => {
       const accept = e.target.closest("[data-friend-accept]");
       const reject = e.target.closest("[data-friend-reject]");
