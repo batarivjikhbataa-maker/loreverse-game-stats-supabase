@@ -103,7 +103,7 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
     const token = authHeader.slice(7).trim();
     if (!token) return null;
     const user = await verifySupabaseJwt(token);
-    if (!user) return null;
+    if (!user || user.isAnonymous) return null;
     return { user, accessToken: token };
   }
 
@@ -790,8 +790,9 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
             } = event.payload;
 
             const verifiedUser = await verifySupabaseJwt(accessToken);
-            if (!verifiedUser) {
-              sendError(ws, 'Supabase нэвтрэлтийн токен хүчингүй эсвэл хугацаа дууссан байна.');
+            if (!verifiedUser || verifiedUser.isAnonymous) {
+              sendError(ws, 'Үндсэн LOREVERSE сайтаар бүртгэлтэй хэрэглэгчээр нэвтэрнэ үү.');
+              ws.close(1008, 'Main site authentication required');
               return;
             }
 
