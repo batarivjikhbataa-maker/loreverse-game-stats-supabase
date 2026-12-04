@@ -355,7 +355,7 @@
         </div>
       </div>
 
-      <nav class="profile-dashboard-nav" aria-label="Профайлын хэсгүүд">
+      <nav class="profile-dashboard-nav" aria-label="Профайлын хэсгүүд" hidden>
         <a href="#profile-overview">Тойм</a>
         <a href="#profile-game-profiles">Тоглоомын профайл</a>
         <a href="#profile-library">Тоглоомын сан</a>
@@ -396,7 +396,7 @@
               </select>
               <small class="muted">Найзын хүсэлт авахын тулд профайлаа “Нийтийн профайл” болгоно.</small>
             </label>
-            <div class="wide profile-edit-game-fields">
+            <div class="wide profile-edit-game-fields" hidden>
               <h4>Тоглоомын UID холбох</h4>
               <p class="small muted">Тоглоом сонгож UID оруулна. CS2 болон Dota 2-д Steam профайлын мэдээллийг автоматаар татна.</p>
               <label>Тоглоом сонгох
@@ -419,7 +419,7 @@
         </form>
       </article>
 
-      <article class="panel profile-steam-panel">
+      <article class="panel profile-steam-panel" hidden>
         <div class="section-header">
           <div><h3>Холбосон аккаунтууд</h3><p class="muted small">Steam аккаунтаа баталгаажуулж LOREVERSE профайлтайгаа холбоно уу.</p></div>
           <span class="steam-provider-mark" aria-hidden="true">STEAM</span>
@@ -435,7 +435,7 @@
         <p id="profile-steam-message" class="small muted" aria-live="polite"></p>
       </article>
 
-      <article class="panel friends-panel">
+      <article class="panel friends-panel" hidden>
         <div class="section-header">
           <div>
             <h3>Найзууд</h3>
@@ -467,7 +467,7 @@
         <p id="friends-message" class="small muted" aria-live="polite"></p>
       </article>
 
-      <div class="section-header" style="margin-top:24px">
+      <div class="section-header" style="margin-top:24px" hidden>
         <div>
           <h3>Миний тоглоомын профайлууд</h3>
           <p class="muted small">Тоглоом бүрийн ID, сервер болон rank тусдаа хадгалагдана</p>
@@ -524,14 +524,14 @@
         </form>
       </article>
 
-      <div id="profiles-list" class="grid-3"></div>
+      <div id="profiles-list" class="grid-3" hidden></div>
       <section id="profile-library" class="profile-dashboard-section">
         <div class="profile-dashboard-section-heading"><h3>Миний тоглоомын сан</h3><p class="muted small">Steam-ээс импортолсон болон гараар нэмсэн бүх тоглоом</p></div>
-        <div id="profile-library-mount"></div>
+        <div id="profile-library-mount" hidden></div>
       </section>
       <section id="profile-stats" class="profile-dashboard-section">
         <div class="profile-dashboard-section-heading"><h3>Миний статистик</h3><p class="muted small">Steam API болон гараар бүртгэсэн тоглоомын үзүүлэлт</p></div>
-        <div id="profile-stats-mount"></div>
+        <div id="profile-stats-mount" hidden></div>
       </section>
     </section>
 
