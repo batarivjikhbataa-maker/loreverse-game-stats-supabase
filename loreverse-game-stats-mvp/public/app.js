@@ -3662,7 +3662,7 @@
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace("#", "");
     const requestedSection = new URLSearchParams(location.search).get("section");
-    const [initialSection, hashQuery] = (requestedSection || rawHash || "profiles").split("?");
+    const [initialSection, hashQuery] = (requestedSection || rawHash || "dashboard").split("?");
     if (["dashboard", "games", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
       switchSection(initialSection);
     }
