@@ -642,12 +642,31 @@ export default function App() {
           open={serverSettingsOpen}
           server={activeServer}
           onClose={() => setServerSettingsOpen(false)}
-          onUpdateServer={(name, description) => {
-            if (!activeServer) return;
-            sendEvent({
-              type: 'server:update',
-              payload: { serverId: activeServer.id, name, description },
-            });
+          onUpdateServer={async (name, description, iconFile, bannerFile) => {
+            if (!activeServer || !sessionToken) throw new Error('Нэвтрэлт баталгаажаагүй байна.');
+            const uploadServerImage = async (file: File, kind: 'icon' | 'banner') => {
+              const dataBase64 = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const result = String(reader.result || '');
+                  const comma = result.indexOf(',');
+                  if (comma < 0) reject(new Error('Зургийн файл уншиж чадсангүй.'));
+                  else resolve(result.slice(comma + 1));
+                };
+                reader.onerror = () => reject(new Error('Зургийн файл уншихад алдаа гарлаа.'));
+                reader.readAsDataURL(file);
+              });
+              const response = await fetch(`/api/servers/${activeServer.id}/media`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+                body: JSON.stringify({ kind, fileName: file.name, mimeType: file.type, dataBase64 }),
+              });
+              const payload = await response.json().catch(() => ({}));
+              if (!response.ok) throw new Error(payload.error || 'Зураг хадгалж чадсангүй.');
+            };
+            if (iconFile) await uploadServerImage(iconFile, 'icon');
+            if (bannerFile) await uploadServerImage(bannerFile, 'banner');
+            sendEvent({ type: 'server:update', payload: { serverId: activeServer.id, name, description } });
           }}
           onDeleteChannel={(channelId) => {
             if (!activeServer) return;
