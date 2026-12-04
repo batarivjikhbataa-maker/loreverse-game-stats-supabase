@@ -1006,6 +1006,9 @@
     const preview = $("account-profile-preview");
     const form = $("account-profile-form");
     if (!preview || !form) return;
+    // Keep the live presence form node when preview.innerHTML is rebuilt.
+    const presenceForm = $("presence-settings-form");
+    if (presenceForm?.parentElement === preview) presenceForm.remove();
     if (!user) {
       preview.innerHTML = '<div class="empty-box">Үндсэн профайлаа тохируулахын тулд нэвтэрнэ үү.</div>';
       form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = true; });
@@ -1077,7 +1080,6 @@
     } else if (steamCard) {
       steamCard.remove();
     }
-    const presenceForm = $("presence-settings-form");
     if (presenceForm) {
       if (presenceForm.parentElement !== preview) preview.appendChild(presenceForm);
       presenceForm.hidden = false;
