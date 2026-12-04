@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
+import { connectLoreverse, uploadLoreverseServerMedia, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -927,28 +927,27 @@ export function App() {
   };
 
   // Server & Channel creation
-  const handleCreateServer = (
+  const handleCreateServer = async (
     name: string,
     color: { bg: string; accent: string },
     description: string,
+    iconFile?: File,
+    bannerFile?: File,
   ) => {
-    if (!backendReadyRef.current) {
-      showToast('LOREVERSE бүртгэлээр нэвтэрч сервер үүсгэнэ үү.');
-      return;
-    }
-    void createLoreverseServer(name, description).then(async (serverId) => {
-      const connected = await connectLoreverse();
-      const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
-      setState((prev) => ({ ...prev, ...workspace }));
-      const created = workspace.servers.find((server) => server.id === serverId);
-      const firstChannel = created?.channels.find((channel) => channel.type !== 'voice');
-      if (created) setActiveServerId(created.id);
-      if (firstChannel) setActiveChannelByServer((prev) => ({ ...prev, [serverId]: firstChannel.id }));
-      setActiveView('server');
-      setShowFriends(false);
-      setShowVoiceStage(false);
-      showToast(`“${name}” сервер Supabase-д үүслээ`);
-    }).catch((error) => showToast(error instanceof Error ? error.message : 'Сервер үүсгэж чадсангүй.'));
+    if (!backendReadyRef.current) throw new Error('LOREVERSE бүртгэлээр нэвтэрч сервер үүсгэнэ үү.');
+    const serverId = await createLoreverseServer(name, description);
+    await uploadLoreverseServerMedia(serverId, iconFile, bannerFile);
+    const connected = await connectLoreverse();
+    const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+    setState((prev) => ({ ...prev, ...workspace }));
+    const created = workspace.servers.find((server) => server.id === serverId);
+    const firstChannel = created?.channels.find((channel) => channel.type !== 'voice');
+    if (created) setActiveServerId(created.id);
+    if (firstChannel) setActiveChannelByServer((prev) => ({ ...prev, [serverId]: firstChannel.id }));
+    setActiveView('server');
+    setShowFriends(false);
+    setShowVoiceStage(false);
+    showToast(`“${name}” сервер үүслээ`);
   };
 
   const handleCreateChannel = (
