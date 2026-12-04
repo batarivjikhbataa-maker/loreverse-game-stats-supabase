@@ -288,6 +288,16 @@ export async function uploadLoreverseServerMedia(serverId: string, iconFile?: Fi
   if (error) throw error;
 }
 
+
+
+export async function updateLoreverseServerDetails(serverId: string, name: string, description: string): Promise<void> {
+  if (!client || !accessToken) throw new Error('LOREVERSE бүртгэлээр нэвтэрнэ үү.');
+  const { data: authData, error: authError } = await client.auth.getUser(accessToken);
+  if (authError || !authData.user) throw new Error('Хэрэглэгчийн эрх баталгаажаагүй байна.');
+  const { error } = await client.from('community_servers').update({ name, description }).eq('id', serverId);
+  if (error) throw error;
+}
+
 export async function createLoreverseChannel(serverId: string, name: string, type: string, description: string): Promise<string> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const { data, error } = await client.from('community_channels')
