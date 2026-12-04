@@ -3498,3 +3498,97 @@ body.room-create-popup-open { overflow:hidden; }
     min-height: 560px;
   }
 }
+
+
+/* LOREVERSE profile polish: clearer hierarchy and mobile-first spacing. */
+#sec-profiles {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 88px;
+}
+#sec-profiles > .profile-top-header {
+  margin: 2px 0 0;
+  padding: 2px 2px 4px;
+  align-items: center;
+}
+#sec-profiles > .profile-top-header h2 {
+  margin: 0 0 5px;
+  font-size: clamp(19px, 3vw, 23px);
+}
+#sec-profiles > .profile-top-header p { margin: 0; line-height: 1.5; }
+#sec-profiles > .panel,
+#sec-profiles > .profile-dashboard-section {
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: clamp(13px, 2.5vw, 20px);
+  border-radius: 15px;
+}
+#sec-profiles .section-header {
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 13px;
+}
+#sec-profiles .section-header h3 { margin: 0 0 4px; font-size: 15px; }
+#sec-profiles .section-header p { margin: 0; line-height: 1.5; }
+#sec-profiles .account-profile-preview {
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+  padding: 13px;
+  border-radius: 12px;
+}
+#sec-profiles .account-steam-profile {
+  margin-top: 12px !important;
+  padding: 12px !important;
+}
+#sec-profiles .profile-steam-content { min-width: 0; }
+#sec-profiles .friends-panel { margin: 0 !important; }
+#sec-profiles .friends-panel .toolbar-3 {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 9px;
+  align-items: end;
+  margin: 12px 0;
+}
+#sec-profiles .friends-panel .toolbar-3 label { min-width: 0; }
+#sec-profiles .friends-columns {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+#sec-profiles .friends-columns > div,
+#sec-profiles .friends-accepted { min-width: 0; }
+#sec-profiles .friends-columns h4 { margin: 0 0 9px; font-size: 12px; }
+#sec-profiles .friends-list { gap: 8px; }
+#sec-profiles .friend-row {
+  padding: 9px 10px;
+  border-radius: 10px;
+  gap: 9px;
+}
+#sec-profiles .friend-row .avatar-img,
+#sec-profiles .friend-row .avatar-fallback {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+}
+#sec-profiles #friends-message { margin: 10px 0 0; min-height: 0; }
+#profile-game-profiles > .section-header { margin: 0 0 12px !important; }
+#profile-game-profiles #profiles-list { display: grid; gap: 12px; }
+@media (max-width: 760px) {
+  #sec-profiles { gap: 11px; }
+  #sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
+  #sec-profiles .friends-accepted { grid-column: auto; }
+  #sec-profiles .friends-panel .toolbar-3 { grid-template-columns: minmax(0,1fr) auto; }
+  #sec-profiles .friend-row { align-items: center; flex-wrap: nowrap; }
+  #sec-profiles .friend-row-actions { width: auto; padding-left: 0; flex-wrap: nowrap; }
+  #sec-profiles .friend-row-actions .btn { min-height: 32px; padding: 6px 9px; }
+  #sec-profiles > .profile-top-header { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+  #sec-profiles .friends-panel .toolbar-3 { grid-template-columns: minmax(0,1fr); }
+  #sec-profiles .friends-panel .toolbar-3 .btn { width: 100%; }
+  #sec-profiles .profile-steam-content { align-items: flex-start; }
+  #sec-profiles .profile-steam-actions { grid-template-columns: minmax(0,1fr); }
+}
