@@ -188,7 +188,7 @@ export function useDiscordSocket() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !session) {
+    if (!authReady || !session || session.user.is_anonymous) {
       wsRef.current?.close();
       wsRef.current = null;
       setConnected(false);
