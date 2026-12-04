@@ -3631,13 +3631,58 @@ body.room-create-popup-open { overflow:hidden; }
 }
 
 
-/* Mobile profile layout: stack identity and Steam card; avoid compressed columns */
+/* Unified profile + Steam identity row, with compact presence controls */
 #sec-profiles .account-profile-preview {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
   align-items: stretch;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+}
+#sec-profiles .account-profile-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-elevated, var(--surface));
+}
+#sec-profiles .account-profile-identity > div { min-width: 0; flex: 1; }
+#sec-profiles .account-profile-identity .avatar-img,
+#sec-profiles .account-profile-identity .avatar-fallback {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+}
+#sec-profiles .account-profile-preview .account-steam-profile {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 !important;
+  align-self: stretch;
+}
+#sec-profiles .account-steam-profile .row { min-width: 0; flex-wrap: wrap; }
+#sec-profiles .account-steam-profile .row > div { min-width: 0; overflow-wrap: anywhere; }
+.profile-presence-controls {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.profile-presence-controls > label:first-child { font-size: 12px; font-weight: 700; }
+.profile-presence-control-row { display: flex; gap: 8px; align-items: center; }
+.profile-presence-control-row select { flex: 1; min-width: 0; }
+.profile-presence-controls select { min-height: 38px; }
+.profile-presence-controls .presence-playing-game { display: grid; gap: 6px; }
+#sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
+#sec-profiles .friends-accepted { grid-column: auto; }
+@media (max-width: 390px) {
+  #sec-profiles .account-profile-preview { grid-template-columns: minmax(0,1fr); }
 }
 #sec-profiles .account-profile-identity {
   display: flex;
