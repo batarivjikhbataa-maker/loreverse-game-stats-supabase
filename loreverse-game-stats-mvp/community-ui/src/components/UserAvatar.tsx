@@ -115,7 +115,9 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
           <circle cx="32" cy="8" r="14" fill="#ffffff" />
           <circle cx="6" cy="36" r="11" fill="#000000" />
         </svg>
-        {user.isBot ? (
+        {user.avatarUrl && !user.isBot ? (
+          <img src={user.avatarUrl} alt={user.displayName} className="absolute inset-0 z-10 w-full h-full object-cover" />
+        ) : user.isBot ? (
           <Bot className={size === 'xs' ? 'w-3 h-3 relative z-10' : size === 'sm' ? 'w-4 h-4 relative z-10' : 'w-5 h-5 relative z-10'} />
         ) : (
           <span className="relative z-10 tracking-tight drop-shadow-xs">{user.initials}</span>

@@ -31,11 +31,15 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) throw new Error('Нэвтрэлтийн токен баталгаажаагүй байна.');
   const meta = data.user.user_metadata ?? {};
-  const displayName = String(meta.display_name ?? meta.full_name ?? meta.name ?? data.user.email?.split('@')[0] ?? 'LOREVERSE хэрэглэгч');
+  const { data: profileRow, error: profileError } = await client.from('user_profiles')
+    .select('username,display_name,avatar_url,bio,created_at').eq('user_id', data.user.id).maybeSingle();
+  if (profileError) throw profileError;
+  const displayName = String(profileRow?.display_name || meta.display_name || meta.full_name || meta.name || data.user.email?.split('@')[0] || 'LOREVERSE хэрэглэгч');
   const user: UserProfile = {
-    id: data.user.id, displayName, username: String(meta.username ?? displayName.toLowerCase().replace(/\s+/g, '_')),
+    id: data.user.id, displayName, username: String(profileRow?.username || meta.username || displayName.toLowerCase().replace(/\s+/g, '_')),
+    avatarUrl: profileRow?.avatar_url || undefined,
     status: 'online', avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: displayName.slice(0,2).toUpperCase(),
-    bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: new Date(data.user.created_at).toLocaleDateString('mn-MN'),
+    bannerColor: '#4752c4', role: 'member', roles: [], bio: profileRow?.bio || '', joinedAt: new Date(profileRow?.created_at || data.user.created_at).toLocaleDateString('mn-MN'),
     isCurrentUser: true,
   };
   return { client, userId: data.user.id, user };
@@ -44,7 +48,7 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
 function mapUser(id: string, row: any, isCurrent = false): UserProfile {
   const name = row?.display_name || row?.username || 'LOREVERSE хэрэглэгч';
   return {
-    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'),
+    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'), avatarUrl: row?.avatar_url || undefined,
     status: row?.presence_status === 'dnd' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : row?.presence_status === 'invisible' ? 'offline' : 'online',
     avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: name.slice(0,2).toUpperCase(),
     bannerColor: '#4752c4', role: 'member', roles: [], bio: row?.bio || '',
@@ -218,6 +222,26 @@ export async function sendLoreverseFriendRequest(username: string): Promise<User
 export async function respondLoreverseFriendRequest(requestId: string, status: 'accepted'|'rejected'): Promise<void> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const { error } = await client.from('friend_requests').update({ status, updated_at: new Date().toISOString() }).eq('id', requestId);
+  if (error) throw error;
+}
+
+
+export async function saveLoreverseProfile(profile: UserProfile): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { data: existing, error: readError } = await client.from('user_profiles')
+    .select('username,avatar_url,country,player_type,favorite_game_ids,platforms,social_links,is_public')
+    .eq('user_id', profile.id).maybeSingle();
+  if (readError) throw readError;
+  const { error } = await client.from('user_profiles').upsert({
+    user_id: profile.id,
+    username: existing?.username ?? profile.username.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24) || null,
+    display_name: profile.displayName,
+    avatar_url: existing?.avatar_url ?? profile.avatarUrl ?? '',
+    bio: profile.bio ?? '', country: existing?.country ?? '',
+    player_type: existing?.player_type ?? 'casual', favorite_game_ids: existing?.favorite_game_ids ?? [],
+    platforms: existing?.platforms ?? [], social_links: existing?.social_links ?? {},
+    is_public: existing?.is_public ?? true, updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
   if (error) throw error;
 }
 

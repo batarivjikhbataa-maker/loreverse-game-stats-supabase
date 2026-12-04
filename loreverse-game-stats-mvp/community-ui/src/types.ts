@@ -10,6 +10,7 @@ export interface UserProfile {
   id: string;
   displayName: string;
   username: string;
+  avatarUrl?: string;
   status: UserStatus;
   avatarBg: string;
   avatarAccent: string;

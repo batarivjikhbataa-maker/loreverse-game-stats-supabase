@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
+import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, saveLoreverseProfile, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -1110,6 +1110,10 @@ export function App() {
         users: { ...prev.users, [updated.id]: updated },
       };
     });
+    if (backendReadyRef.current && ('displayName' in patch || 'bio' in patch)) {
+      const updated = { ...state.currentUser, ...patch };
+      void saveLoreverseProfile(updated).catch((error) => showToast(error instanceof Error ? error.message : 'Профайлын мэдээлэл хадгалж чадсангүй.'));
+    }
   };
 
   const handleChangeStatus = (status: UserStatus) => {
