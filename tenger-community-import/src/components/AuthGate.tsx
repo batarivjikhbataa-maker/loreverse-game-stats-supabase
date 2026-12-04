@@ -13,22 +13,7 @@ export function AuthGate() {
 
   const handleQuickJoin = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      const cleanName = displayName.trim() || 'Төгөлдөр';
-      localStorage.setItem('loreverse_user_name', cleanName);
-      const { error: authErr } = await supabase.auth.signInAnonymously({
-        options: {
-          data: { full_name: cleanName },
-        },
-      });
-      if (authErr) throw authErr;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Нэвтрэхэд алдаа гарлаа.');
-    } finally {
-      setLoading(false);
-    }
+    window.location.assign('/?section=profiles&returnTo=%2Fcommunity-app%2F');
   };
 
   const handleEmailAuth = async (e: FormEvent) => {
@@ -108,7 +93,7 @@ export function AuthGate() {
               mode === 'quick' ? 'bg-[#5865F2] text-white' : 'text-[#949BA4] hover:text-white'
             }`}
           >
-            Шууд орох
+            Үндсэн сайтаар нэвтрэх
           </button>
           <button
             type="button"
