@@ -3671,8 +3671,14 @@
     }
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace(/^#/, "");
-    const requestedSection = new URLSearchParams(location.search).get("section");
-    const [initialSection, hashQuery] = (requestedSection || rawHash || "dashboard").split("?");
+    const routeParams = new URLSearchParams(location.search);
+    const requestedSection = routeParams.get("section");
+    const isAuthCallback = routeParams.has("code") || routeParams.has("error") || routeParams.has("state");
+    if (!requestedSection && !rawHash && !isAuthCallback) {
+      location.replace("https://loreversegame.wordpress.com/");
+      return;
+    }
+    const [initialSection, hashQuery] = (requestedSection || rawHash).split("?");
     switchSection(initialSection);
     if (hashQuery) {
       const params = new URLSearchParams(hashQuery);
