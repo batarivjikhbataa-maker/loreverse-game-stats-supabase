@@ -1,18 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { ChatMessage, PersistedState, Server, UserProfile, UserStatus, FriendRequest, DirectMessageThread } from '../types';
 
-declare global {
-  interface Window {
-    parent: Window & { loreverseGetAccessToken?: () => string | null };
-  }
-}
-
 let client: SupabaseClient | null = null;
 let accessToken: string | null = null;
 
 export function getLoreverseToken(): string | null {
   try {
-    return window.parent?.loreverseGetAccessToken?.() ?? null;
+    return (window.parent as Window & { loreverseGetAccessToken?: () => string | null })?.loreverseGetAccessToken?.() ?? null;
   } catch {
     return null;
   }
@@ -67,7 +61,7 @@ function mapMessage(row: any): ChatMessage {
   };
 }
 
-export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'|'dmThreads'|'friendIds'|'friendRequests'>> {
+export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'>> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   // The RPC safely joins the canonical LOREVERSE server if it exists; it is idempotent.
   await client.rpc('community_join_loreverse_server');
@@ -116,7 +110,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
     const textCategory = `text-${row.id}`, voiceCategory = `voice-${row.id}`;
     const mappedChannels = ownChannels.map((c: any) => ({
       id: c.id, serverId: row.id, categoryId: c.channel_type === 'voice' ? voiceCategory : textCategory,
-      name: c.name, type: c.channel_type === 'announcement' ? 'announcement' : c.channel_type === 'voice' ? 'voice' : 'text',
+      name: c.name, type: (c.channel_type === 'announcement' ? 'announcement' : c.channel_type === 'voice' ? 'voice' : 'text') as Server['channels'][number]['type'],
       topic: c.description || undefined, voiceUserIds: [],
     }));
     return {

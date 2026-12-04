@@ -176,7 +176,7 @@ export function App() {
           setState((prev) => {
             const list = prev.messages[message.channelId] ?? [];
             if (list.some((item) => item.id === message.id)) return prev;
-            const users = prev.users[message.authorId] ? prev.users : { ...prev.users, [message.authorId]: { id: message.authorId, displayName: 'LOREVERSE хэрэглэгч', username: 'user', status: 'online' as UserStatus, avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: 'LU', bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: '' } };
+            const users = prev.users[message.authorId] ? prev.users : { ...prev.users, [message.authorId]: { id: message.authorId, displayName: 'LOREVERSE хэрэглэгч', username: 'user', status: 'online' as UserStatus, avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: 'LU', bannerColor: '#4752c4', role: 'member' as UserProfile['role'], roles: [], bio: '', joinedAt: '' } };
             return { ...prev, users, messages: { ...prev.messages, [message.channelId]: [...list, message] } };
           });
         });
