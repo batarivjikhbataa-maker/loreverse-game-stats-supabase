@@ -803,7 +803,7 @@ export const UserSettingsModal: React.FC<{
           </div>
           {(
             [
-              { id: 'appearance', label: 'Харагдах байдал' },
+              { id: 'appearance', label: 'Сувгийн тохиргоо' },
               { id: 'profile', label: 'Профайл ба нэр' },
               { id: 'chat', label: 'Чат ба дуу' },
             ] as const
@@ -850,7 +850,7 @@ export const UserSettingsModal: React.FC<{
             <>
               <div>
                 <h2 className="font-display font-bold text-[20px] text-[var(--dc-text-primary)]">
-                  Харагдах байдал
+                  Сувгийн тохиргоо
                 </h2>
                 <p className="text-[13.5px] text-[var(--dc-text-muted)] mt-1">
                   Өнгөний загвар болон зурвасын нягтралыг өөрт эвтэйхнээр тохируулаарай.
