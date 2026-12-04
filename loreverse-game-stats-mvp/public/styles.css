@@ -3381,3 +3381,8 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-community .community-right-column{height:auto;padding:10px;border-top:1px solid var(--dc-line)}
   #sec-community .community-player-list{display:flex!important;flex-wrap:wrap}
 }
+
+/* Keep Community hidden outside its own navigation section. */
+#sec-community[hidden] {
+  display: none !important;
+}
