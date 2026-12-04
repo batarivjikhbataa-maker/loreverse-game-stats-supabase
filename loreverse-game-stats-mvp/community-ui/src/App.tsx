@@ -930,76 +930,23 @@ export function App() {
     color: { bg: string; accent: string },
     description: string,
   ) => {
-    const id = generateId('srv');
-    const catTextId = generateId('cat');
-    const catVoiceId = generateId('cat');
-    const chGenId = generateId('ch');
-    const shortName =
-      name
-        .split(/\s+/)
-        .map((w) => w[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase() || 'MN';
-
-    const newServer: Server = {
-      id,
-      name,
-      shortName,
-      iconBg: color.bg,
-      iconAccent: color.accent,
-      description: description || `${name} нийгэмлэгийн сервер.`,
-      memberCount: 4,
-      onlineCount: 3,
-      inviteCode: `cord.mn/${shortName.toLowerCase()}-${Math.floor(100 + Math.random() * 899)}`,
-      categories: [
-        { id: catTextId, name: 'ТЕКСТ СУВГУУД' },
-        { id: catVoiceId, name: 'ДУУТ СУВГУУД' },
-      ],
-      channels: [
-        {
-          id: chGenId,
-          serverId: id,
-          categoryId: catTextId,
-          name: 'ерөнхий',
-          type: 'text',
-          topic: `${name} серверийн үндсэн чат суваг`,
-        },
-        {
-          id: generateId('ch'),
-          serverId: id,
-          categoryId: catVoiceId,
-          name: 'Ерөнхий өрөө',
-          type: 'voice',
-          voiceUserIds: [],
-        },
-      ],
-      memberIds: [state.currentUser.id, 'u_bot', 'u_bataa', 'u_saruul'],
-    };
-
-    setState((prev) => ({
-      ...prev,
-      servers: [...prev.servers, newServer],
-      messages: {
-        ...prev.messages,
-        [chGenId]: [
-          {
-            id: generateId('m'),
-            channelId: chGenId,
-            authorId: 'u_bot',
-            content: `**${name}** сервер амжилттай үүслээ! 🎉 Найзуудаа урьж, шинэ сувгууд нэмээд яриагаа эхлүүлээрэй.`,
-            timestamp: Date.now(),
-            reactions: [{ emoji: '🎉', userIds: ['u_bot'] }],
-          },
-        ],
-      },
-    }));
-
-    setActiveView('server');
-    setActiveServerId(id);
-    setActiveChannelByServer((prev) => ({ ...prev, [id]: chGenId }));
-    setShowVoiceStage(false);
-    showToast(`“${name}” сервер үүслээ`);
+    if (!backendReadyRef.current) {
+      showToast('LOREVERSE бүртгэлээр нэвтэрч сервер үүсгэнэ үү.');
+      return;
+    }
+    void createLoreverseServer(name, description).then(async (serverId) => {
+      const connected = await connectLoreverse();
+      const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+      setState((prev) => ({ ...prev, ...workspace }));
+      const created = workspace.servers.find((server) => server.id === serverId);
+      const firstChannel = created?.channels.find((channel) => channel.type !== 'voice');
+      if (created) setActiveServerId(created.id);
+      if (firstChannel) setActiveChannelByServer((prev) => ({ ...prev, [serverId]: firstChannel.id }));
+      setActiveView('server');
+      setShowFriends(false);
+      setShowVoiceStage(false);
+      showToast(`“${name}” сервер Supabase-д үүслээ`);
+    }).catch((error) => showToast(error instanceof Error ? error.message : 'Сервер үүсгэж чадсангүй.'));
   };
 
   const handleCreateChannel = (
