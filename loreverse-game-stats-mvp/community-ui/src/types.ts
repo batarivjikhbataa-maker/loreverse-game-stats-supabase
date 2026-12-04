@@ -110,6 +110,7 @@ export interface Server {
   iconBg: string;
   iconAccent: string;
   bannerUrl?: string;
+  iconUrl?: string;
   description: string;
   memberCount: number;
   onlineCount: number;
