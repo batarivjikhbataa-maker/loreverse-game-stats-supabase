@@ -121,6 +121,11 @@ export function useDiscordSocket() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!authReady || !session?.user?.is_anonymous) return;
+    void supabase.auth.signOut();
+  }, [authReady, session?.user?.is_anonymous]);
+
   const clearError = useCallback(() => {
     setServerError(null);
   }, []);
