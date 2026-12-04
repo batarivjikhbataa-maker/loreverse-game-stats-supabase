@@ -322,6 +322,27 @@
           </div>
         </div>
         <div id="account-profile-preview" class="account-profile-preview"></div>
+        <form id="presence-settings-form" class="profile-presence-controls">
+          <label for="presence-status-select">Төлөв солих</label>
+          <div class="profile-presence-control-row">
+            <select id="presence-status-select" aria-label="Профайлын төлөв">
+              <option value="auto">Автомат</option>
+              <option value="online">Онлайн</option>
+              <option value="active">Идэвхтэй</option>
+              <option value="away">Түр эзгүй</option>
+              <option value="busy">Завгүй</option>
+              <option value="dnd">Бүү саад бол</option>
+              <option value="playing">Тоглож байна</option>
+              <option value="offline">Офлайн</option>
+            </select>
+            <button class="btn sm" type="submit">Хадгалах</button>
+          </div>
+          <label id="presence-playing-game-wrap" class="presence-playing-game" hidden>Тоглоом сонгох
+            <select id="presence-playing-game"></select>
+          </label>
+          <div id="presence-status-preview" class="small muted" aria-live="polite"></div>
+          <div id="presence-settings-message" class="small muted" aria-live="polite"></div>
+        </form>
         <div id="account-steam-summary" class="account-steam-summary" aria-live="polite"></div>
         <form id="account-profile-form" class="account-profile-form" hidden>
           <div class="form-grid">
