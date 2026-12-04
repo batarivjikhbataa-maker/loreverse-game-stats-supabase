@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence } from './lib/loreverse-backend';
+import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -1211,31 +1211,18 @@ export function App() {
     showToast(isMuted ? `#${activeChannel.name} мэдэгдэл нээгдлээ` : `#${activeChannel.name} дуугүй боллоо`);
   };
 
-  const handleSendFriendRequest = (username: string) => {
-    const clean = username.replace(/^@/, '').toLowerCase();
-    const target = Object.values(state.users).find(
-      (u) =>
-        !u.isCurrentUser &&
-        !u.isBot &&
-        (u.username.toLowerCase() === clean || u.displayName.toLowerCase() === clean),
-    );
-    if (!target) {
-      return { ok: false, message: `“${username}” нэртэй хэрэглэгч олдсонгүй.` };
+  const handleSendFriendRequest = async (username: string) => {
+    try {
+      const target = await sendLoreverseFriendRequest(username);
+      setState((prev) => ({
+        ...prev,
+        users: { ...prev.users, [target.id]: target },
+        friendRequests: [{ id: generateId('fr'), userId: target.id, direction: 'outgoing', createdAt: 'Саяхан' }, ...prev.friendRequests],
+      }));
+      return { ok: true, message: `${target.displayName} (@${target.username}) руу найзын хүсэлт илгээлээ.` };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : 'Найзын хүсэлт илгээж чадсангүй.' };
     }
-    if (state.friendIds.includes(target.id)) {
-      return { ok: false, message: `${target.displayName} аль хэдийн таны найз байна.` };
-    }
-    if (state.friendRequests.some((r) => r.userId === target.id)) {
-      return { ok: false, message: `${target.displayName} руу хүсэлт аль хэдийн илгээгдсэн.` };
-    }
-    setState((prev) => ({
-      ...prev,
-      friendRequests: [
-        { id: generateId('fr'), userId: target.id, direction: 'outgoing', createdAt: 'Саяхан' },
-        ...prev.friendRequests,
-      ],
-    }));
-    return { ok: true, message: `${target.displayName} (@${target.username}) руу найзын хүсэлт илгээлээ!` };
   };
 
   const sidebarProps = {
@@ -1402,21 +1389,17 @@ export function App() {
           onStartDm={(uid) => openOrCreateDm(uid)}
           onStartCall={handleStartDmCall}
           onAcceptRequest={(reqId) => {
-            const req = state.friendRequests.find((r) => r.id === reqId);
-            if (!req) return;
-            setState((prev) => ({
-              ...prev,
-              friendIds: Array.from(new Set([...prev.friendIds, req.userId])),
-              friendRequests: prev.friendRequests.filter((r) => r.id !== reqId),
-            }));
-            showToast(`${allUsersMap[req.userId]?.displayName ?? 'Хэрэглэгч'} найз боллоо`);
+            void respondLoreverseFriendRequest(reqId, 'accepted').then(() => {
+              const req = state.friendRequests.find((r) => r.id === reqId);
+              if (!req) return;
+              setState((prev) => ({ ...prev, friendIds: Array.from(new Set([...prev.friendIds, req.userId])), friendRequests: prev.friendRequests.filter((r) => r.id !== reqId) }));
+              showToast(`${allUsersMap[req.userId]?.displayName ?? 'Хэрэглэгч'} найз боллоо`);
+            }).catch((error) => showToast(error instanceof Error ? error.message : 'Хүсэлт зөвшөөрч чадсангүй.'));
           }}
-          onDeclineRequest={(reqId) =>
-            setState((prev) => ({
-              ...prev,
-              friendRequests: prev.friendRequests.filter((r) => r.id !== reqId),
-            }))
-          }
+          onDeclineRequest={(reqId) => {
+            void respondLoreverseFriendRequest(reqId, 'rejected').then(() => setState((prev) => ({ ...prev, friendRequests: prev.friendRequests.filter((r) => r.id !== reqId) })))
+              .catch((error) => showToast(error instanceof Error ? error.message : 'Хүсэлт татгалзаж чадсангүй.'));
+          }}
           onSendFriendRequest={handleSendFriendRequest}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onUserClick={openUserPopout}

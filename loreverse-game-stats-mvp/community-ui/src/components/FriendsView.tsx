@@ -22,7 +22,7 @@ interface FriendsViewProps {
   onStartCall: (userId: string) => void;
   onAcceptRequest: (reqId: string) => void;
   onDeclineRequest: (reqId: string) => void;
-  onSendFriendRequest: (username: string) => { ok: boolean; message: string };
+  onSendFriendRequest: (username: string) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
   onOpenMobileMenu: () => void;
   onUserClick: (user: UserProfile, e: React.MouseEvent<HTMLElement>) => void;
 }
@@ -64,10 +64,10 @@ export const FriendsView: React.FC<FriendsViewProps> = ({
     );
   });
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addInput.trim()) return;
-    const result = onSendFriendRequest(addInput.trim());
+    const result = await onSendFriendRequest(addInput.trim());
     setAddFeedback(result);
     if (result.ok) setAddInput('');
   };
@@ -228,8 +228,7 @@ export const FriendsView: React.FC<FriendsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            const res = onSendFriendRequest(u.username);
-                            setAddFeedback(res);
+                            void onSendFriendRequest(u.username).then(setAddFeedback);
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[var(--dc-sidebar)] hover:bg-[var(--dc-blurple)] text-[var(--dc-text-primary)] hover:text-white text-[12.5px] font-medium transition-colors shrink-0"
                         >

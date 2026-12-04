@@ -204,10 +204,20 @@ export async function sendLoreverseDirectMessage(conversationId: string, senderI
   return mapDirectMessage(data, conversationId);
 }
 
-export async function sendLoreverseFriendRequest(targetId: string): Promise<void> {
+export async function sendLoreverseFriendRequest(username: string): Promise<UserProfile> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
-  const { error } = await client.from('friend_requests').insert({ requester_id: (await client.auth.getUser(accessToken ?? undefined)).data.user?.id, addressee_id: targetId, status: 'pending' });
+  const userId = (await client.auth.getUser(accessToken ?? undefined)).data.user?.id;
+  if (!userId) throw new Error('Нэвтрэлтийн хэрэглэгч олдсонгүй.');
+  const clean = username.replace(/^@/, '').trim();
+  const { data: target, error: findError } = await client.from('user_profiles')
+    .select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at')
+    .eq('is_public', true).or(`username.ilike.${clean},display_name.ilike.${clean}`).limit(1).maybeSingle();
+  if (findError) throw findError;
+  if (!target) throw new Error(`“${username}” нэртэй нийтийн хэрэглэгч олдсонгүй.`);
+  if (target.user_id === userId) throw new Error('Өөртөө найзын хүсэлт илгээх боломжгүй.');
+  const { error } = await client.from('friend_requests').insert({ requester_id: userId, addressee_id: target.user_id, status: 'pending' });
   if (error) throw error;
+  return mapUser(target.user_id, target);
 }
 
 export async function respondLoreverseFriendRequest(requestId: string, status: 'accepted'|'rejected'): Promise<void> {
