@@ -1,0 +1,6 @@
+{
+  "name": "CordMN — Discord Чат Загвар",
+  "description": "Яг Discord шиг UI дизайнтай сервер, суваг, шууд зурвас, дуут өрөө болон бодит цагийн чаттай вэб аппликейшн.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

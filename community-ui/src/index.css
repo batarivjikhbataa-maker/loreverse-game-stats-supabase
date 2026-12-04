@@ -1,0 +1,274 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+.theme-dark {
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-panel: #232428;
+  --dc-chat: #313338;
+  --dc-chat-hover: #2e3035;
+  --dc-input: #383a40;
+  --dc-elevated: #111214;
+  --dc-modal: #313338;
+  --dc-modal-footer: #2b2d31;
+  --dc-hover: #35373c;
+  --dc-active: #404249;
+  --dc-border: #1e1f22;
+  --dc-divider: rgba(255, 255, 255, 0.08);
+  --dc-text-primary: #f2f3f5;
+  --dc-text-normal: #dbdee1;
+  --dc-text-secondary: #b5bac1;
+  --dc-text-muted: #949ba4;
+  --dc-icon: #b5bac1;
+  --dc-icon-hover: #dbdee1;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-blurple-soft: rgba(88, 101, 242, 0.24);
+  --dc-blurple-border: rgba(88, 101, 242, 0.65);
+  --dc-mention-bg: rgba(240, 178, 50, 0.1);
+  --dc-mention-hover: rgba(240, 178, 50, 0.07);
+  --dc-green: #23a55a;
+  --dc-green-hover: #1a8345;
+  --dc-amber: #f0b232;
+  --dc-red: #f23f43;
+  --dc-red-hover: #d83539;
+  --dc-code-bg: #2b2d31;
+  --dc-scrollbar-thumb: #1a1b1e;
+  --dc-scrollbar-track: #2b2d31;
+  --dc-header-shadow: 0 1px 0 rgba(4, 4, 5, 0.2), 0 1.5px 0 rgba(6, 6, 7, 0.05), 0 2px 0 rgba(4, 4, 5, 0.05);
+  --dc-popout-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.theme-onyx {
+  --dc-rail: #0d0d10;
+  --dc-sidebar: #141418;
+  --dc-panel: #101014;
+  --dc-chat: #1a1a1f;
+  --dc-chat-hover: #202026;
+  --dc-input: #232329;
+  --dc-elevated: #09090b;
+  --dc-modal: #1a1a1f;
+  --dc-modal-footer: #141418;
+  --dc-hover: #222228;
+  --dc-active: #2b2b33;
+  --dc-border: #0d0d10;
+  --dc-divider: rgba(255, 255, 255, 0.07);
+  --dc-text-primary: #f5f6f8;
+  --dc-text-normal: #dfe1e5;
+  --dc-text-secondary: #b1b5bd;
+  --dc-text-muted: #868b95;
+  --dc-icon: #a9aeb7;
+  --dc-icon-hover: #f2f3f5;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-blurple-soft: rgba(88, 101, 242, 0.26);
+  --dc-blurple-border: rgba(88, 101, 242, 0.7);
+  --dc-mention-bg: rgba(240, 178, 50, 0.11);
+  --dc-mention-hover: rgba(240, 178, 50, 0.08);
+  --dc-green: #23a55a;
+  --dc-green-hover: #1a8345;
+  --dc-amber: #f0b232;
+  --dc-red: #f23f43;
+  --dc-red-hover: #d83539;
+  --dc-code-bg: #121216;
+  --dc-scrollbar-thumb: #09090b;
+  --dc-scrollbar-track: #141418;
+  --dc-header-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --dc-popout-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.theme-light {
+  --dc-rail: #e3e5e8;
+  --dc-sidebar: #f2f3f5;
+  --dc-panel: #ebedef;
+  --dc-chat: #ffffff;
+  --dc-chat-hover: #f7f7f8;
+  --dc-input: #ebedef;
+  --dc-elevated: #ffffff;
+  --dc-modal: #ffffff;
+  --dc-modal-footer: #f2f3f5;
+  --dc-hover: #e5e7eb;
+  --dc-active: #dadde1;
+  --dc-border: #d4d7dc;
+  --dc-divider: rgba(6, 6, 7, 0.08);
+  --dc-text-primary: #060607;
+  --dc-text-normal: #313338;
+  --dc-text-secondary: #4e5058;
+  --dc-text-muted: #5c5e66;
+  --dc-icon: #4e5058;
+  --dc-icon-hover: #060607;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-blurple-soft: rgba(88, 101, 242, 0.14);
+  --dc-blurple-border: rgba(88, 101, 242, 0.55);
+  --dc-mention-bg: rgba(240, 178, 50, 0.14);
+  --dc-mention-hover: rgba(240, 178, 50, 0.1);
+  --dc-green: #1f8b4c;
+  --dc-green-hover: #18703d;
+  --dc-amber: #c9860c;
+  --dc-red: #da373c;
+  --dc-red-hover: #b82c31;
+  --dc-code-bg: #f2f3f5;
+  --dc-scrollbar-thumb: #c4c9ce;
+  --dc-scrollbar-track: #f2f3f5;
+  --dc-header-shadow: 0 1px 0 rgba(6, 6, 7, 0.08);
+  --dc-popout-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(6, 6, 7, 0.08);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--dc-rail);
+    color: var(--dc-text-normal);
+    font-family: "IBM Plex Sans", "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Manrope", "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--dc-blurple);
+    outline-offset: -2px;
+  }
+}
+
+/* Authentic slim Discord scrollbars */
+.dc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dc-scrollbar-thumb) transparent;
+}
+
+.dc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+.dc-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--dc-scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.dc-scroll-subtle {
+  scrollbar-width: none;
+}
+
+.dc-scroll-subtle::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.dc-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.dc-scroll-thin:hover {
+  scrollbar-color: var(--dc-scrollbar-thumb) transparent;
+}
+
+.dc-scroll-thin::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dc-scroll-thin::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+}
+
+.dc-scroll-thin:hover::-webkit-scrollbar-thumb {
+  background-color: var(--dc-scrollbar-thumb);
+}
+
+/* Message highlight flash when jumping to reply/pin/search */
+@keyframes dcFlash {
+  0% {
+    background-color: rgba(88, 101, 242, 0.32);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.dc-msg-flash {
+  animation: dcFlash 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Typing indicator bounce */
+@keyframes dcTypingDot {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-2.5px) scale(1);
+    opacity: 1;
+  }
+}
+
+.dc-typing-dot {
+  animation: dcTypingDot 1.3s infinite ease-in-out;
+}
+
+.dc-typing-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.dc-typing-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* Smooth popout entrance */
+@keyframes dcPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dc-pop-in {
+  animation: dcPopIn 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-typing-dot,
+  .dc-pop-in,
+  .dc-msg-flash {
+    animation: none;
+  }
+}
