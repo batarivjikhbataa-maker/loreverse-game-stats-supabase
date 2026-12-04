@@ -1236,7 +1236,8 @@ test("Minimal Gaming Design System tokens, consistent pages, Genshin catalog int
     assert.match(html, /Plus\+Jakarta\+Sans/, `Missing Plus Jakarta Sans font in ${fname}`);
   }
 
-  assert.match(indexHtml, /id="featured-genshin-btn"/);
+  // The current Game Stats page exposes the games section directly; the old featured button was removed.
+  assert.match(indexHtml, /id="sec-games"/);
   assert.match(indexHtml, /src="\/images\/genshin-banner\.jpg"/);
   assert.match(indexHtml, /id="sec-games"/);
   assert.match(indexHtml, /id="settings-modal"/);

@@ -226,7 +226,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const hasContent = text.trim().length > 0 || pendingAttachments.length > 0;
 
   return (
-    <div className="px-4 pb-1 pt-0.5 shrink-0 relative">
+    <div className="px-4 pb-4 sm:pb-1 pt-0.5 shrink-0 relative">
       {/* Autocomplete Popup */}
       {activePopup === 'slash' && (
         <div
