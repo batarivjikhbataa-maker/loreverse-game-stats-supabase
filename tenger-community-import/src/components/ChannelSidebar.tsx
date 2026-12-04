@@ -78,8 +78,7 @@ export function ChannelSidebar({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const canManageServer = currentTier === 'owner' || currentTier === 'admin';
-  const isLoreverseServer = server?.name?.trim().toLocaleLowerCase().includes('loreverse') ?? false;
-  const displayBannerUrl = isLoreverseServer ? server?.bannerUrl : undefined;
+  const displayBannerUrl = server?.bannerUrl;
 
   const groupedChannels = useMemo(() => {
     if (!server) return [];
