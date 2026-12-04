@@ -933,11 +933,6 @@ export const UserSettingsModal: React.FC<{
                   >
                     {avatarUploading ? 'Оруулж байна…' : currentUser.avatarUrl ? 'Зураг солих' : 'Зураг оруулах'}
                   </button>
-                  {currentUser.avatarUrl && (
-                    <button type="button" onClick={() => onUpdateProfile({ avatarUrl: undefined })} className="text-[11px] text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)]">
-                      Арилгах
-                    </button>
-                  )}
                 </div>
                 <div className="space-y-2 min-w-0">
                   <div className="text-[12px] font-semibold text-[var(--dc-text-secondary)]">
