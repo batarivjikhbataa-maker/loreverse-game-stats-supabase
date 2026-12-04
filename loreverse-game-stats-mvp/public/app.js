@@ -3718,9 +3718,8 @@
       if (sb) {
         sb.auth.onAuthStateChange((event, session) => {
           if (event === "INITIAL_SESSION") {
-            if (!session && state.session) return;
-            state.session = session || null;
-            renderAuthUI();
+            // getSession() below is the authoritative startup read. Do not
+            // briefly render a signed-out UI while Supabase is restoring storage.
             return;
           }
           if (event === "SIGNED_OUT") {
