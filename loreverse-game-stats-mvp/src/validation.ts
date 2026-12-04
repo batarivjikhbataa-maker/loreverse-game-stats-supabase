@@ -5,7 +5,7 @@ export interface GameCatalogEntry {
   name: string;
   genre: string;
   platforms: Array<"PC" | "Mobile" | "Console" | "Cross-Platform" | "Web">;
-  officialApiProvider: "steam" | null;
+  officialApiProvider: "steam" | "riot" | null;
   hasOfficialApi: boolean;
   apiNote: string;
 }
@@ -61,9 +61,9 @@ export const SUPPORTED_GAMES: GameCatalogEntry[] = [
     name: "League of Legends",
     genre: "MOBA",
     platforms: ["PC"],
-    officialApiProvider: null,
-    hasOfficialApi: false,
-    apiNote: "Нийтийн статистикийн API холбогдоогүй тул статистикийг өөрөө оруулна."
+    officialApiProvider: "riot",
+    hasOfficialApi: true,
+    apiNote: "Riot Games API / Riot Sign On холболт хэрэгжүүлж байна. Production API Key болон RSO client шаардлагатай."
   },
   {
     id: "genshin_impact",
