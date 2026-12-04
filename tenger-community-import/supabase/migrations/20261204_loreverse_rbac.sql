@@ -294,6 +294,12 @@ begin
     raise exception 'Permission denied: not a server member';
   end if;
 
+  -- Membership identity and server scope are immutable through row updates.
+  if new.server_id is distinct from old.server_id
+     or new.user_id is distinct from old.user_id then
+    raise exception 'Membership identity cannot be changed';
+  end if;
+
   -- Users can update their own display_name/avatar_url only without changing role_tier or restriction
   if old.user_id = v_actor_id and new.role_tier = old.role_tier
      and new.restricted_until is not distinct from old.restricted_until
@@ -464,7 +470,11 @@ create policy "lv_comm_servers_update"
 on public.loreverse_community_servers for update
 using (public.lv_comm_member_tier(id, auth.uid()) in ('owner', 'admin'))
 with check (
-  owner_id = (select s.owner_id from public.loreverse_community_servers s where s.id = id)
+  owner_id = (
+    select s.owner_id
+    from public.loreverse_community_servers as s
+    where s.id = public.loreverse_community_servers.id
+  )
 );
 
 drop policy if exists "lv_comm_servers_delete" on public.loreverse_community_servers;
@@ -488,6 +498,13 @@ create policy "lv_comm_members_update"
 on public.loreverse_community_members for update
 using (
   auth.uid() = user_id
+  or public.lv_comm_member_tier(server_id, auth.uid()) in ('owner', 'admin', 'moderator')
+)
+with check (
+  (
+    auth.uid() = user_id
+    and public.lv_comm_member_tier(server_id, auth.uid()) is not null
+  )
   or public.lv_comm_member_tier(server_id, auth.uid()) in ('owner', 'admin', 'moderator')
 );
 
@@ -547,7 +564,17 @@ with check (
 drop policy if exists "lv_comm_messages_update" on public.loreverse_community_messages;
 create policy "lv_comm_messages_update"
 on public.loreverse_community_messages for update
-using (public.lv_comm_can_access_channel(channel_id, auth.uid(), false));
+using (
+  (
+    auth.uid() = author_id
+    and public.lv_comm_can_access_channel(channel_id, auth.uid(), false)
+  )
+  or public.lv_comm_member_tier(server_id, auth.uid()) in ('owner', 'admin', 'moderator')
+)
+with check (
+  auth.uid() = author_id
+  and public.lv_comm_can_access_channel(channel_id, auth.uid(), false)
+);
 
 drop policy if exists "lv_comm_messages_delete" on public.loreverse_community_messages;
 create policy "lv_comm_messages_delete"
