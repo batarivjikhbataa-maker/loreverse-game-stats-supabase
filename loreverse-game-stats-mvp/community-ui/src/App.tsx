@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
+import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence, uploadLoreverseAvatar, sendLoreverseFriendRequest, respondLoreverseFriendRequest } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -1776,6 +1776,11 @@ export function App() {
           currentUser={state.currentUser}
           settings={state.settings}
           onUpdateProfile={updateProfile}
+          onUploadAvatar={async (file) => {
+            const avatarUrl = await uploadLoreverseAvatar(file);
+            updateProfile({ avatarUrl });
+            showToast('Профайл зураг шинэчлэгдлээ.');
+          }}
           onUpdateSettings={updateSettings}
           onTestSound={() => playIncomingSound(true)}
           onResetDemo={() => {

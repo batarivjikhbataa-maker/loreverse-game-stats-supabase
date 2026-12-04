@@ -120,6 +120,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         ) : (
           <span className="relative z-10 tracking-tight drop-shadow-xs">{user.initials}</span>
         )}
+        {user.avatarUrl && !user.isBot && <img src={user.avatarUrl} alt="" className="absolute inset-0 z-20 w-full h-full object-cover" />}
       </div>
       {showStatus && (
         <span className={`absolute ${statusPos} flex pointer-events-none`}>
