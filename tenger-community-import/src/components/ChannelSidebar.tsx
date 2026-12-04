@@ -1,5 +1,6 @@
 import {
   ChevronDown,
+  ExternalLink,
   ChevronRight,
   Hash,
   Headphones,
@@ -125,6 +126,18 @@ export function ChannelSidebar({
 
         {menuOpen && server && (
           <div className="absolute left-2.5 right-2.5 top-[56px] z-30 rounded-lg border border-white/[0.08] bg-[#111214] p-1.5 shadow-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                window.location.assign('https://loreversegame.wordpress.com/?section=profiles&returnTo=%2Fcommunity-app%2F');
+              }}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-sm text-[#DBDEE1] transition-colors hover:bg-white/[0.08] hover:text-white"
+            >
+              <span className="whitespace-nowrap">Нэвтрэх / LOREVERSE профайл</span>
+              <ExternalLink className="h-4 w-4 shrink-0" />
+            </button>
+
             <button
               type="button"
               onClick={() => {
