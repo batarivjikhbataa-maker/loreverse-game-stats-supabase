@@ -737,7 +737,7 @@ export function ProfileModal({ open, localUser, onClose, onSave, onSignOut }: Pr
                 }}
                 className="rounded-lg bg-[#DA373C]/15 px-3 py-2 text-xs font-semibold text-[#DA373C] hover:bg-[#DA373C]/25"
               >
-                Системээс гарах
+                Бүртгэлээс гарах
               </button>
             ) : (
               <span />
