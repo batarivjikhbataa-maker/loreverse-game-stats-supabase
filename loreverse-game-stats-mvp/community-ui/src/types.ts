@@ -106,6 +106,7 @@ export interface ChannelCategory {
 
 export interface Server {
   id: string;
+  ownerId?: string;
   name: string;
   shortName: string;
   iconBg: string;
