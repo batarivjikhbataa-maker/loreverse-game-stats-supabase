@@ -1803,10 +1803,14 @@ export function App() {
             showToast('Жишээ өгөгдөл сэргээгдлээ');
           }}
           canManageServer={Boolean(activeServer && activeServer.ownerId === state.currentUser.id)}
-          onOpenAdmin={() => {
-            setSettingsOpen(false);
-            setServerAdminOpen(true);
+          server={activeServer}
+          currentUserId={state.currentUser.id}
+          onLoadMembers={loadLoreverseServerMembers}
+          onSetRole={async (serverId, userId, role) => {
+            await setLoreverseServerMemberRole(serverId, userId, role);
+            showToast(role === 'admin' ? 'Админ эрх олголоо' : role === 'moderator' ? 'Модераторын эрх олголоо' : 'Админ / модераторын эрхийг цуцаллаа');
           }}
+          onOpenAdmin={() => setServerAdminOpen(true)}
           onClose={() => setSettingsOpen(false)}
         />
       )}
