@@ -1077,6 +1077,8 @@
     } else if (steamCard) {
       steamCard.remove();
     }
+    const presenceForm = $("presence-settings-form");
+    if (presenceForm && presenceForm.parentElement !== preview) preview.appendChild(presenceForm);
   }
 
   function renderProfiles() {
