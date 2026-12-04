@@ -920,14 +920,14 @@
     }
     controls.forEach(el => { el.disabled = false; });
     const meta = user.user_metadata?.loreverse_profile || {};
-    const presence = ["auto","online","active","away","busy","dnd","playing","invisible","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const presence = ["auto","online","active","away","busy","dnd","playing","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
     const select = $("presence-status-select");
     const gameSelect = $("presence-playing-game");
     select.value = presence;
     gameSelect.innerHTML = state.catalog.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
     gameSelect.value = meta.playingGameId || state.catalog[0]?.id || "";
     $("presence-playing-game-wrap").hidden = presence !== "playing";
-    const labels = {auto:"Автомат",online:"Онлайн",active:"Идэвхтэй",away:"Түр эзгүй",busy:"Завгүй",dnd:"Бүү саад бол",playing:"Тоглож байна",invisible:"Офлайн мэт",offline:"Офлайн"};
+    const labels = {auto:"Автомат",online:"Онлайн",active:"Идэвхтэй",away:"Түр эзгүй",busy:"Завгүй",dnd:"Бүү саад бол",playing:"Тоглож байна",offline:"Офлайн"};
     const gameName = state.catalog.find(g => g.id === gameSelect.value)?.name || "";
     $("presence-status-preview").textContent = "Одоогийн төлөв: " + labels[presence] + (presence === "playing" && gameName ? " · " + gameName : "");
   }
@@ -950,8 +950,8 @@
     const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
     const displayName = String(meta.displayName || fallbackName).slice(0, 40);
     const avatar = safeHttps(meta.avatarUrl || "");
-    const presenceStatus = ["auto","online","active","away","busy","dnd","playing","invisible","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
-    const presenceLabels = { auto: "Автомат", online: "Онлайн", active: "Идэвхтэй", away: "Түр эзгүй", busy: "Завгүй", dnd: "Бүү саад бол", playing: "Тоглож байна", invisible: "Офлайн мэт", offline: "Офлайн" };
+    const presenceStatus = ["auto","online","active","away","busy","dnd","playing","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const presenceLabels = { auto: "Автомат", online: "Онлайн", active: "Идэвхтэй", away: "Түр эзгүй", busy: "Завгүй", dnd: "Бүү саад бол", playing: "Тоглож байна", offline: "Офлайн" };
     const playingGameName = presenceStatus === "playing"
       ? (state.catalog.find(game => game.id === meta.playingGameId)?.name || "")
       : "";
@@ -2310,7 +2310,7 @@
     const steamGames = (state.library || []).filter(game => game.sourceType === "steam").length;
     const profileUrl = "https://steamcommunity.com/profiles/" + encodeURIComponent(link.externalId);
     const meta = state.session?.user?.user_metadata?.loreverse_profile || {};
-    const presenceStatus = ["auto","online","active","away","busy","dnd","playing","invisible","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const presenceStatus = ["auto","online","active","away","busy","dnd","playing","offline"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
     const presenceLabels = { auto: "Автомат төлөв", online: "Онлайн", away: "Түр эзгүй", dnd: "Бүү саад бол", playing: "Тоглож байна", invisible: "Үл үзэгдэгч" };
     const playingGameName = presenceStatus === "playing" ? (state.catalog.find(game => game.id === meta.playingGameId)?.name || "Тоглоом сонгоогүй") : "";
     el.innerHTML = `
