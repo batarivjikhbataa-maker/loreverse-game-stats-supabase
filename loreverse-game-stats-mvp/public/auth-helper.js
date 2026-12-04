@@ -36,11 +36,13 @@
     let mode = "memory";
     let primary = null;
     let secondary = null;
+    const diagnostics = { mode: "memory", primaryAvailable: false, secondaryAvailable: false, lastWrite: "not_attempted", lastRead: "not_attempted", lastReadStore: "none" };
 
     try {
       if (isStorageUsable(env?.localStorage)) {
         primary = env.localStorage;
         mode = "localStorage";
+        diagnostics.primaryAvailable = true;
       }
     } catch {
       primary = null;
@@ -49,6 +51,7 @@
     try {
       if (isStorageUsable(env?.sessionStorage)) {
         secondary = env.sessionStorage;
+        diagnostics.secondaryAvailable = true;
         if (!primary) mode = "sessionStorage";
       }
     } catch {
@@ -61,11 +64,12 @@
           if (!store) continue;
           try {
             const val = store.getItem(key);
-            if (val !== null && val !== undefined) return val;
+            if (val !== null && val !== undefined) { diagnostics.lastRead = "found"; diagnostics.lastReadStore = store === primary ? "primary" : store === secondary ? "secondary" : "memory"; return val; }
           } catch {
             // Fall through to next storage layer
           }
         }
+        diagnostics.lastRead = "missing"; diagnostics.lastReadStore = "none";
         return null;
       },
       setItem(key, value) {
@@ -75,6 +79,7 @@
           try {
             primary.setItem(key, strVal);
             stored = true;
+            diagnostics.lastWrite = "primary";
           } catch {
             // QuotaExceededError or SecurityError on mobile browsers
           }
@@ -83,11 +88,13 @@
           try {
             secondary.setItem(key, strVal);
             stored = true;
+            diagnostics.lastWrite = "secondary";
           } catch {
             // Ignore and keep in memory
           }
         }
         memory.setItem(key, strVal);
+        if (!stored) diagnostics.lastWrite = "memory_only";
       },
       removeItem(key) {
         for (const store of [primary, secondary, memory]) {
@@ -101,14 +108,15 @@
       }
     };
 
-    return { mode, adapter };
+    diagnostics.mode = mode;
+    return { mode, adapter, getDiagnostics: () => ({ ...diagnostics }) };
   }
 
   function createSupabaseAuthClient(supabaseLib, supabaseUrl, supabaseAnonKey, env = root) {
     if (!supabaseLib || typeof supabaseLib.createClient !== "function") {
       throw new Error("Supabase Auth клиент сан (/vendor/supabase.js) ачаалагдсангүй.");
     }
-    const { mode, adapter } = createResilientStorage(env);
+    const { mode, adapter, getDiagnostics } = createResilientStorage(env);
     // PKCE works reliably when persistent localStorage is available and avoids colliding with #section hashes;
     // implicit mode avoids losing PKCE code_verifier in strict incognito/memory-only contexts.
     const flowType = mode === "localStorage" ? "pkce" : "implicit";
@@ -122,7 +130,7 @@
         flowType
       }
     });
-    return { client, storageMode: mode, flowType };
+    return { client, storageMode: mode, flowType, getStorageDiagnostics: getDiagnostics };
   }
 
   function validateAuthInputs({ mode = "signin", email = "", password = "" } = {}) {
