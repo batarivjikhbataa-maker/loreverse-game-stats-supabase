@@ -38,6 +38,8 @@
     config: null,
     supabase: null,
     storageMode: "localStorage",
+    getStorageDiagnostics: null,
+    authDiagnostics: { storage: null, getSession: "pending", sessionPresent: false, apiMe: "not_checked", apiMeStatus: null, apiMeError: null, checkedAt: null },
     session: null,
     authMode: "signin",
     authBusy: false,
@@ -289,6 +291,26 @@
     if (state.catalog[0]) {
       $("stat-game-title").value = state.catalog[0].name;
     }
+  }
+
+  function renderAuthDiagnostics() {
+    const el = $("auth-diagnostics");
+    if (!el) return;
+    const d = state.authDiagnostics || {};
+    const s = d.storage || {};
+    const rows = [
+      ["Storage mode", s.mode || state.storageMode || "unknown"],
+      ["localStorage available", s.primaryAvailable ? "yes" : "no"],
+      ["sessionStorage available", s.secondaryAvailable ? "yes" : "no"],
+      ["Last storage write", s.lastWrite || "not_attempted"],
+      ["Last storage read", (s.lastRead || "not_attempted") + " / " + (s.lastReadStore || "none")],
+      ["getSession()", d.getSession || "pending"],
+      ["Session present", d.sessionPresent ? "yes" : "no"],
+      ["/api/me", (d.apiMe || "not_checked") + (d.apiMeStatus ? " (" + d.apiMeStatus + ")" : "")],
+      ["API error", d.apiMeError || "none"],
+      ["Checked at", d.checkedAt || "pending"]
+    ];
+    el.innerHTML = "<strong>Auth diagnostics (temporary)</strong><dl>" + rows.map(([k,v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>").join("") + "</dl>";
   }
 
   function renderAuthUI() {
@@ -2680,6 +2702,7 @@
     const created = window.LoreverseAuth.createSupabaseAuthClient(window.supabase, cfg.supabaseUrl, cfg.supabaseAnonKey);
     state.supabase = created.client;
     state.storageMode = created.storageMode;
+    state.getStorageDiagnostics = created.getStorageDiagnostics;
     return state.supabase;
   }
 
@@ -2707,10 +2730,16 @@
         12000,
         "Сервер хэрэглэгчийн сессийг баталгаажуулахад хугацаа хэтэрлээ."
       );
+      state.authDiagnostics.apiMe = "ok";
+      state.authDiagnostics.apiMeStatus = 200;
+      state.authDiagnostics.apiMeError = null;
       if (me?.user?.id && session.user && me.user.id !== session.user.id) {
         throw new Error("Хэрэглэгчийн сессийн мэдээлэл зөрлөө. Дахин нэвтэрнэ үү.");
       }
     } catch (err) {
+      state.authDiagnostics.apiMe = "error";
+      state.authDiagnostics.apiMeStatus = Number(err?.status) || null;
+      state.authDiagnostics.apiMeError = err?.status === 401 ? "401" : err?.status === 403 ? "403" : err?.name === "AbortError" ? "timeout" : "network_or_server";
       if (err?.status === 401 || err?.status === 403) {
         state.session = null;
         state.lastHandledToken = null;
@@ -3742,10 +3771,28 @@
         });
 
         const { data, error: sessionErr } = await sb.auth.getSession();
+        state.authDiagnostics.getSession = sessionErr ? "error" : "ok";
+        state.authDiagnostics.sessionPresent = Boolean(data?.session?.access_token);
+        state.authDiagnostics.storage = state.getStorageDiagnostics ? state.getStorageDiagnostics() : null;
+        state.authDiagnostics.checkedAt = new Date().toISOString();
         if (sessionErr) {
           showGlobalNotice(window.LoreverseAuth.translateAuthError(sessionErr), "warn");
         }
         state.session = data?.session || null;
+        if (state.session?.access_token) {
+          try {
+            const me = await api("/api/me");
+            state.authDiagnostics.apiMe = "ok";
+            state.authDiagnostics.apiMeStatus = 200;
+          } catch (diagErr) {
+            state.authDiagnostics.apiMe = "error";
+            state.authDiagnostics.apiMeStatus = Number(diagErr?.status) || null;
+            state.authDiagnostics.apiMeError = diagErr?.status === 401 ? "401" : diagErr?.status === 403 ? "403" : "network_or_server";
+          }
+        } else {
+          state.authDiagnostics.apiMe = "skipped_no_session";
+        }
+        renderAuthDiagnostics();
         if (state.session?.access_token) {
           state.lastHandledToken = state.session.access_token;
           if (callbackInfo.hasAuthCallback && !callbackInfo.errorMessage) {
