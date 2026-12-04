@@ -1227,6 +1227,7 @@ export function App() {
       setStatusAnchor({ x: r.left, y: r.top });
     },
     onOpenSettings: () => setSettingsOpen(true),
+    onOpenAdmin: () => setServerAdminOpen(true),
     onUserClick: openUserPopout,
   };
 
