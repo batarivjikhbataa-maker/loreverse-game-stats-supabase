@@ -31,13 +31,22 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) throw new Error('Нэвтрэлтийн токен баталгаажаагүй байна.');
   const meta = data.user.user_metadata ?? {};
-  const { data: profileRow, error: profileError } = await client.from('user_profiles')
-    .select('username,display_name,avatar_url,bio,created_at').eq('user_id', data.user.id).maybeSingle();
+  const [{ data: profileRow, error: profileError }, accountProfileResponse] = await Promise.all([
+    client.from('user_profiles')
+      .select('username,display_name,avatar_url,bio,created_at').eq('user_id', data.user.id).maybeSingle(),
+    fetch('/api/user-profiles/me', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
+  ]);
   if (profileError) throw profileError;
-  const displayName = String(profileRow?.display_name || meta.display_name || meta.full_name || meta.name || data.user.email?.split('@')[0] || 'LOREVERSE хэрэглэгч');
+  let accountProfile: { username?: string; displayName?: string; avatarUrl?: string; bio?: string } | null = null;
+  if (accountProfileResponse?.ok) {
+    const payload = await accountProfileResponse.json().catch(() => null) as { profile?: typeof accountProfile } | null;
+    accountProfile = payload?.profile ?? null;
+  }
+  const displayName = String(profileRow?.display_name || accountProfile?.displayName || meta.display_name || meta.full_name || meta.name || data.user.email?.split('@')[0] || 'LOREVERSE хэрэглэгч');
+  const avatarUrl = String(profileRow?.avatar_url || accountProfile?.avatarUrl || meta.avatar_url || meta.picture || '');
   const user: UserProfile = {
-    id: data.user.id, displayName, username: String(profileRow?.username || meta.username || displayName.toLowerCase().replace(/\s+/g, '_')),
-    avatarUrl: profileRow?.avatar_url || undefined,
+    id: data.user.id, displayName, username: String(profileRow?.username || accountProfile?.username || meta.username || displayName.toLowerCase().replace(/\s+/g, '_')),
+    avatarUrl: avatarUrl || undefined,
     status: 'online', avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: displayName.slice(0,2).toUpperCase(),
     bannerColor: '#4752c4', role: 'member', roles: [], bio: profileRow?.bio || '', joinedAt: new Date(profileRow?.created_at || data.user.created_at).toLocaleDateString('mn-MN'),
     isCurrentUser: true,
@@ -98,7 +107,20 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
   const memberIds = [...new Set(memberships.map((m: any) => m.user_id).concat(userId))];
   const { data: profiles } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').in('user_id', memberIds);
   const users: Record<string, UserProfile> = { [userId]: currentUser };
-  for (const row of profiles ?? []) users[row.user_id] = mapUser(row.user_id, row, row.user_id === userId);
+  for (const row of profiles ?? []) {
+    if (row.user_id === userId) {
+      const mapped = mapUser(row.user_id, row, true);
+      users[row.user_id] = {
+        ...mapped,
+        displayName: currentUser.displayName || mapped.displayName,
+        username: currentUser.username || mapped.username,
+        avatarUrl: mapped.avatarUrl || currentUser.avatarUrl,
+        bio: mapped.bio || currentUser.bio,
+      };
+    } else {
+      users[row.user_id] = mapUser(row.user_id, row);
+    }
+  }
   for (const id of memberIds) if (!users[id]) users[id] = mapUser(id, null, id === userId);
   const channelIds = channels.map((c: any) => c.id);
   const { data: messagesData, error: messagesError } = channelIds.length
