@@ -3685,11 +3685,7 @@
     const routeParams = new URLSearchParams(location.search);
     const requestedSection = routeParams.get("section");
     const isAuthCallback = routeParams.has("code") || routeParams.has("error") || routeParams.has("state");
-    if (!requestedSection && !rawHash && !isAuthCallback) {
-      location.replace("https://loreversegame.wordpress.com/");
-      return;
-    }
-    const [initialSection, hashQuery] = (requestedSection || rawHash).split("?");
+    const [initialSection, hashQuery] = (requestedSection || rawHash || "profiles").split("?");
     switchSection(initialSection);
     if (hashQuery) {
       const params = new URLSearchParams(hashQuery);
