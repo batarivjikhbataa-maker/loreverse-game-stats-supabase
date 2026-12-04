@@ -78,8 +78,8 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
   }
   const { data: membershipsData } = await client.from('community_server_members')
     .select('server_id,user_id,role').eq('user_id', userId);
-  const memberships = membershipsData ?? [];
-  const joinedServerIds = new Set(memberships.map((m: any) => m.server_id));
+  const currentUserMemberships = membershipsData ?? [];
+  const joinedServerIds = new Set(currentUserMemberships.map((m: any) => m.server_id));
   const joinedRows = serverRows.filter((s: any) => joinedServerIds.has(s.id));
   const discoverRows = serverRows.filter((s: any) => !joinedServerIds.has(s.id) && s.is_public);
   const serverIds = joinedRows.map((s: any) => s.id);
