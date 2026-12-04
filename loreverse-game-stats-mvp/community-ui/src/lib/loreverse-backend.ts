@@ -218,17 +218,21 @@ export async function respondLoreverseFriendRequest(requestId: string, status: '
 
 export async function updateLoreversePresence(status: UserStatus, profile: UserProfile): Promise<void> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
-  const token = accessToken;
-  if (!token) throw new Error('Нэвтрэлтийн токен олдсонгүй.');
-  const response = await fetch('/api/profiles/social-profile', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      displayName: profile.displayName, avatarUrl: '', bio: profile.bio, country: '', isPublic: true,
-      presenceStatus: status === 'idle' ? 'away' : status === 'dnd' ? 'dnd' : status === 'offline' ? 'invisible' : 'online',
-      playingGameId: '', playingGameName: '',
-    }),
-  });
-  if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'Төлөв хадгалж чадсангүй.'); }
+  const userId = (await client.auth.getUser(accessToken ?? undefined)).data.user?.id;
+  if (!userId) throw new Error('Нэвтрэлтийн хэрэглэгч олдсонгүй.');
+  const { data: existing, error: readError } = await client.from('user_profiles').select('*').eq('user_id', userId).maybeSingle();
+  if (readError) throw readError;
+  const presence_status = status === 'idle' ? 'away' : status === 'dnd' ? 'dnd' : status === 'offline' ? 'invisible' : 'online';
+  const patch = {
+    ...(existing ?? {}), user_id: userId, display_name: profile.displayName,
+    avatar_url: existing?.avatar_url ?? '', bio: existing?.bio ?? profile.bio ?? '',
+    country: existing?.country ?? '', player_type: existing?.player_type ?? 'casual',
+    favorite_game_ids: existing?.favorite_game_ids ?? [], platforms: existing?.platforms ?? [],
+    social_links: existing?.social_links ?? {}, is_public: existing?.is_public ?? true,
+    presence_status, playing_game_id: '', playing_game_name: '', updated_at: new Date().toISOString(),
+  };
+  const { error } = await client.from('user_profiles').upsert(patch, { onConflict: 'user_id' });
+  if (error) throw error;
 }
 
 export async function sendLoreverseMessage(channelId: string, authorId: string, body: string): Promise<ChatMessage> {
@@ -266,6 +270,10 @@ export function subscribeLoreverseMessages(onMessage: (message: ChatMessage) => 
   const channel = client.channel('loreverse-discord-community')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, (payload) => {
       onMessage(mapMessage(payload.new));
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages' }, (payload) => {
+      const row = payload.new as any;
+      onMessage(mapDirectMessage(row, row.conversation_id));
     }).subscribe();
   return () => { void client?.removeChannel(channel); };
 }

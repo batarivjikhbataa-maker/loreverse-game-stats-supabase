@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { connectLoreverse, loadLoreverseWorkspace, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages } from './lib/loreverse-backend';
+import { connectLoreverse, loadLoreverseWorkspace, loadDirectWorkspace, getOrCreateDirectConversation, sendLoreverseDirectMessage, sendLoreverseMessage, createLoreverseServer, createLoreverseChannel, joinLoreverseServer, subscribeLoreverseMessages, updateLoreversePresence } from './lib/loreverse-backend';
 import {
   ArrowDown,
   Hash,
@@ -158,9 +158,9 @@ export function App() {
         const connected = await connectLoreverse();
         if (!active) return;
         backendUserIdRef.current = connected.userId;
-        const workspace = await loadLoreverseWorkspace(connected.userId, connected.user);
+        const [workspace, directWorkspace] = await Promise.all([loadLoreverseWorkspace(connected.userId, connected.user), loadDirectWorkspace(connected.userId)]);
         if (!active) return;
-        setState((prev) => ({ ...prev, ...workspace, dmThreads: [], friendIds: [], friendRequests: [], discoverServers: workspace.servers.filter((s) => !s.memberIds.includes(connected.userId)), settings: { ...prev.settings, autoReplyEnabled: false } }));
+        setState((prev) => ({ ...prev, ...workspace, ...directWorkspace, users: { ...workspace.users, ...directWorkspace.users }, messages: { ...workspace.messages, ...directWorkspace.messages }, settings: { ...prev.settings, autoReplyEnabled: false } }));
         const firstServer = workspace.servers[0];
         const firstChannel = firstServer?.channels.find((c) => c.type !== 'voice');
         if (firstServer) setActiveServerId(firstServer.id);
@@ -438,8 +438,11 @@ export function App() {
     setMobileMenuOpen(false);
   };
 
-  const openOrCreateDm = useCallback((userId: string) => {
-    const dmId = `dm_${userId}`;
+  const openOrCreateDm = useCallback(async (userId: string) => {
+    if (!backendReadyRef.current || !backendUserIdRef.current) { showToast('LOREVERSE бүртгэлээр нэвтэрнэ үү.'); return ''; }
+    let dmId: string;
+    try { dmId = await getOrCreateDirectConversation(backendUserIdRef.current, userId); }
+    catch (error) { showToast(error instanceof Error ? error.message : 'Шууд чат нээж чадсангүй.'); return ''; }
     setState((prev) => {
       const exists = prev.dmThreads.find((d) => d.id === dmId);
       const nextThreads = exists
@@ -455,7 +458,7 @@ export function App() {
     setActiveDmId(dmId);
     setMobileMenuOpen(false);
     return dmId;
-  }, []);
+  }, [showToast]);
 
   // Append a message cleanly + broadcast across tabs
   const appendMessage = useCallback((channelId: string, msg: ChatMessage, broadcast = true) => {
@@ -664,15 +667,18 @@ export function App() {
       }
     }
 
-    if (activeView !== 'server' || !backendReadyRef.current || !backendUserIdRef.current) {
-      showToast('LOREVERSE бүртгэлээр нэвтэрч серверийн суваг сонгоно уу.');
+    if (!backendReadyRef.current || !backendUserIdRef.current) {
+      showToast('LOREVERSE бүртгэлээр нэвтэрч Community ашиглана уу.');
       return;
     }
     if (pendingAttachments.length) {
-      showToast('Файл хавсралтын Storage холболт дараагийн алхамд хийгдэнэ.');
+      showToast('Файл хавсралтын холболт дараагийн алхамд хийгдэнэ.');
       return;
     }
-    void sendLoreverseMessage(activeConversationId, backendUserIdRef.current, trimmed).then((newMsg) => {
+    const send = activeView === 'dm'
+      ? sendLoreverseDirectMessage(activeConversationId, backendUserIdRef.current, trimmed)
+      : sendLoreverseMessage(activeConversationId, backendUserIdRef.current, trimmed);
+    void send.then((newMsg) => {
       setState((prev) => {
         const list = prev.messages[activeConversationId] ?? [];
         if (list.some((m) => m.id === newMsg.id)) return prev;
@@ -840,8 +846,9 @@ export function App() {
     }
   };
 
-  const handleQuickDm = (userId: string, text: string) => {
-    const dmId = openOrCreateDm(userId);
+  const handleQuickDm = async (userId: string, text: string) => {
+    const dmId = await openOrCreateDm(userId);
+    if (!dmId || !backendUserIdRef.current) return;
     const msg: ChatMessage = {
       id: generateId('m'),
       channelId: dmId,
@@ -850,9 +857,8 @@ export function App() {
       timestamp: Date.now(),
       reactions: [],
     };
-    appendMessage(dmId, msg);
+    void sendLoreverseDirectMessage(dmId, backendUserIdRef.current, text).then((saved) => appendMessage(dmId, saved, false)).catch((error) => showToast(error instanceof Error ? error.message : 'Шууд мессеж илгээж чадсангүй.'));
     playMessageSound(state.settings.soundEnabled);
-    scheduleSimulatedReply(dmId, text, msg.id, true, userId, [state.currentUser.id, userId]);
   };
 
   // Voice handlers
@@ -1171,7 +1177,10 @@ export function App() {
     });
   };
 
-  const handleChangeStatus = (status: UserStatus) => updateProfile({ status });
+  const handleChangeStatus = (status: UserStatus) => {
+    updateProfile({ status });
+    if (backendReadyRef.current) void updateLoreversePresence(status, state.currentUser).catch((error) => showToast(error instanceof Error ? error.message : 'Төлөв хадгалж чадсангүй.'));
+  };
 
   const handleToggleCategory = (categoryId: string) => {
     if (!activeServer) return;
