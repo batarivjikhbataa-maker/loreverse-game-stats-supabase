@@ -20,7 +20,7 @@ Backend source root: `loreverse-game-stats-mvp/`
 |---|---|---|
 | Server rail / server card | `GET /api/community/rooms`, `GET /api/community/rooms/mine` | Adapt room records to the UI's `Server` view model; do not add a new server table. |
 | Text channel / chat view | `GET /api/community/rooms/:roomId/messages` | Treat the room as the conversation container. Any visible channel labels are presentation-only unless a channel API is added later with approval. |
-| Message composer | `POST /api/community/rooms/:roomId/messages` | Send body and supported image/video media; do not persist demo-only stickers, polls, or embeds as if the API supports them. |
+| Message composer | `POST /api/community/rooms/:roomId/messages` | Text messages are supported by the checked-in schema. The route also expects a `media` column, but the checked-in room migration does not create that column; treat attachments as blocked until the live schema is verified and an additive migration is approved. Do not persist demo-only stickers, polls, or embeds as if the API supports them. |
 | Member list | `GET /api/community/rooms/:roomId/members` | Map actual profiles and roles. Do not fabricate online states or member activity. |
 | Create server modal | `POST /api/community/rooms` | Map the form to title, description, gameId, gameName, visibility, maxMembers, voiceEnabled. |
 | Invite / join | `POST /api/community/rooms/:roomId/join` | Private rooms require the invite code. Never expose stored invite-code hashes. |
@@ -44,13 +44,13 @@ Backend source root: `loreverse-game-stats-mvp/`
 - The supplied demo has localStorage seed data and simulated replies. Production data must come from the existing API instead.
 - The UI models multiple channels, direct messages, friends, polls, pinned messages, and rich message features. The current backend does not expose equivalent persistent APIs for all of them. Keep unsupported demo-only interactions disabled or clearly local-only; do not silently present them as saved.
 - The room schema has a `voice_enabled` flag and the UI has a voice-stage view, but no WebRTC/voice transport service is present in the inspected backend. A voice-stage screen is not proof of working voice chat.
-- The existing message endpoint accepts text and image/video media. It does not currently persist polls, message reactions, pins, edits, reply threads, or sticker IDs.
+- The room-message route accepts a `media` request field and selects/inserts a `media` database column, but the checked-in `20261203120000_community_rooms.sql` migration creates `community_room_messages` without that column. Text messaging is supported by the checked-in schema; image/video message attachments are not confirmed until the live schema is checked. The endpoint does not currently persist polls, message reactions, pins, edits, reply threads, or sticker IDs.
 
 ## Safe implementation sequence
 
 1. Import the supplied source files and image assets unchanged into an isolated feature branch.
 2. Add a typed API client and view-model adapters in new files; avoid edits to the supplied visual components wherever possible.
-3. Replace demo state as the source of truth with authenticated API data; retain purely visual UI state locally.
+3. Replace demo state as the source of truth with authenticated API data; retain purely visual UI state locally. Keep message attachments unavailable until the `community_room_messages.media` schema mismatch is resolved safely.
 4. Add integration tests for auth, room discovery, create/join/leave, member roles, message read/write, and global posts/comments.
 5. Compare desktop and mobile screenshots against the supplied original to confirm no visual drift.
 6. Do not merge to `main`, deploy, or apply database migrations without explicit approval.
