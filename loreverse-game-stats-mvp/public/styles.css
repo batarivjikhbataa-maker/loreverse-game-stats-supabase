@@ -3844,3 +3844,9 @@ body.room-create-popup-open { overflow:hidden; }
     grid-template-columns: repeat(3, minmax(180px, 1fr)) !important;
   }
 }
+
+
+/* Prevent presence controls flashing in their old DOM position before relocation */
+#sec-profiles #presence-settings-form[hidden] {
+  display: none !important;
+}
