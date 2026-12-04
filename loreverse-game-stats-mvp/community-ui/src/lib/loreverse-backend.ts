@@ -67,28 +67,37 @@ function mapMessage(row: any): ChatMessage {
   };
 }
 
-export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'messages'>> {
+export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'>> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const { data: serversData, error: serverError } = await client.from('community_servers')
     .select('id,name,description,icon_url,owner_id,is_public,created_at').order('created_at', { ascending: true });
   if (serverError) throw serverError;
   let serverRows = serversData ?? [];
-  if (!serverRows.some((s: any) => s.name === 'LOREVERSE' && s.description === 'Үндсэн чат')) {
-    const { error } = await client.rpc('community_join_loreverse_server');
-    if (!error) {
-      const { data } = await client.from('community_servers').select('id,name,description,icon_url,owner_id,is_public,created_at').order('created_at', { ascending: true });
-      serverRows = data ?? serverRows;
-    }
+  if (serverRows.some((s: any) => s.name === 'LOREVERSE' && s.description === 'Үндсэн чат')) {
+    await client.rpc('community_join_loreverse_server');
   }
-  const serverIds = serverRows.map((s: any) => s.id);
-  if (!serverIds.length) return { currentUser, users: { [userId]: currentUser }, servers: [], messages: {} };
-  const [{ data: channelsData, error: channelError }, { data: membershipsData }] = await Promise.all([
+  const { data: membershipsData } = await client.from('community_server_members')
+    .select('server_id,user_id,role').eq('user_id', userId);
+  const memberships = membershipsData ?? [];
+  const joinedServerIds = new Set(memberships.map((m: any) => m.server_id));
+  const joinedRows = serverRows.filter((s: any) => joinedServerIds.has(s.id));
+  const discoverRows = serverRows.filter((s: any) => !joinedServerIds.has(s.id) && s.is_public);
+  const serverIds = joinedRows.map((s: any) => s.id);
+  const discoverServers: Server[] = discoverRows.map((row: any, index: number) => ({
+    id: row.id, name: row.name, shortName: row.name.split(/\\s+/).map((w: string) => w[0]).join('').slice(0,2).toUpperCase(),
+    iconBg: ['#5865f2','#23a55a','#eb459e','#f0b232'][index % 4], iconAccent: '#8ea1ff',
+    description: row.description || '', memberCount: 0, onlineCount: 0, inviteCode: '',
+    categories: [], channels: [], memberIds: [],
+  }));
+  serverRows = joinedRows;
+  if (!serverIds.length) return { currentUser, users: { [userId]: currentUser }, servers: [], discoverServers, messages: {} };
+  const [{ data: channelsData, error: channelError }, { data: rosterData }] = await Promise.all([
     client.from('community_channels').select('id,server_id,name,description,channel_type,is_private,position').in('server_id', serverIds).order('position', { ascending: true }),
     client.from('community_server_members').select('server_id,user_id,role').in('server_id', serverIds),
   ]);
   if (channelError) throw channelError;
   const channels = channelsData ?? [];
-  const memberships = membershipsData ?? [];
+  const memberships = rosterData ?? [];
   const memberIds = [...new Set(memberships.map((m: any) => m.user_id).concat(userId))];
   const { data: profiles } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').in('user_id', memberIds);
   const users: Record<string, UserProfile> = { [userId]: currentUser };
@@ -121,7 +130,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
       verified: row.name === 'LOREVERSE',
     };
   });
-  return { currentUser, users, servers, messages };
+  return { currentUser, users, servers, discoverServers, messages };
 }
 
 export async function sendLoreverseMessage(channelId: string, authorId: string, body: string): Promise<ChatMessage> {
