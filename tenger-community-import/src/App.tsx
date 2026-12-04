@@ -244,7 +244,7 @@ export default function App() {
     );
   }
 
-  if (!session) {
+  if (!session || session.user.is_anonymous) {
     return <AuthGate />;
   }
 
