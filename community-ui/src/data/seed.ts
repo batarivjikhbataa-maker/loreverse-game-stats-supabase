@@ -3,7 +3,7 @@ import showcaseUiPreview from '../assets/images/showcase_ui_preview_179637491626
 import showcaseGameArena from '../assets/images/showcase_game_arena_1796374917408.jpg';
 import showcaseDesignStudy from '../assets/images/showcase_design_study_1796374917409.jpg';
 import showcaseLofiStudy from '../assets/images/showcase_lofi_study_1796374919234.jpg';
-import type { ChatMessage, PersistedState, StickerDef, UserProfile } from '../types';
+import type { PersistedState, StickerDef, UserProfile } from '../types';
 
 export const STORAGE_KEY = 'cordmn_discord_state_v2';
 
