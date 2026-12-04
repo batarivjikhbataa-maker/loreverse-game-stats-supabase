@@ -272,3 +272,115 @@
     animation: none;
   }
 }
+
+
+/* LOREVERSE server and channel navigation refinement */
+.community-server-rail{
+  width:72px;
+  padding-top:14px;
+  padding-bottom:14px;
+  gap:10px;
+  border-right:1px solid rgba(255,255,255,.035);
+}
+.community-server-rail button[aria-label]{
+  -webkit-tap-highlight-color:transparent;
+}
+.community-server-rail button:focus-visible,
+.community-channel-sidebar button:focus-visible{
+  outline:2px solid var(--dc-blurple);
+  outline-offset:2px;
+}
+.community-channel-sidebar{
+  width:252px;
+  background:linear-gradient(180deg,#2b2d31 0%,#27292e 100%);
+  box-shadow:8px 0 24px rgba(0,0,0,.08);
+}
+.community-channel-sidebar>div:first-child{
+  border-bottom:1px solid var(--dc-divider);
+}
+.community-channel-sidebar>div:first-child>button{
+  min-height:54px;
+  padding-left:16px;
+  padding-right:14px;
+  font-size:14px;
+  letter-spacing:.01em;
+}
+.community-channel-scroll{
+  padding:15px 10px 18px;
+  overscroll-behavior:contain;
+}
+.community-channel-category{
+  padding:5px 4px 8px;
+  border-radius:10px;
+}
+.community-channel-category-heading{
+  min-height:32px;
+  border-radius:7px;
+}
+.community-channel-category-heading:hover{
+  background:rgba(255,255,255,.035);
+}
+.community-channel-category-toggle{
+  min-height:28px;
+  font-size:10px;
+  letter-spacing:.11em;
+}
+.community-channel-add{
+  width:28px;
+  height:28px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid transparent;
+}
+.community-channel-add:hover{
+  background:rgba(255,255,255,.08);
+  border-color:var(--dc-divider);
+}
+.community-channel-row{
+  margin:2px 0;
+}
+.community-channel-button{
+  min-height:38px;
+  padding-left:11px;
+  padding-right:10px;
+  border:1px solid transparent;
+}
+.community-channel-button:hover{
+  background:rgba(255,255,255,.055);
+}
+.community-channel-button:has(+ *){margin-bottom:2px}
+.community-channel-row:has(.bg-\\[var\\(--dc-active\\)\\]){
+  border-radius:8px;
+}
+.community-channel-sidebar .text-\\[var\\(--dc-text-primary\\)\\].font-semibold{
+  text-shadow:0 0 16px rgba(255,255,255,.08);
+}
+@media(max-width:767px){
+  .community-server-rail{
+    width:66px;
+    padding-top:12px;
+    gap:9px;
+  }
+  .community-channel-sidebar{
+    width:min(258px,calc(100vw - 66px));
+    max-width:calc(100vw - 66px);
+  }
+  .community-channel-scroll{
+    padding:12px 8px 16px;
+  }
+  .community-channel-button{
+    min-height:42px;
+    font-size:14px;
+  }
+  .community-channel-category-heading{
+    min-height:36px;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .community-channel-button,
+  .community-channel-add,
+  .community-server-rail button{
+    transition:background-color .14s ease,border-color .14s ease,transform .14s ease;
+  }
+}
