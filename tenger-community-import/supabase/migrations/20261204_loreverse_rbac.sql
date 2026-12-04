@@ -134,14 +134,14 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select case when auth.uid() = p_user_id then (
     select role_tier
     from public.loreverse_community_members
     where server_id = p_server_id and user_id = p_user_id
     limit 1
   ) else null end;
-$;
+$$;
 
 create or replace function public.lv_comm_tier_rank(p_tier public.loreverse_comm_role_tier)
 returns int
