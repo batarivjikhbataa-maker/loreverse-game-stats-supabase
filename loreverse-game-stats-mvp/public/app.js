@@ -2658,7 +2658,11 @@
       });
     }
 
-    document.querySelectorAll("[data-external-url]").forEach(btn => {\n      btn.onclick = () => window.open(btn.dataset.externalUrl, "_blank", "noopener,noreferrer");\n    });\n\n    document.querySelectorAll("[data-section]").forEach(btn => {
+    document.querySelectorAll("[data-external-url]").forEach(btn => {
+      btn.onclick = () => { window.location.href = btn.dataset.externalUrl; };
+    });
+
+    document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
     });
     document.querySelectorAll("[data-goto]").forEach(btn => {
