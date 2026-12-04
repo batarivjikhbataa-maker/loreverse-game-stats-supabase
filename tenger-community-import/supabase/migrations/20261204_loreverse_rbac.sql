@@ -134,12 +134,14 @@ language sql
 stable
 security definer
 set search_path = public
-as $$
-  select role_tier
-  from public.loreverse_community_members
-  where server_id = p_server_id and user_id = p_user_id
-  limit 1;
-$$;
+as $
+  select case when auth.uid() = p_user_id then (
+    select role_tier
+    from public.loreverse_community_members
+    where server_id = p_server_id and user_id = p_user_id
+    limit 1
+  ) else null end;
+$;
 
 create or replace function public.lv_comm_tier_rank(p_tier public.loreverse_comm_role_tier)
 returns int
@@ -173,6 +175,7 @@ as $$
     left join public.loreverse_community_channel_permissions cp
       on cp.channel_id = c.id and cp.role_tier = m.role_tier
     where c.id = p_channel_id
+      and p_user_id = auth.uid()
       and (
         m.role_tier in ('owner', 'admin')
         or (
@@ -205,7 +208,7 @@ declare
   v_channel_id uuid;
   v_tier public.loreverse_comm_role_tier;
 begin
-  if p_user_id is null or p_object_name is null then
+  if p_user_id is null or p_user_id <> auth.uid() or p_object_name is null then
     return false;
   end if;
 
@@ -671,3 +674,25 @@ using (
   bucket_id = 'loreverse-community-media'
   and public.lv_comm_can_manage_storage_path(name, auth.uid())
 );
+
+
+-- Restrict helper/RPC execution to authenticated users; never leave SECURITY DEFINER
+-- helpers callable by anon/PUBLIC. User-scoped helpers also enforce auth.uid() internally.
+revoke all on function public.lv_comm_member_tier(uuid, uuid) from public, anon;
+grant execute on function public.lv_comm_member_tier(uuid, uuid) to authenticated;
+
+revoke all on function public.lv_comm_tier_rank(public.loreverse_comm_role_tier) from public, anon, authenticated;
+revoke all on function public.lv_comm_can_access_channel(uuid, uuid, boolean) from public, anon;
+grant execute on function public.lv_comm_can_access_channel(uuid, uuid, boolean) to authenticated;
+
+revoke all on function public.lv_comm_can_manage_storage_path(text, uuid) from public, anon;
+grant execute on function public.lv_comm_can_manage_storage_path(text, uuid) to authenticated;
+
+revoke all on function public.lv_comm_transfer_ownership(uuid, uuid) from public, anon;
+grant execute on function public.lv_comm_transfer_ownership(uuid, uuid) to authenticated;
+
+revoke all on function public.lv_comm_join_by_invite(text, text, text) from public, anon;
+grant execute on function public.lv_comm_join_by_invite(text, text, text) to authenticated;
+
+revoke all on function public.lv_comm_on_server_insert() from public, anon, authenticated;
+revoke all on function public.lv_comm_guard_member_update() from public, anon, authenticated;
