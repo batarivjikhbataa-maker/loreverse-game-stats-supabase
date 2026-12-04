@@ -3661,7 +3661,8 @@
     }
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
     const rawHash = location.hash.replace("#", "");
-    const [initialSection, hashQuery] = rawHash.split("?");
+    const requestedSection = new URLSearchParams(location.search).get("section");
+    const [initialSection, hashQuery] = (requestedSection || rawHash).split("?");
     if (["dashboard", "games", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
       switchSection(initialSection);
     }
