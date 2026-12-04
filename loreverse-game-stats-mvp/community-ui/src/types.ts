@@ -10,6 +10,7 @@ export interface UserProfile {
   id: string;
   displayName: string;
   username: string;
+  avatarUrl?: string;
   status: UserStatus;
   avatarBg: string;
   avatarAccent: string;
@@ -119,6 +120,7 @@ export interface Server {
   memberIds: string[];
   categoryTag?: string;
   verified?: boolean;
+  currentUserRole?: 'owner' | 'admin' | 'moderator' | 'member';
 }
 
 export interface DirectMessageThread {

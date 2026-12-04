@@ -31,11 +31,24 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) throw new Error('Нэвтрэлтийн токен баталгаажаагүй байна.');
   const meta = data.user.user_metadata ?? {};
-  const displayName = String(meta.display_name ?? meta.full_name ?? meta.name ?? data.user.email?.split('@')[0] ?? 'LOREVERSE хэрэглэгч');
+  const [{ data: profileRow, error: profileError }, accountProfileResponse] = await Promise.all([
+    client.from('user_profiles')
+      .select('username,display_name,avatar_url,bio,created_at').eq('user_id', data.user.id).maybeSingle(),
+    fetch('/api/user-profiles/me', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
+  ]);
+  if (profileError) throw profileError;
+  let accountProfile: { username?: string; displayName?: string; avatarUrl?: string; bio?: string } | null = null;
+  if (accountProfileResponse?.ok) {
+    const payload = await accountProfileResponse.json().catch(() => null) as { profile?: typeof accountProfile } | null;
+    accountProfile = payload?.profile ?? null;
+  }
+  const displayName = String(profileRow?.display_name || accountProfile?.displayName || meta.display_name || meta.full_name || meta.name || data.user.email?.split('@')[0] || 'LOREVERSE хэрэглэгч');
+  const avatarUrl = String(profileRow?.avatar_url || accountProfile?.avatarUrl || meta.avatar_url || meta.picture || '');
   const user: UserProfile = {
-    id: data.user.id, displayName, username: String(meta.username ?? displayName.toLowerCase().replace(/\s+/g, '_')),
+    id: data.user.id, displayName, username: String(profileRow?.username || accountProfile?.username || meta.username || displayName.toLowerCase().replace(/\s+/g, '_')),
+    avatarUrl: avatarUrl || undefined,
     status: 'online', avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: displayName.slice(0,2).toUpperCase(),
-    bannerColor: '#4752c4', role: 'member', roles: [], bio: '', joinedAt: new Date(data.user.created_at).toLocaleDateString('mn-MN'),
+    bannerColor: '#4752c4', role: 'member', roles: [], bio: profileRow?.bio || '', joinedAt: new Date(profileRow?.created_at || data.user.created_at).toLocaleDateString('mn-MN'),
     isCurrentUser: true,
   };
   return { client, userId: data.user.id, user };
@@ -44,7 +57,7 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
 function mapUser(id: string, row: any, isCurrent = false): UserProfile {
   const name = row?.display_name || row?.username || 'LOREVERSE хэрэглэгч';
   return {
-    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'),
+    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'), avatarUrl: row?.avatar_url || undefined,
     status: row?.presence_status === 'dnd' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : row?.presence_status === 'invisible' ? 'offline' : 'online',
     avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: name.slice(0,2).toUpperCase(),
     bannerColor: '#4752c4', role: 'member', roles: [], bio: row?.bio || '',
@@ -94,7 +107,20 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
   const memberIds = [...new Set(memberships.map((m: any) => m.user_id).concat(userId))];
   const { data: profiles } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').in('user_id', memberIds);
   const users: Record<string, UserProfile> = { [userId]: currentUser };
-  for (const row of profiles ?? []) users[row.user_id] = mapUser(row.user_id, row, row.user_id === userId);
+  for (const row of profiles ?? []) {
+    if (row.user_id === userId) {
+      const mapped = mapUser(row.user_id, row, true);
+      users[row.user_id] = {
+        ...mapped,
+        displayName: currentUser.displayName || mapped.displayName,
+        username: currentUser.username || mapped.username,
+        avatarUrl: mapped.avatarUrl || currentUser.avatarUrl,
+        bio: mapped.bio || currentUser.bio,
+      };
+    } else {
+      users[row.user_id] = mapUser(row.user_id, row);
+    }
+  }
   for (const id of memberIds) if (!users[id]) users[id] = mapUser(id, null, id === userId);
   const channelIds = channels.map((c: any) => c.id);
   const { data: messagesData, error: messagesError } = channelIds.length
@@ -121,6 +147,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
         { id: textCategory, name: 'ТЕКСТ СУВГУУД' }, { id: voiceCategory, name: 'ДУУТ СУВГУУД' },
       ], channels: mappedChannels, memberIds: ownMembers.map((m: any) => m.user_id),
       verified: row.name === 'LOREVERSE',
+      currentUserRole: row.owner_id === userId ? 'owner' : (ownMembers.find((m: any) => m.user_id === userId)?.role ?? 'member'),
     };
   });
   return { currentUser, users, servers, discoverServers, messages };
@@ -220,6 +247,26 @@ export async function respondLoreverseFriendRequest(requestId: string, status: '
   if (error) throw error;
 }
 
+
+export async function saveLoreverseProfile(profile: UserProfile): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { data: existing, error: readError } = await client.from('user_profiles')
+    .select('username,avatar_url,country,player_type,favorite_game_ids,platforms,social_links,is_public')
+    .eq('user_id', profile.id).maybeSingle();
+  if (readError) throw readError;
+  const { error } = await client.from('user_profiles').upsert({
+    user_id: profile.id,
+    username: existing?.username ?? (profile.username.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24) || null),
+    display_name: profile.displayName,
+    avatar_url: existing?.avatar_url ?? profile.avatarUrl ?? '',
+    bio: profile.bio ?? '', country: existing?.country ?? '',
+    player_type: existing?.player_type ?? 'casual', favorite_game_ids: existing?.favorite_game_ids ?? [],
+    platforms: existing?.platforms ?? [], social_links: existing?.social_links ?? {},
+    is_public: existing?.is_public ?? true, updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
+  if (error) throw error;
+}
+
 export async function updateLoreversePresence(status: UserStatus, profile: UserProfile): Promise<void> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
   const userId = (await client.auth.getUser(accessToken ?? undefined)).data.user?.id;
@@ -229,7 +276,7 @@ export async function updateLoreversePresence(status: UserStatus, profile: UserP
   const presence_status = status === 'idle' ? 'away' : status === 'dnd' ? 'dnd' : status === 'offline' ? 'invisible' : 'online';
   const patch = {
     ...(existing ?? {}), user_id: userId, display_name: profile.displayName,
-    avatar_url: existing?.avatar_url ?? '', bio: existing?.bio ?? profile.bio ?? '',
+    avatar_url: existing?.avatar_url ?? profile.avatarUrl ?? '', bio: existing?.bio ?? profile.bio ?? '',
     country: existing?.country ?? '', player_type: existing?.player_type ?? 'casual',
     favorite_game_ids: existing?.favorite_game_ids ?? [], platforms: existing?.platforms ?? [],
     social_links: existing?.social_links ?? {}, is_public: existing?.is_public ?? true,
