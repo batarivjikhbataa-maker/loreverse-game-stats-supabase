@@ -3780,19 +3780,31 @@
         }
         state.session = data?.session || null;
         if (state.session?.access_token) {
-          try {
-            const me = await api("/api/me");
-            state.authDiagnostics.apiMe = "ok";
-            state.authDiagnostics.apiMeStatus = 200;
-          } catch (diagErr) {
-            state.authDiagnostics.apiMe = "error";
-            state.authDiagnostics.apiMeStatus = Number(diagErr?.status) || null;
-            state.authDiagnostics.apiMeError = diagErr?.status === 401 ? "401" : diagErr?.status === 403 ? "403" : "network_or_server";
-          }
+          state.authDiagnostics.apiMe = "checking";
         } else {
           state.authDiagnostics.apiMe = "skipped_no_session";
         }
+        // Render storage/session results immediately; the API probe must not block the profile UI.
         renderAuthDiagnostics();
+        if (state.session?.access_token) {
+          const diagnosticSession = state.session;
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 8000);
+          fetch("/api/me", {
+            headers: { Authorization: "Bearer " + diagnosticSession.access_token },
+            signal: controller.signal
+          }).then(response => {
+            state.authDiagnostics.apiMeStatus = response.status;
+            state.authDiagnostics.apiMe = response.ok ? "ok" : "error";
+            state.authDiagnostics.apiMeError = response.status === 401 ? "401" : response.status === 403 ? "403" : response.ok ? null : "http_error";
+          }).catch(diagErr => {
+            state.authDiagnostics.apiMe = "error";
+            state.authDiagnostics.apiMeError = diagErr?.name === "AbortError" ? "timeout_8s" : "network_or_server";
+          }).finally(() => {
+            clearTimeout(timeoutId);
+            renderAuthDiagnostics();
+          });
+        }
         if (state.session?.access_token) {
           state.lastHandledToken = state.session.access_token;
           if (callbackInfo.hasAuthCallback && !callbackInfo.errorMessage) {
