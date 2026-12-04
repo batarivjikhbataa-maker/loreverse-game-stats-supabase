@@ -557,6 +557,7 @@ export async function loadUserSnapshotFromSupabase(
       name: String(s.name),
       description: String(s.description || ''),
       iconUrl: s.icon_url ? String(s.icon_url) : undefined,
+      bannerUrl: s.banner_url ? String(s.banner_url) : undefined,
       accentColor: String(s.accent_color || '#5865F2'),
       shortCode: String(s.short_code || 'LV'),
       ownerId: String(s.owner_id),
