@@ -610,10 +610,74 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
     return list;
   }
 
+  // Fail closed: server/channel data is only delivered to authenticated members
+  // who can currently view the target channel. Presence remains intentionally global.
   function broadcastAll(event: ServerEvent): void {
+    if (event.type === 'presence:update') {
+      const raw = JSON.stringify(event);
+      for (const entry of clients.values()) {
+        if (entry.ws.readyState === WebSocket.OPEN && entry.user) entry.ws.send(raw);
+      }
+      return;
+    }
+
+    void (async () => {
+      for (const entry of clients.values()) {
+        if (entry.ws.readyState !== WebSocket.OPEN || !entry.user || !entry.accessToken) continue;
+        try {
+          const snapshot = await loadUserSnapshotFromSupabase(
+            entry.accessToken,
+            entry.user.id,
+            entry.presence?.name,
+            entry.presence?.avatar
+          );
+
+          if (event.type === 'voice:update' || event.type === 'typing:update') {
+            const visibleItems = (Array.isArray(event.payload) ? event.payload : []).filter((item: any) => {
+              const server = snapshot.servers.find((candidate) => candidate.id === item.serverId);
+              const member = server?.members.find((candidate) => candidate.id === entry.user!.id);
+              const channel = server?.channels.find((candidate) => candidate.id === item.channelId);
+              return Boolean(server && member && channel && canMemberViewChannel(member, channel));
+            });
+            entry.ws.send(JSON.stringify({ ...event, payload: visibleItems } satisfies ServerEvent));
+            continue;
+          }
+
+          const payload = event.payload as any;
+          const serverId = payload?.serverId || payload?.server_id;
+          const channelId = payload?.channelId || payload?.channel_id;
+          if (!serverId) continue;
+
+          const server = snapshot.servers.find((candidate) => candidate.id === String(serverId));
+          const member = server?.members.find((candidate) => candidate.id === entry.user!.id);
+          if (!server || !member) continue;
+
+          if (event.type === 'audit:created' && TIER_RANK[member.tier] < TIER_RANK.moderator) {
+            continue;
+          }
+
+          if (channelId) {
+            const channel = server.channels.find((candidate) => candidate.id === String(channelId));
+            if (!channel || !canMemberViewChannel(member, channel)) continue;
+          }
+
+          entry.ws.send(JSON.stringify(event));
+        } catch {
+          // A failed membership/permission lookup must never fall back to a global broadcast.
+        }
+      }
+    })();
+  }
+
+  function broadcastToUsers(userIds: string[], event: ServerEvent): void {
+    const allowed = new Set(userIds);
     const raw = JSON.stringify(event);
     for (const entry of clients.values()) {
-      if (entry.ws.readyState === WebSocket.OPEN && entry.user) {
+      if (
+        entry.ws.readyState === WebSocket.OPEN &&
+        entry.user &&
+        allowed.has(entry.user.id)
+      ) {
         entry.ws.send(raw);
       }
     }
@@ -852,11 +916,7 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
             typingUsers.delete(`${ctx.actor.id}:${channelId}`);
             broadcastAll({ type: 'typing:update', payload: Array.from(typingUsers.values()) });
 
-            for (const entry of clients.values()) {
-              if (entry.ws.readyState === WebSocket.OPEN && entry.user && entry.accessToken) {
-                entry.ws.send(JSON.stringify({ type: 'message:created', payload: message }));
-              }
-            }
+            broadcastAll({ type: 'message:created', payload: message });
             break;
           }
 
@@ -1039,7 +1099,7 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
               if (audit) broadcastAll({ type: 'audit:created', payload: audit });
             }
 
-            broadcastAll({ type: 'message:deleted', payload: { messageId } });
+            broadcastAll({ type: 'message:deleted', payload: { messageId, serverId, channelId } });
             break;
           }
 
@@ -1159,7 +1219,10 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
               if (vp.serverId === serverId) voiceParticipants.delete(uid);
             }
             broadcastAll({ type: 'voice:update', payload: Array.from(voiceParticipants.values()) });
-            broadcastAll({ type: 'server:deleted', payload: { serverId } });
+            broadcastToUsers(ctx.server.members.map((member) => member.id), {
+              type: 'server:deleted',
+              payload: { serverId },
+            });
             break;
           }
 
