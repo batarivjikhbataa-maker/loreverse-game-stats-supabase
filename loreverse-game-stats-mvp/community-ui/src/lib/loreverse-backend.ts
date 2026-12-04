@@ -69,13 +69,12 @@ function mapMessage(row: any): ChatMessage {
 
 export async function loadLoreverseWorkspace(userId: string, currentUser: UserProfile): Promise<Pick<PersistedState, 'currentUser'|'users'|'servers'|'discoverServers'|'messages'>> {
   if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  // The RPC safely joins the canonical LOREVERSE server if it exists; it is idempotent.
+  await client.rpc('community_join_loreverse_server');
   const { data: serversData, error: serverError } = await client.from('community_servers')
     .select('id,name,description,icon_url,owner_id,is_public,created_at').order('created_at', { ascending: true });
   if (serverError) throw serverError;
   let serverRows = serversData ?? [];
-  if (serverRows.some((s: any) => s.name === 'LOREVERSE' && s.description === 'Үндсэн чат')) {
-    await client.rpc('community_join_loreverse_server');
-  }
   const { data: membershipsData } = await client.from('community_server_members')
     .select('server_id,user_id,role').eq('user_id', userId);
   const currentUserMemberships = membershipsData ?? [];
