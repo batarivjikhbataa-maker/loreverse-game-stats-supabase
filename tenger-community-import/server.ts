@@ -223,6 +223,84 @@ async function startServer(): Promise<void> {
     }
   });
 
+  // Upload or replace Server Logo / Banner in Supabase Storage
+  app.post('/api/servers/:serverId/media', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth) {
+        res.status(401).json({ error: 'Supabase нэвтрэлт баталгаажуулаагүй байна.' });
+        return;
+      }
+      const { serverId } = req.params;
+      const kind = req.body?.kind === 'banner' ? 'banner' : req.body?.kind === 'icon' ? 'icon' : null;
+      if (!kind) {
+        res.status(400).json({ error: 'Медиа төрөл (icon эсвэл banner) буруу байна.' });
+        return;
+      }
+      const sb = getUserSupabaseClient(auth.accessToken);
+      const [serverResult, memberResult] = await Promise.all([
+        sb.from('loreverse_community_servers').select('id, owner_id, icon_path, banner_path').eq('id', serverId).maybeSingle(),
+        sb.from('loreverse_community_members').select('role_tier, display_name').eq('server_id', serverId).eq('user_id', auth.user.id).maybeSingle(),
+      ]);
+      if (serverResult.error || !serverResult.data || memberResult.error || !memberResult.data) {
+        res.status(404).json({ error: 'Сервер олдсонгүй эсвэл хандах эрхгүй байна.' });
+        return;
+      }
+      const tier = memberResult.data.role_tier as RoleTier;
+      if (TIER_RANK[tier] < TIER_RANK.admin) {
+        res.status(403).json({ error: 'Серверийн лого, баннерыг зөвхөн Owner болон Admin солих эрхтэй.' });
+        return;
+      }
+      const maxBytes = kind === 'icon' ? MEDIA_LIMITS.profile : MEDIA_LIMITS.banner;
+      const validated = validateImageUpload({
+        dataBase64: req.body?.dataBase64,
+        fileName: req.body?.fileName,
+        mimeType: req.body?.mimeType,
+        maxBytes,
+      });
+      if (!validated.ok) {
+        res.status(400).json({ error: validated.error });
+        return;
+      }
+      const storagePath = `servers/${serverId}/${kind}/${crypto.randomUUID()}.${validated.value.extension}`;
+      const { error: uploadError } = await sb.storage.from(MEDIA_BUCKET).upload(storagePath, validated.value.buffer, {
+        contentType: validated.value.mimeType,
+        upsert: false,
+      });
+      if (uploadError) {
+        res.status(400).json({ error: `Storage upload амжилтгүй: ${uploadError.message}` });
+        return;
+      }
+      const { data: publicData } = sb.storage.from(MEDIA_BUCKET).getPublicUrl(storagePath);
+      const oldPath = kind === 'icon' ? serverResult.data.icon_path : serverResult.data.banner_path;
+      const updateFields = kind === 'icon'
+        ? { icon_url: publicData.publicUrl, icon_path: storagePath }
+        : { banner_url: publicData.publicUrl, banner_path: storagePath };
+      const { error: updateError } = await sb.from('loreverse_community_servers').update(updateFields).eq('id', serverId);
+      if (updateError) {
+        await sb.storage.from(MEDIA_BUCKET).remove([storagePath]);
+        res.status(500).json({ error: updateError.message });
+        return;
+      }
+      if (oldPath) await sb.storage.from(MEDIA_BUCKET).remove([oldPath]);
+      const audit = await insertAuditLogInSupabase(auth.accessToken, {
+        serverId,
+        actorId: auth.user.id,
+        actorName: String(memberResult.data.display_name || auth.user.displayName),
+        actorTier: tier,
+        action: 'SERVER_UPDATED',
+        targetId: serverId,
+        targetName: kind === 'icon' ? 'Серверийн лого' : 'Серверийн баннер',
+        detail: kind === 'icon' ? 'Серверийн лого шинэчилсэн' : 'Серверийн баннер шинэчилсэн',
+      });
+      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      await refreshAllClientsForServer(serverId);
+      res.json({ ok: true, kind, url: publicData.publicUrl });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Серверийн зураг хадгалах үед алдаа гарлаа.' });
+    }
+  });
+
   // Upload or replace Channel Profile Image / Channel Banner in Supabase Storage
   app.post('/api/channels/:channelId/media', async (req, res) => {
     try {
