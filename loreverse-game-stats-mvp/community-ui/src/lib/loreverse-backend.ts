@@ -44,7 +44,7 @@ export async function connectLoreverse(): Promise<{ client: SupabaseClient; user
 function mapUser(id: string, row: any, isCurrent = false): UserProfile {
   const name = row?.display_name || row?.username || 'LOREVERSE хэрэглэгч';
   return {
-    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'),
+    id, displayName: name, username: row?.username || name.toLowerCase().replace(/\s+/g, '_'), avatarUrl: row?.avatar_url || undefined,
     status: row?.presence_status === 'dnd' ? 'dnd' : row?.presence_status === 'away' ? 'idle' : row?.presence_status === 'invisible' ? 'offline' : 'online',
     avatarBg: '#5865f2', avatarAccent: '#8ea1ff', initials: name.slice(0,2).toUpperCase(),
     bannerColor: '#4752c4', role: 'member', roles: [], bio: row?.bio || '',
@@ -84,7 +84,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
     categories: [], channels: [], memberIds: [],
   }));
   serverRows = joinedRows;
-  if (!serverIds.length) return { currentUser, users: { [userId]: currentUser }, servers: [], discoverServers, messages: {} };
+  if (!serverIds.length) {\n    const { data: ownProfile } = await client.from('user_profiles').select('user_id,username,display_name,avatar_url,bio,presence_status,playing_game_name,created_at').eq('user_id', userId).maybeSingle();\n    const profileUser = ownProfile ? mapUser(userId, ownProfile, true) : currentUser;\n    return { currentUser: profileUser, users: { [userId]: profileUser }, servers: [], discoverServers, messages: {} };\n  }
   const [{ data: channelsData, error: channelError }, { data: rosterData }] = await Promise.all([
     client.from('community_channels').select('id,server_id,name,description,channel_type,is_private,position').in('server_id', serverIds).order('position', { ascending: true }),
     client.from('community_server_members').select('server_id,user_id,role').in('server_id', serverIds),
@@ -124,7 +124,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
       verified: row.name === 'LOREVERSE',
     };
   });
-  return { currentUser, users, servers, discoverServers, messages };
+  return { currentUser: users[userId] || currentUser, users, servers, discoverServers, messages };
 }
 
 function mapDirectMessage(row: any, channelId: string): ChatMessage {
