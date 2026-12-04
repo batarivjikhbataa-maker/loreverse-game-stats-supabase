@@ -119,7 +119,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
       topic: c.description || undefined, voiceUserIds: [],
     }));
     return {
-      id: row.id, name: row.name, shortName: row.name.split(/\s+/).map((w: string) => w[0]).join('').slice(0,2).toUpperCase(),
+      id: row.id, ownerId: row.owner_id, name: row.name, shortName: row.name.split(/\s+/).map((w: string) => w[0]).join('').slice(0,2).toUpperCase(),
       iconBg: ['#5865f2','#23a55a','#eb459e','#f0b232'][index % 4], iconAccent: '#8ea1ff',
       iconUrl: row.icon_url || undefined, bannerUrl: row.banner_url || undefined, description: row.description || '', memberCount: ownMembers.length,
       onlineCount: ownMembers.length, inviteCode: '', categories: [
@@ -314,4 +314,54 @@ export function subscribeLoreverseMessages(onMessage: (message: ChatMessage) => 
       onMessage(mapDirectMessage(row, row.conversation_id));
     }).subscribe();
   return () => { void client?.removeChannel(channel); };
+}
+
+
+export interface LoreverseServerMember {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl?: string;
+  role: 'owner' | 'admin' | 'moderator' | 'member';
+}
+
+export async function loadLoreverseServerMembers(serverId: string): Promise<LoreverseServerMember[]> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { data: memberships, error } = await client
+    .from('community_server_members')
+    .select('user_id,role')
+    .eq('server_id', serverId)
+    .order('joined_at', { ascending: true });
+  if (error) throw error;
+  const ids = (memberships ?? []).map((row: any) => row.user_id);
+  const { data: profiles, error: profileError } = ids.length
+    ? await client.from('user_profiles').select('user_id,username,display_name,avatar_url').in('user_id', ids)
+    : { data: [], error: null };
+  if (profileError) throw profileError;
+  const byId = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
+  return (memberships ?? []).map((row: any) => {
+    const profile = byId.get(row.user_id) as any;
+    const displayName = profile?.display_name || profile?.username || 'LOREVERSE хэрэглэгч';
+    return {
+      userId: row.user_id,
+      displayName,
+      username: profile?.username || '',
+      avatarUrl: profile?.avatar_url || undefined,
+      role: row.role,
+    };
+  });
+}
+
+export async function setLoreverseServerMemberRole(
+  serverId: string,
+  userId: string,
+  role: 'admin' | 'moderator' | 'member',
+): Promise<void> {
+  if (!client) throw new Error('Supabase холболт эхлээгүй байна.');
+  const { error } = await client.rpc('community_set_server_member_role', {
+    p_server_id: serverId,
+    p_user_id: userId,
+    p_role: role,
+  });
+  if (error) throw error;
 }
