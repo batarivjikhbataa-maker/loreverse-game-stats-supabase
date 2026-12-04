@@ -1032,15 +1032,17 @@
     $("account-profile-visibility").value = meta.visibility === "public" ? "public" : "private";
     renderPresenceSettings();
     preview.innerHTML = `
-      ${avatar
-        ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(displayName)}" referrerpolicy="no-referrer">`
-        : `<div class="avatar-fallback">${esc(displayName.slice(0, 1).toUpperCase() || "L")}</div>`}
-      <div>
-        <strong>${esc(displayName)}</strong>
-        <p class="small muted">${esc(meta.country || "Улс / бүс тохируулаагүй")} · LOREVERSE тоглогч</p>
-        <span class="profile-presence-status presence-${esc(presenceStatus)}"><span aria-hidden="true">●</span> ${esc(presenceText)}</span>
-        <p class="small muted">${esc(meta.bio || "Танилцуулга оруулаагүй байна.")}</p>
-        <span class="small muted">${meta.visibility === "public" ? "Нийтийн профайл" : "Хувийн профайл"}</span>
+      <div class="account-profile-identity">
+        ${avatar
+          ? `<img class="avatar-img" src="${esc(avatar)}" alt="${esc(displayName)}" referrerpolicy="no-referrer">`
+          : `<div class="avatar-fallback">${esc(displayName.slice(0, 1).toUpperCase() || "L")}</div>`}
+        <div>
+          <strong>${esc(displayName)}</strong>
+          <p class="small muted">${esc(meta.country || "Улс / бүс тохируулаагүй")} · LOREVERSE тоглогч</p>
+          <span class="profile-presence-status presence-${esc(presenceStatus)}"><span aria-hidden="true">●</span> ${esc(presenceText)}</span>
+          <p class="small muted">${esc(meta.bio || "Танилцуулга оруулаагүй байна.")}</p>
+          <span class="small muted">${meta.visibility === "public" ? "Нийтийн профайл" : "Хувийн профайл"}</span>
+        </div>
       </div>`;
     const steamLink = (state.links || []).find(link => link.provider === "steam" && link.verified);
     const steam = state.steamProfile;
