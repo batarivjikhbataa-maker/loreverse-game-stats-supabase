@@ -4,12 +4,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "community-ui/**"
+      - "loreverse-game-stats-mvp/community-ui/**"
       - ".github/workflows/community-ui-ci.yml"
   push:
     branches: [main]
     paths:
-      - "community-ui/**"
+      - "loreverse-game-stats-mvp/community-ui/**"
       - ".github/workflows/community-ui-ci.yml"
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: community-ui
+        working-directory: loreverse-game-stats-mvp/community-ui
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
