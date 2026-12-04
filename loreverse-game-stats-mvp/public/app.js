@@ -950,6 +950,12 @@
     const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "Тоглогч").split("@")[0];
     const displayName = String(meta.displayName || fallbackName).slice(0, 40);
     const avatar = safeHttps(meta.avatarUrl || "");
+    const presenceStatus = ["auto","online","away","dnd","playing","invisible"].includes(meta.presenceStatus) ? meta.presenceStatus : "auto";
+    const presenceLabels = { auto: "Автомат", online: "Онлайн", away: "Түр эзгүй", dnd: "Бүү саад бол", playing: "Тоглож байна", invisible: "Үл үзэгдэгч" };
+    const playingGameName = presenceStatus === "playing"
+      ? (state.catalog.find(game => game.id === meta.playingGameId)?.name || "")
+      : "";
+    const presenceText = presenceLabels[presenceStatus] + (playingGameName ? " · " + playingGameName : "");
     $("account-profile-name").value = displayName;
     $("account-profile-country").value = String(meta.country || "");
     $("account-profile-bio").value = String(meta.bio || "");
@@ -963,6 +969,7 @@
       <div>
         <strong>${esc(displayName)}</strong>
         <p class="small muted">${esc(meta.country || "Улс / бүс тохируулаагүй")} · LOREVERSE тоглогч</p>
+        <span class="profile-presence-status presence-${esc(presenceStatus)}"><span aria-hidden="true">●</span> ${esc(presenceText)}</span>
         <p class="small muted">${esc(meta.bio || "Танилцуулга оруулаагүй байна.")}</p>
         <span class="small muted">${meta.visibility === "public" ? "Нийтийн профайл" : "Хувийн профайл"}</span>
       </div>`;
@@ -2963,6 +2970,7 @@
           })
         });
         renderPresenceSettings();
+        renderAccountProfile();
         msg.textContent = "Статус амжилттай хадгалагдлаа.";
         msg.className = "small verified-text";
       } catch (err) {
