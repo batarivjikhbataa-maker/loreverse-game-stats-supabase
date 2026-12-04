@@ -45,8 +45,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const MIGRATION_FILE = path.resolve(
-  process.cwd(),
-  '../tenger-community-import/supabase/migrations/20261204_loreverse_rbac.sql'
+  __dirname,
+  '../../../tenger-community-import/supabase/migrations/20261204_loreverse_rbac.sql'
 );
 
 function createId(prefix: string): string {
