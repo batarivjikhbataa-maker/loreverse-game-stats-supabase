@@ -601,7 +601,6 @@ interface ProfileModalProps {
 
 export function ProfileModal({ open, localUser, onClose, onSave, onSignOut }: ProfileModalProps) {
   const [name, setName] = useState(localUser.name);
-  const [avatar, setAvatar] = useState(localUser.avatar || '');
   const [status, setStatus] = useState<PresenceStatus>(localUser.status);
 
   if (!open) return null;
@@ -610,7 +609,6 @@ export function ProfileModal({ open, localUser, onClose, onSave, onSignOut }: Pr
     e.preventDefault();
     onSave({
       name: name.trim() || localUser.name,
-      avatar: avatar || undefined,
       status,
     });
     onClose();
@@ -637,28 +635,8 @@ export function ProfileModal({ open, localUser, onClose, onSave, onSignOut }: Pr
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div className="flex items-center gap-4">
-            <Avatar name={name || localUser.name} src={avatar || undefined} size="lg" status={status} showStatus />
-            <div className="flex flex-wrap gap-2">
-              {AVATAR_PRESETS.map((preset, i) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setAvatar(preset)}
-                  className={`rounded-full p-0.5 ${
-                    avatar === preset ? 'ring-2 ring-[#5865F2]' : 'opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <Avatar name={`Загвар ${i + 1}`} src={preset} size="sm" />
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setAvatar('')}
-                className="rounded-md border border-white/[0.1] px-2.5 py-1 text-xs text-[#B5BAC1] hover:text-white"
-              >
-                Үсэгтэй
-              </button>
-            </div>
+            <Avatar name={name || localUser.name} src={localUser.avatar || undefined} size="lg" status={status} showStatus />
+            <p className="text-xs text-[#949BA4]">LOREVERSE профайлд байршуулсан зураг автоматаар харагдана.</p>
           </div>
 
           <div>
