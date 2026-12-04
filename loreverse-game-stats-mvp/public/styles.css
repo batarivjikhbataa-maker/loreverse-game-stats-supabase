@@ -1132,6 +1132,12 @@ th.num {
   display: none !important;
 }
 
+/* Temporary single-section mode: show only the player profile. */
+#hero-banner,
+#sec-dashboard {
+  display: none !important;
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
