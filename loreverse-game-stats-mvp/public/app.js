@@ -246,22 +246,32 @@
   }
 
   function switchSection(name) {
+    const aliases = { profile: "profiles", player: "profiles", game_status: "status" };
+    name = aliases[String(name || "").toLowerCase()] || String(name || "").toLowerCase();
     if (name === "library" || name === "stats") name = "profiles";
-    if (name === "status") renderGameStatus();
+    const target = document.getElementById("sec-" + name);
+    if (!target) {
+      console.warn("Unknown LOREVERSE section:", name);
+      return false;
+    }
     document.querySelectorAll(".app-section").forEach(sec => {
-      sec.hidden = sec.id !== "sec-" + name;
+      sec.hidden = sec !== target;
+      sec.setAttribute("aria-hidden", sec === target ? "false" : "true");
     });
     const hero = $("hero-banner");
     if (hero) hero.hidden = name !== "dashboard";
     document.querySelectorAll(".nav-btn[data-section]").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.section === name);
     });
-    if (state.drawerApi) {
-      state.drawerApi.setOpen(false);
+    if (state.drawerApi) state.drawerApi.setOpen(false);
+    if (name === "status") {
+      try { renderGameStatus(); }
+      catch (err) { console.error("Game status render failed:", err); }
     }
-    if (location.hash !== "#" + name) {
-      history.replaceState(null, "", "#" + name);
-    }
+    const nextUrl = new URL(location.href);
+    nextUrl.searchParams.set("section", name);
+    if (location.search !== nextUrl.search) history.replaceState(null, "", nextUrl.pathname + nextUrl.search + "#" + name);
+    return true;
   }
 
   function populateGameSelects() {
@@ -3660,12 +3670,10 @@
       console.error("Unified profile dashboard initialization failed:", err);
     }
     const callbackInfo = window.LoreverseAuth.readAuthCallbackUrlParams(location.href);
-    const rawHash = location.hash.replace("#", "");
+    const rawHash = location.hash.replace(/^#/, "");
     const requestedSection = new URLSearchParams(location.search).get("section");
     const [initialSection, hashQuery] = (requestedSection || rawHash || "dashboard").split("?");
-    if (["dashboard", "games", "library", "profiles", "stats", "marketplace", "community"].includes(initialSection)) {
-      switchSection(initialSection);
-    }
+    switchSection(initialSection);
     if (hashQuery) {
       const params = new URLSearchParams(hashQuery);
       if (params.get("steam_linked") === "1") {
