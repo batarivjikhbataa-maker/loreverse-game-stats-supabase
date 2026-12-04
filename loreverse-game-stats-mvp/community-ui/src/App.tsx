@@ -1802,6 +1802,11 @@ export function App() {
             setVoice(null);
             showToast('Жишээ өгөгдөл сэргээгдлээ');
           }}
+          canManageServer={Boolean(activeServer && activeServer.ownerId === state.currentUser.id)}
+          onOpenAdmin={() => {
+            setSettingsOpen(false);
+            setServerAdminOpen(true);
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}
