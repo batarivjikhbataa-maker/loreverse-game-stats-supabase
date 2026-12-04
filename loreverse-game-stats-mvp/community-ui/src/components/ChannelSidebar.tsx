@@ -103,6 +103,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   onUserClick,
 }) => {
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
+  const canManageServer = server?.currentUserRole === 'owner' || server?.currentUserRole === 'admin';
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -195,6 +196,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 <span>Найз урих</span>
                 <UserPlus className="w-4 h-4" />
               </button>
+              {canManageServer && (
               <button
                 type="button"
                 onClick={() => {
@@ -206,6 +208,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 <span>Суваг үүсгэх</span>
                 <Plus className="w-4 h-4" />
               </button>
+              )}
               <div className="my-1 h-px bg-[var(--dc-divider)]" />
               <button
                 type="button"
@@ -262,15 +265,17 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                     )}
                     <span className="truncate">{cat.name}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCreateChannel(cat.id)}
-                    title="Суваг нэмэх"
-                    aria-label={`${cat.name} хэсэгт суваг нэмэх`}
-                    className="p-0.5 rounded text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)] opacity-70 hover:opacity-100 transition-opacity"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+                  {canManageServer && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCreateChannel(cat.id)}
+                      title="Суваг нэмэх"
+                      aria-label={`${cat.name} хэсэгт суваг нэмэх`}
+                      className="p-0.5 rounded text-[var(--dc-text-muted)] hover:text-[var(--dc-text-primary)] opacity-70 hover:opacity-100 transition-opacity"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {catChannels.map((ch) => {

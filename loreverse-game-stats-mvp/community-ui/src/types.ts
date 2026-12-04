@@ -119,6 +119,7 @@ export interface Server {
   memberIds: string[];
   categoryTag?: string;
   verified?: boolean;
+  currentUserRole?: 'owner' | 'admin' | 'moderator' | 'member';
 }
 
 export interface DirectMessageThread {

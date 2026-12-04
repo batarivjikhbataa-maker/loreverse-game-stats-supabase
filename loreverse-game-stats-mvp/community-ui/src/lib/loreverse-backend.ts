@@ -121,6 +121,7 @@ export async function loadLoreverseWorkspace(userId: string, currentUser: UserPr
         { id: textCategory, name: 'ТЕКСТ СУВГУУД' }, { id: voiceCategory, name: 'ДУУТ СУВГУУД' },
       ], channels: mappedChannels, memberIds: ownMembers.map((m: any) => m.user_id),
       verified: row.name === 'LOREVERSE',
+      currentUserRole: row.owner_id === userId ? 'owner' : (ownMembers.find((m: any) => m.user_id === userId)?.role ?? 'member'),
     };
   });
   return { currentUser, users, servers, discoverServers, messages };
