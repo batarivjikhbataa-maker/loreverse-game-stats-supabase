@@ -78,6 +78,8 @@ export function ChannelSidebar({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const canManageServer = currentTier === 'owner' || currentTier === 'admin';
+  const isLoreverseServer = server?.name?.trim().toLocaleLowerCase().includes('loreverse') ?? false;
+  const displayBannerUrl = isLoreverseServer ? server?.bannerUrl : undefined;
 
   const groupedChannels = useMemo(() => {
     if (!server) return [];
@@ -110,20 +112,30 @@ export function ChannelSidebar({
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="flex h-[52px] w-full items-center justify-between border-b border-white/[0.06] px-4 text-left transition-colors hover:bg-white/[0.04]"
+          className={`relative w-full overflow-hidden border-b border-white/[0.06] text-left transition-colors hover:bg-white/[0.04] ${displayBannerUrl ? 'h-[112px]' : 'flex h-[52px] items-center justify-between px-4'}`}
         >
-          <div className="min-w-0">
-            <div className="truncate font-display text-[15px] font-bold tracking-tight text-white">
-              {server?.name || 'LOREVERSE'}
-            </div>
-          </div>
+          {displayBannerUrl && (
+            <>
+              <img
+                src={displayBannerUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/75" />
+            </>
+          )}
+          <span className={`relative z-10 min-w-0 truncate font-display text-[15px] font-bold tracking-tight text-white ${displayBannerUrl ? 'absolute bottom-3 left-4 right-10 drop-shadow-md' : ''}`}>
+            {server?.name || 'LOREVERSE'}
+          </span>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-[#B5BAC1] transition-transform duration-150 ${menuOpen ? 'rotate-180' : ''}`}
+            className={`relative z-10 h-4 w-4 shrink-0 text-white transition-transform duration-150 ${displayBannerUrl ? 'absolute right-4 top-4 drop-shadow' : ''} ${menuOpen ? 'rotate-180' : ''}`}
           />
         </button>
 
         {menuOpen && server && (
-          <div className="absolute left-2.5 right-2.5 top-[56px] z-30 rounded-lg border border-white/[0.08] bg-[#111214] p-1.5 shadow-xl">
+          <div style={{ top: displayBannerUrl ? 116 : 56 }}
+            className="absolute left-2.5 right-2.5 z-30 rounded-lg border border-white/[0.08] bg-[#111214] p-1.5 shadow-xl">
             <button
               type="button"
               onClick={() => {
