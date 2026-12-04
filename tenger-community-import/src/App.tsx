@@ -70,6 +70,7 @@ export default function App() {
   } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [sessionExpiring, setSessionExpiring] = useState(false);
+  const pendingServerMediaRef = useRef<{ existingIds: Set<string>; iconFile: File | null; bannerFile: File | null } | null>(null);
   const inactivityTimersRef = useRef<{
     warning?: ReturnType<typeof setTimeout>;
     logout?: ReturnType<typeof setTimeout>;
@@ -118,6 +119,50 @@ export default function App() {
 
   const [unreadChannels, setUnreadChannels] = useState<Record<string, number>>({});
   const lastSeenMsgCountRef = useRef<number>(0);
+
+  const createServer = (data: { name: string; description: string; template: 'gaming' | 'tech' | 'friends' | 'blank'; accentColor: string; iconFile?: File | null; bannerFile?: File | null }) => {
+    const { iconFile = null, bannerFile = null, ...serverData } = data;
+    pendingServerMediaRef.current = { existingIds: new Set(servers.map((server) => server.id)), iconFile, bannerFile };
+    sendEvent({ type: 'server:create', payload: serverData });
+  };
+
+  useEffect(() => {
+    const pending = pendingServerMediaRef.current;
+    if (!pending) return;
+    const createdServer = servers.find((server) => !pending.existingIds.has(server.id));
+    if (!createdServer) return;
+    pendingServerMediaRef.current = null;
+    if (!sessionToken || (!pending.iconFile && !pending.bannerFile)) return;
+    const upload = async (file: File, kind: 'icon' | 'banner') => {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          if (comma < 0) reject(new Error('Зургийн файл уншиж чадсангүй.'));
+          else resolve(result.slice(comma + 1));
+        };
+        reader.onerror = () => reject(new Error('Зургийн файл уншихад алдаа гарлаа.'));
+        reader.readAsDataURL(file);
+      });
+      const response = await fetch(`/api/servers/${createdServer.id}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ kind, fileName: file.name, mimeType: file.type, dataBase64 }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Серверийн зураг хадгалж чадсангүй.');
+    };
+    void (async () => {
+      try {
+        if (pending.iconFile) await upload(pending.iconFile, 'icon');
+        if (pending.bannerFile) await upload(pending.bannerFile, 'banner');
+        refreshConnection();
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : 'Серверийн зураг хадгалахад алдаа гарлаа.');
+      }
+    })();
+  }, [servers, sessionToken, refreshConnection]);
 
   const activeServer = useMemo(
     () => servers.find((s) => s.id === activeServerId) || servers[0],
@@ -362,7 +407,7 @@ export default function App() {
           <CreateServerModal
             open={createServerOpen}
             onClose={() => setCreateServerOpen(false)}
-            onCreate={(data) => sendEvent({ type: 'server:create', payload: data })}
+            onCreate={createServer}
           />
         )}
       </div>
