@@ -2766,6 +2766,11 @@
     await loadAllData();
 
     if (fromExplicitLogin) {
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      if (returnTo && returnTo.startsWith("/community-app/") && !returnTo.startsWith("//")) {
+        window.location.assign(returnTo);
+        return;
+      }
       const label = session.user?.email || session.user?.id || "";
       if (state.storageMode === "memory") {
         showGlobalNotice(
