@@ -1138,6 +1138,15 @@ th.num {
   display: none !important;
 }
 
+/* Keep the profile visible while dashboard mode is disabled. */
+#sec-profiles {
+  display: flex !important;
+  flex-direction: column;
+}
+#sec-profiles[hidden] {
+  display: flex !important;
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
