@@ -1,0 +1,49 @@
+name: Extract Discord UI archive to import branch
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/import-community-ui.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout import branch
+        uses: actions/checkout@v4
+        with:
+          ref: community-discord-import
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract uploaded archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          archive = Path("discui-clone-dec-4-2026-5-24-16-pm.zip")
+          target = Path("community-ui")
+          target.mkdir(exist_ok=True)
+          with ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = Path(item.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+                  if item.is_dir():
+                      continue
+                  destination = target / name
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(z.read(item))
+          PY
+
+      - name: Commit extracted UI source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community-ui
+          git commit -m "Import Discord community UI source"
+          git push origin community-discord-import
