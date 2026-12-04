@@ -214,6 +214,92 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
     }
   });
 
+  // Upload or replace Server Logo / Banner in Supabase Storage
+  app.post('/api/servers/:serverId/media', async (req, res) => {
+    try {
+      const auth = await authenticateRequest(req);
+      if (!auth) {
+        res.status(401).json({ error: 'Supabase нэвтрэлт баталгаажаагүй байна.' });
+        return;
+      }
+
+      const { serverId } = req.params;
+      const kind = req.body?.kind === 'banner' ? 'banner' : req.body?.kind === 'icon' ? 'icon' : null;
+      if (!kind) {
+        res.status(400).json({ error: 'Медиа төрөл (icon эсвэл banner) буруу байна.' });
+        return;
+      }
+
+      const [member, serverResult] = await Promise.all([
+        getMemberTierInSupabase(auth.accessToken, serverId, auth.user.id),
+        getUserSupabaseClient(auth.accessToken)
+          .from('loreverse_community_servers')
+          .select('id, owner_id, icon_path, banner_path')
+          .eq('id', serverId)
+          .maybeSingle(),
+      ]);
+      if (!member || serverResult.error || !serverResult.data) {
+        res.status(404).json({ error: 'Сервер олдсонгүй эсвэл хандах эрхгүй байна.' });
+        return;
+      }
+      if (TIER_RANK[member.tier] < TIER_RANK.admin || (member.tier === 'owner' && serverResult.data.owner_id !== auth.user.id)) {
+        res.status(403).json({ error: 'Серверийн лого, баннерыг зөвхөн Owner эсвэл Admin солих эрхтэй.' });
+        return;
+      }
+
+      const validated = validateImageUpload({
+        dataBase64: req.body?.dataBase64,
+        fileName: req.body?.fileName,
+        mimeType: req.body?.mimeType,
+        maxBytes: kind === 'icon' ? MEDIA_LIMITS.profile : MEDIA_LIMITS.banner,
+      });
+      if (!validated.ok) {
+        res.status(400).json({ error: validated.error });
+        return;
+      }
+
+      const sb = getUserSupabaseClient(auth.accessToken);
+      const storagePath = `servers/${serverId}/${kind}/${crypto.randomUUID()}.${validated.value.extension}`;
+      const { error: uploadError } = await sb.storage.from(MEDIA_BUCKET).upload(storagePath, validated.value.buffer, {
+        contentType: validated.value.mimeType,
+        upsert: false,
+      });
+      if (uploadError) {
+        res.status(400).json({ error: `Storage upload амжилтгүй: ${uploadError.message}` });
+        return;
+      }
+
+      const { data: publicData } = sb.storage.from(MEDIA_BUCKET).getPublicUrl(storagePath);
+      const oldPath = kind === 'icon' ? serverResult.data.icon_path : serverResult.data.banner_path;
+      const updateFields = kind === 'icon'
+        ? { icon_url: publicData.publicUrl, icon_path: storagePath }
+        : { banner_url: publicData.publicUrl, banner_path: storagePath };
+      const { error: updateError } = await sb.from('loreverse_community_servers').update(updateFields).eq('id', serverId);
+      if (updateError) {
+        await sb.storage.from(MEDIA_BUCKET).remove([storagePath]);
+        res.status(500).json({ error: updateError.message });
+        return;
+      }
+
+      if (oldPath) await sb.storage.from(MEDIA_BUCKET).remove([oldPath]);
+      const audit = await insertAuditLogInSupabase(auth.accessToken, {
+        serverId,
+        actorId: auth.user.id,
+        actorName: member.name,
+        actorTier: member.tier,
+        action: 'SERVER_UPDATED',
+        targetId: serverId,
+        targetName: kind === 'icon' ? 'Серверийн лого' : 'Серверийн баннер',
+        detail: kind === 'icon' ? 'Серверийн лого шинэчилсэн' : 'Серверийн баннер шинэчилсэн',
+      });
+      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      await refreshAllClientsForServer(serverId);
+      res.json({ ok: true, kind, url: publicData.publicUrl, storagePath });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Серверийн зураг хадгалах үед алдаа гарлаа.' });
+    }
+  });
+
   // Upload or replace Channel Profile Image / Channel Banner in Supabase Storage
   app.post('/api/channels/:channelId/media', async (req, res) => {
     try {
@@ -1195,11 +1281,18 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
               .from('loreverse_community_channels')
               .select('profile_image_path, banner_path')
               .eq('server_id', serverId);
+            const { data: serverMediaRow } = await sb
+              .from('loreverse_community_servers')
+              .select('icon_path, banner_path')
+              .eq('id', serverId)
+              .maybeSingle();
             const { data: chEmojiRows } = await sb
               .from('loreverse_community_channel_emojis')
               .select('storage_path')
               .eq('server_id', serverId);
             const pathsToRemove: string[] = [];
+            if (serverMediaRow?.icon_path) pathsToRemove.push(String(serverMediaRow.icon_path));
+            if (serverMediaRow?.banner_path) pathsToRemove.push(String(serverMediaRow.banner_path));
             for (const c of chMediaRows || []) {
               if (c.profile_image_path) pathsToRemove.push(String(c.profile_image_path));
               if (c.banner_path) pathsToRemove.push(String(c.banner_path));
