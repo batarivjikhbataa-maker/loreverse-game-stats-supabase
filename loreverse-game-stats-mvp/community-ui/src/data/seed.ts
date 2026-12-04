@@ -1082,7 +1082,7 @@ export function createInitialState(): PersistedState {
       { id: 'fr_1', userId: 'u_enkhjin', direction: 'incoming', createdAt: '2 цагийн өмнө' },
       { id: 'fr_2', userId: 'u_khuslen', direction: 'outgoing', createdAt: 'Өчигдөр' },
     ],
-    messages,
+    messages: {},
     mutedChannelIds: [],
     userNotes: {
       u_bataa: 'Backend Go & систем архитектурын зөвлөх',
@@ -1129,6 +1129,9 @@ export function loadPersistedState(): PersistedState {
     return {
       ...fresh,
       ...parsed,
+      // Bundled demo conversations are not real Community content. The real
+      // Supabase workspace loader repopulates this map after authentication.
+      messages: {},
       settings: { ...fresh.settings, ...(parsed.settings ?? {}) },
     };
   } catch {
