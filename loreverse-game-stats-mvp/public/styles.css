@@ -3460,3 +3460,26 @@ body.room-create-popup-open { overflow:hidden; }
  .gi-artifact-main span{font-size:11px}
  .gi-artifact-sub>div{font-size:11px}
 }
+
+
+/* Tenger Community app mount — isolated document prevents style collisions. */
+.community-app-section {
+  width: 100%;
+  min-height: calc(100vh - 72px);
+  padding: 0 !important;
+  overflow: hidden;
+}
+.tenger-community-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 72px);
+  min-height: 620px;
+  border: 0;
+  background: #111214;
+}
+@media (max-width: 700px) {
+  .tenger-community-frame {
+    height: calc(100dvh - 64px);
+    min-height: 560px;
+  }
+}
