@@ -99,7 +99,7 @@ export const CreateServerModal: React.FC<{
   return (
     <ModalFrame onClose={onClose}>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
           if (creating) return;
