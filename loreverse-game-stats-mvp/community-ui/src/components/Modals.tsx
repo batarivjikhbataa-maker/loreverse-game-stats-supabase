@@ -28,8 +28,9 @@ import { UserAvatar } from './UserAvatar';
 const ModalFrame: React.FC<{
   onClose: () => void;
   maxWidth?: string;
+  inline?: boolean;
   children: React.ReactNode;
-}> = ({ onClose, maxWidth = 'max-w-[440px]', children }) => {
+}> = ({ onClose, maxWidth = 'max-w-[440px]', inline = false, children }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -38,6 +39,7 @@ const ModalFrame: React.FC<{
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  if (inline) return <div className="w-full rounded-xl bg-[var(--dc-modal)] border border-[var(--dc-divider)] overflow-hidden">{children}</div>;
   return (
     <div
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
@@ -753,6 +755,10 @@ export const UserSettingsModal: React.FC<{
   onTestSound: () => void;
   onResetDemo: () => void;
   canManageServer: boolean;
+  server?: Server;
+  currentUserId?: string;
+  onLoadMembers?: (serverId: string) => Promise<ServerAdminMember[]>;
+  onSetRole?: (serverId: string, userId: string, role: 'admin' | 'moderator' | 'member') => Promise<void>;
   onOpenAdmin: () => void;
   onClose: () => void;
 }> = ({
@@ -763,10 +769,14 @@ export const UserSettingsModal: React.FC<{
   onTestSound,
   onResetDemo,
   canManageServer,
+  server,
+  currentUserId,
+  onLoadMembers,
+  onSetRole,
   onOpenAdmin,
   onClose,
 }) => {
-  const [section, setSection] = useState<'profile' | 'appearance' | 'chat'>('appearance');
+  const [section, setSection] = useState<'profile' | 'appearance' | 'chat' | 'admin'>('appearance');
   const [displayName, setDisplayName] = useState(currentUser.displayName);
   const [bio, setBio] = useState(currentUser.bio);
   const [customStatus, setCustomStatus] = useState(currentUser.customStatus ?? '');
@@ -830,10 +840,10 @@ export const UserSettingsModal: React.FC<{
           {canManageServer && (
             <button
               type="button"
-              onClick={onOpenAdmin}
-              className="mt-3 px-3 py-2 rounded-[5px] text-[14px] font-semibold text-left whitespace-nowrap bg-[var(--dc-active)] text-[var(--dc-text-primary)] hover:brightness-110"
+              onClick={() => setSection('admin')}
+              className={"mt-3 px-3 py-2 rounded-[5px] text-[14px] font-semibold text-left whitespace-nowrap " + (section === 'admin' ? 'bg-[var(--dc-active)] text-[var(--dc-text-primary)]' : 'text-[var(--dc-text-secondary)] hover:bg-[var(--dc-hover)]')}
             >
-              Серверийн админ удирдлага
+              Админ удирдлага
             </button>
           )}
         </div>
@@ -860,7 +870,14 @@ export const UserSettingsModal: React.FC<{
           <span className="text-[11px] font-mono">ESC</span>
         </button>
 
-        <div className="max-w-xl space-y-8">
+        <div className="max-w-3xl space-y-8">
+          {section === 'admin' && canManageServer && server && currentUserId && onLoadMembers && onSetRole && (
+            <div>
+              <h2 className="font-display font-bold text-[20px] text-[var(--dc-text-primary)] mb-1">Серверийн админ удирдлага</h2>
+              <p className="text-[13.5px] text-[var(--dc-text-muted)] mb-5">{server.name} · Гишүүдийн эрхийг удирдах</p>
+              <ServerAdminModal server={server} currentUserId={currentUserId} onLoadMembers={onLoadMembers} onSetRole={onSetRole} onClose={onClose} inline />
+            </div>
+          )}
           {section === 'appearance' && (
             <>
               <div>
@@ -1155,7 +1172,8 @@ export const ServerAdminModal: React.FC<{
   onLoadMembers: (serverId: string) => Promise<ServerAdminMember[]>;
   onSetRole: (serverId: string, userId: string, role: 'admin' | 'moderator' | 'member') => Promise<void>;
   onClose: () => void;
-}> = ({ server, currentUserId, onLoadMembers, onSetRole, onClose }) => {
+  inline?: boolean;
+}> = ({ server, currentUserId, onLoadMembers, onSetRole, onClose, inline = false }) => {
   const [members, setMembers] = useState<ServerAdminMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
@@ -1191,7 +1209,7 @@ export const ServerAdminModal: React.FC<{
   if (server.ownerId !== currentUserId) return null;
 
   return (
-    <ModalFrame onClose={onClose} maxWidth="max-w-[680px]">
+    <ModalFrame onClose={onClose} maxWidth="max-w-[680px]" inline={inline}>
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--dc-divider)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <ShieldCheck className="w-5 h-5 text-[var(--dc-blurple)] shrink-0" />
@@ -1247,9 +1265,9 @@ export const ServerAdminModal: React.FC<{
           </div>
         )}
       </div>
-      <div className="flex justify-end px-5 py-3 border-t border-[var(--dc-divider)]">
+      {!inline && <div className="flex justify-end px-5 py-3 border-t border-[var(--dc-divider)]">
         <button type="button" onClick={onClose} className="px-4 py-2 rounded-md bg-[var(--dc-blurple)] text-white text-[12px] font-semibold">Хаах</button>
-      </div>
+      </div>}
     </ModalFrame>
   );
 };
