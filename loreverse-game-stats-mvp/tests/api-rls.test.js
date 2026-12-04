@@ -1225,8 +1225,11 @@ test("Minimal Gaming Design System tokens, consistent pages, Genshin catalog int
   const marketHtml = fs.readFileSync(path.resolve("public/marketplace.html"), "utf8");
   const adminHtml = fs.readFileSync(path.resolve("public/marketplace-admin.html"), "utf8");
 
+  // The dashboard has its own responsive navigation; the standalone marketplace
+  // pages retain the shared mobile drawer and its helper.
+  assert.doesNotMatch(indexHtml, /id="nav-drawer-toggle"/);
+  assert.doesNotMatch(indexHtml, /id="mobile-nav-drawer"/);
   for (const [fname, html] of [
-    ["index.html", indexHtml],
     ["marketplace.html", marketHtml],
     ["marketplace-admin.html", adminHtml]
   ]) {
