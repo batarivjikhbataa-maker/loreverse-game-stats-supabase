@@ -17,6 +17,7 @@
       <a class="brand" href="#dashboard" data-nav="dashboard">LOREVERSE <span>GAME</span></a>
       <nav class="nav-links" aria-label="Үндсэн цэс">
         <button class="nav-btn active" type="button" data-section="dashboard">Нүүр</button>
+        <button class="nav-btn" type="button" data-section="status">Статус</button>
         <a class="nav-btn external-nav-link" href="https://loreversegame.wordpress.com/" target="_blank" rel="noopener noreferrer">LOREVERSE WORLD ↗</a>
       </nav>
       <div class="nav-actions">
@@ -86,6 +87,11 @@
           <button class="home-feature-card" type="button" data-goto="profiles">
             <span class="home-feature-icon" aria-hidden="true">👤</span>
             <span class="home-feature-copy"><strong>Профайл</strong><small>Тоглогчийн мэдээлэл, холбосон профайлууд</small></span>
+            <span class="home-feature-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="home-feature-card" type="button" data-goto="status">
+            <span class="home-feature-icon" aria-hidden="true">●</span>
+            <span class="home-feature-copy"><strong>Статус</strong><small>Онлайн төлөв болон тоглож буй тоглоомоо удирдах</small></span>
             <span class="home-feature-arrow" aria-hidden="true">↗</span>
           </button>
           <button class="home-feature-card" type="button" data-goto="stats">
@@ -299,6 +305,44 @@
       </div>
     </section>
 
+    <!-- PLAYER PRESENCE / STATUS -->
+    <section id="sec-status" class="app-section" hidden>
+      <div class="section-header">
+        <div>
+          <h2>Миний статус</h2>
+          <p class="muted small">Онлайн төлөв болон одоо тоглож буй тоглоомоо профайлаас тусад нь удирдана.</p>
+        </div>
+      </div>
+      <article class="panel">
+        <div class="section-header">
+          <div>
+            <h3>Одоогийн төлөв</h3>
+            <p class="muted small">Энэ төлөв таны профайл болон Community дахь тоглогчийн жагсаалтад харагдана.</p>
+          </div>
+        </div>
+        <form id="presence-settings-form" class="form-grid">
+          <label>Онлайн төлөв
+            <select id="presence-status-select">
+              <option value="auto">Автомат</option>
+              <option value="online">Онлайн</option>
+              <option value="away">Түр эзгүй</option>
+              <option value="dnd">Бүү саад бол</option>
+              <option value="playing">Тоглож байна</option>
+              <option value="invisible">Үл үзэгдэгч</option>
+            </select>
+          </label>
+          <label id="presence-playing-game-wrap" hidden>Тоглож буй тоглоом
+            <select id="presence-playing-game"></select>
+          </label>
+          <div class="wide">
+            <p id="presence-status-preview" class="small muted" aria-live="polite">Статусын мэдээлэл ачаалж байна…</p>
+            <p id="presence-settings-message" class="small muted" aria-live="polite"></p>
+            <button class="btn sm" type="submit">Статус хадгалах</button>
+          </div>
+        </form>
+      </article>
+    </section>
+
     <!-- 3. PLAYER PROFILE -->
     <section id="sec-profiles" class="app-section" hidden>
       <div class="section-header profile-top-header">
@@ -344,20 +388,6 @@
             <label class="wide">Эсвэл зураг оруулах
               <input id="account-profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
               <small class="muted">PNG, JPG эсвэл WEBP зураг. Supabase Storage-д хадгална.</small>
-            </label>
-            <label>Онлайн төлөв
-              <select id="account-profile-presence">
-                <option value="auto">Автомат</option>
-                <option value="online">Онлайн</option>
-                <option value="away">Түр эзгүй</option>
-                <option value="dnd">Бүү саад бол</option>
-                <option value="playing">Тоглож байна</option>
-                <option value="invisible">Үл үзэгдэгч</option>
-              </select>
-              <small class="muted">Community-д профайл зурагтай хамт харагдах төлөв.</small>
-            </label>
-            <label id="account-profile-playing-game-wrap" hidden>Тоглож буй тоглоом
-              <select id="account-profile-playing-game"></select>
             </label>
             <label>Профайлын харагдах байдал
               <select id="account-profile-visibility">
