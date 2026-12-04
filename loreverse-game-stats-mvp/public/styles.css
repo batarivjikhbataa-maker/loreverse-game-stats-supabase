@@ -3629,3 +3629,41 @@ body.room-create-popup-open { overflow:hidden; }
   .nav-actions { gap: 4px; }
   .nav-actions .btn { padding: 6px 7px; font-size: 10px; }
 }
+
+
+/* Mobile profile layout: stack identity and Steam card; avoid compressed columns */
+#sec-profiles .account-profile-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+#sec-profiles .account-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+#sec-profiles .account-profile-identity > div { min-width: 0; flex: 1; }
+#sec-profiles .account-profile-identity .avatar-img,
+#sec-profiles .account-profile-identity .avatar-fallback {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+}
+#sec-profiles .account-profile-preview .account-steam-profile {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 !important;
+}
+#sec-profiles .account-steam-profile .row { min-width: 0; flex-wrap: wrap; }
+#sec-profiles .account-steam-profile .row > div { min-width: 0; overflow-wrap: anywhere; }
+#sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
+#sec-profiles .friends-accepted { grid-column: auto; }
+@media (max-width: 1100px) {
+  #sec-profiles .account-profile-preview { align-items: stretch; }
+  #sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
+  #sec-profiles .friends-accepted { grid-column: auto; }
+}
