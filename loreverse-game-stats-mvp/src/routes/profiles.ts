@@ -154,6 +154,23 @@ export function createProfilesRouter(provider: SupabaseProvider, steamClient: St
     } catch (e) { next(e); }
   });
 
+  router.delete("/friends/requests/:requestId", requireAuth, async (req, res, next) => {
+    const parsedId = uuidSchema.safeParse(req.params.requestId);
+    if (!parsedId.success) return res.status(400).json({ error: "Хүсэлтийн ID буруу байна." });
+    try {
+      const { data, error } = await req.userDb!.from("friend_requests")
+        .delete()
+        .eq("id", req.params.requestId)
+        .eq("requester_id", req.authUser!.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (error) return res.status(400).json({ error: error.message });
+      if (!data) return res.status(404).json({ error: "Буцаах боломжтой илгээсэн хүсэлт олдсонгүй." });
+      res.json({ success: true, requestId: data.id });
+    } catch (e) { next(e); }
+  });
+
   // Public Genshin UID showcase lookup via Enka.Network. Only fetch the UID explicitly entered by the visitor.
   const genshinUidCache = new Map<string, { expiresAt: number; payload: unknown }>();
   router.get("/genshin-uid/:uid", async (req, res) => {
