@@ -51,6 +51,8 @@ interface CreateServerModalProps {
     description: string;
     template: ServerTemplate;
     accentColor: string;
+    iconFile?: File | null;
+    bannerFile?: File | null;
   }) => void;
 }
 
@@ -59,6 +61,10 @@ export function CreateServerModal({ open, onClose, onCreate }: CreateServerModal
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<ServerTemplate>('gaming');
   const [accentColor, setAccentColor] = useState('#5865F2');
+  const [iconFile, setIconFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [iconPreview, setIconPreview] = useState('');
+  const [bannerPreview, setBannerPreview] = useState('');
 
   if (!open) return null;
 
@@ -72,7 +78,11 @@ export function CreateServerModal({ open, onClose, onCreate }: CreateServerModal
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onCreate({ name, description, template, accentColor });
+    onCreate({ name, description, template, accentColor, iconFile, bannerFile });
+    setIconFile(null);
+    setBannerFile(null);
+    setIconPreview('');
+    setBannerPreview('');
     setName('');
     setDescription('');
     onClose();
@@ -113,6 +123,23 @@ export function CreateServerModal({ open, onClose, onCreate }: CreateServerModal
                   <div className="mt-0.5 text-xs text-[#949BA4]">{tpl.desc}</div>
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#B5BAC1]">Серверийн лого</label>
+              <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed border-white/20 bg-[#141518] text-xs text-[#B5BAC1] hover:border-[#5865F2]">
+                {iconPreview ? <img src={iconPreview} alt="Лого урьдчилан харах" className="h-full w-full object-cover" /> : <><span className="text-lg">＋</span><span>Лого сонгох</span></>}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { const file = e.target.files?.[0] || null; setIconFile(file); setIconPreview(file ? URL.createObjectURL(file) : ''); }} />
+              </label>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#B5BAC1]">Серверийн баннер</label>
+              <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed border-white/20 bg-[#141518] text-xs text-[#B5BAC1] hover:border-[#5865F2]">
+                {bannerPreview ? <img src={bannerPreview} alt="Баннер урьдчилан харах" className="h-full w-full object-cover" /> : <><span className="text-lg">＋</span><span>Баннер сонгох</span></>}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { const file = e.target.files?.[0] || null; setBannerFile(file); setBannerPreview(file ? URL.createObjectURL(file) : ''); }} />
+              </label>
             </div>
           </div>
 
