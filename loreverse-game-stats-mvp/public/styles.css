@@ -3785,3 +3785,62 @@ body.room-create-popup-open { overflow:hidden; }
   #sec-profiles .friends-columns { grid-template-columns: minmax(0,1fr); }
   #sec-profiles .friends-accepted { grid-column: auto; }
 }
+
+
+/* Final unified profile strip: identity, Steam, and presence stay in one row */
+#sec-profiles #account-profile-preview {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(180px, 1fr)) !important;
+  grid-auto-flow: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  scroll-snap-type: x proximity;
+}
+#sec-profiles #account-profile-preview > .account-profile-identity,
+#sec-profiles #account-profile-preview > .account-steam-profile,
+#sec-profiles #account-profile-preview > #presence-settings-form {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 180px !important;
+  max-width: none !important;
+  min-height: 132px !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  grid-column: auto !important;
+  scroll-snap-align: start;
+}
+#sec-profiles #account-profile-preview > .account-profile-identity {
+  flex-direction: row !important;
+  align-items: center !important;
+}
+#sec-profiles #account-profile-preview > #presence-settings-form {
+  gap: 8px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+}
+#sec-profiles #presence-settings-form .profile-presence-control-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+}
+#sec-profiles #presence-settings-form select,
+#sec-profiles #presence-settings-form button {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+@media (max-width: 420px) {
+  #sec-profiles #account-profile-preview {
+    grid-template-columns: repeat(3, minmax(180px, 1fr)) !important;
+  }
+}
