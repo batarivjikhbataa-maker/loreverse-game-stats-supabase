@@ -752,6 +752,8 @@ export const UserSettingsModal: React.FC<{
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onTestSound: () => void;
   onResetDemo: () => void;
+  canManageServer: boolean;
+  onOpenAdmin: () => void;
   onClose: () => void;
 }> = ({
   currentUser,
@@ -760,6 +762,8 @@ export const UserSettingsModal: React.FC<{
   onUpdateSettings,
   onTestSound,
   onResetDemo,
+  canManageServer,
+  onOpenAdmin,
   onClose,
 }) => {
   const [section, setSection] = useState<'profile' | 'appearance' | 'chat'>('appearance');
@@ -823,6 +827,15 @@ export const UserSettingsModal: React.FC<{
               {item.label}
             </button>
           ))}
+          {canManageServer && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="mt-3 px-3 py-2 rounded-[5px] text-[14px] font-semibold text-left whitespace-nowrap bg-[var(--dc-active)] text-[var(--dc-text-primary)] hover:brightness-110"
+            >
+              Серверийн админ удирдлага
+            </button>
+          )}
         </div>
         <button
           type="button"
