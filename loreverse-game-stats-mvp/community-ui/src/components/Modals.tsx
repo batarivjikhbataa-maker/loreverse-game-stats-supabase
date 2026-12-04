@@ -3,11 +3,13 @@ import {
   AtSign,
   Check,
   Copy,
+  Crown,
   Hash,
   ImagePlus,
   Plus,
   RotateCcw,
   Search,
+  ShieldCheck,
   Trash2,
   Volume2,
   X,
@@ -1122,5 +1124,119 @@ export const UserSettingsModal: React.FC<{
         </div>
       </div>
     </div>
+  );
+};
+
+
+export interface ServerAdminMember {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl?: string;
+  role: 'owner' | 'admin' | 'moderator' | 'member';
+}
+
+export const ServerAdminModal: React.FC<{
+  server: Server;
+  currentUserId: string;
+  onLoadMembers: (serverId: string) => Promise<ServerAdminMember[]>;
+  onSetRole: (serverId: string, userId: string, role: 'admin' | 'moderator' | 'member') => Promise<void>;
+  onClose: () => void;
+}> = ({ server, currentUserId, onLoadMembers, onSetRole, onClose }) => {
+  const [members, setMembers] = useState<ServerAdminMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingUserId, setSavingUserId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  const refreshMembers = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setMembers(await onLoadMembers(server.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Гишүүдийн жагсаалт ачаалж чадсангүй.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void refreshMembers(); }, [server.id]);
+
+  const changeRole = async (userId: string, role: 'admin' | 'moderator' | 'member') => {
+    setSavingUserId(userId);
+    setError('');
+    try {
+      await onSetRole(server.id, userId, role);
+      await refreshMembers();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Эрх өөрчилж чадсангүй.');
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  if (server.ownerId !== currentUserId) return null;
+
+  return (
+    <ModalFrame onClose={onClose} maxWidth="max-w-[680px]">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--dc-divider)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-[var(--dc-blurple)] shrink-0" />
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-[18px] text-[var(--dc-text-primary)]">Админ удирдлага</h2>
+            <p className="text-[12px] text-[var(--dc-text-muted)] truncate">{server.name} · Эрх олгох / хасах</p>
+          </div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Хаах" className="p-2 rounded-md hover:bg-[var(--dc-hover)] text-[var(--dc-text-muted)]">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="p-5 max-h-[72vh] overflow-y-auto dc-scroll space-y-4">
+        <div className="rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-sidebar)] p-3 text-[12px] text-[var(--dc-text-muted)]">
+          Серверийн эзэмшигч админ эрхийг олгох болон цуцлах боломжтой. Эзэмшигчийн эрх өөрчлөгдөхгүй.
+        </div>
+        {error && <div role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12px] text-red-300">{error}</div>}
+        {loading ? (
+          <div className="py-8 text-center text-[13px] text-[var(--dc-text-muted)]">Гишүүдийг ачаалж байна...</div>
+        ) : members.length === 0 ? (
+          <div className="py-8 text-center text-[13px] text-[var(--dc-text-muted)]">Гишүүн олдсонгүй.</div>
+        ) : (
+          <div className="space-y-2">
+            {members.map((member) => (
+              <div key={member.userId} className="flex items-center gap-3 rounded-lg border border-[var(--dc-divider)] bg-[var(--dc-sidebar)] p-3">
+                <div className="w-9 h-9 rounded-full bg-[var(--dc-active)] overflow-hidden flex items-center justify-center text-[12px] font-bold text-[var(--dc-text-primary)] shrink-0">
+                  {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="w-full h-full object-cover" /> : member.displayName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-[13px] font-semibold text-[var(--dc-text-primary)] truncate">{member.displayName}</span>
+                    {member.role === 'owner' && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                  </div>
+                  <div className="text-[11px] text-[var(--dc-text-muted)] truncate">{member.username ? '@' + member.username : member.userId}</div>
+                </div>
+                {member.role === 'owner' ? (
+                  <span className="text-[11px] font-semibold text-amber-400 px-2 py-1 rounded bg-amber-400/10">Эзэмшигч</span>
+                ) : (
+                  <select
+                    aria-label={member.displayName + ' эрх'}
+                    value={member.role}
+                    disabled={savingUserId === member.userId}
+                    onChange={(e) => void changeRole(member.userId, e.target.value as 'admin' | 'moderator' | 'member')}
+                    className="max-w-[145px] rounded-md border border-[var(--dc-divider)] bg-[var(--dc-modal)] px-2 py-2 text-[11px] text-[var(--dc-text-primary)] disabled:opacity-50"
+                  >
+                    <option value="member">Гишүүн</option>
+                    <option value="moderator">Модератор</option>
+                    <option value="admin">Админ</option>
+                  </select>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex justify-end px-5 py-3 border-t border-[var(--dc-divider)]">
+        <button type="button" onClick={onClose} className="px-4 py-2 rounded-md bg-[var(--dc-blurple)] text-white text-[12px] font-semibold">Хаах</button>
+      </div>
+    </ModalFrame>
   );
 };
