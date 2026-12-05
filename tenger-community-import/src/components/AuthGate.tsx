@@ -1,7 +1,8 @@
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 
-const LOREVERSE_PROFILE_URL =
-  'https://loreversegame.wordpress.com/?section=profiles&returnTo=%2Fcommunity-app%2F';
+// Keep authentication on the same origin as the embedded Community app so
+// the Supabase session is shared with /community-app/ through same-origin storage.
+const LOREVERSE_PROFILE_URL = '/?section=profiles&returnTo=%2Fcommunity-app%2F';
 
 export function AuthGate() {
   return (

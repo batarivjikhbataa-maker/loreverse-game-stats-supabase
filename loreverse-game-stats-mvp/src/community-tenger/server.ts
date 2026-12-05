@@ -786,6 +786,13 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
         entry.presence?.avatar,
         inviteCode
       );
+      const visibleVoiceParticipants = Array.from(voiceParticipants.values()).filter((participant) => {
+        const server = snapshot.servers.find((candidate) => candidate.id === participant.serverId);
+        const member = server?.members.find((candidate) => candidate.id === entry.user!.id);
+        const channel = server?.channels.find((candidate) => candidate.id === participant.channelId);
+        return Boolean(server && member && channel && canMemberViewChannel(member, channel));
+      });
+
       const initEvent: ServerEvent = {
         type: 'init',
         payload: {
@@ -795,7 +802,7 @@ export async function attachTengerCommunity(app: express.Express, httpServer: ht
           messages: snapshot.messages,
           auditLogs: snapshot.auditLogs,
           onlineUsers: getOnlineList(),
-          voiceParticipants: Array.from(voiceParticipants.values()),
+          voiceParticipants: visibleVoiceParticipants,
         },
       };
       entry.ws.send(JSON.stringify(initEvent));
