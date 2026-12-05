@@ -569,7 +569,7 @@ export function App() {
     if (!activeConversationId) return;
     // Require a verified backend session for every command and message.
     if (!backendReadyRef.current || !backendUserIdRef.current) {
-      showToast('LOREVERSE бүртгэлээр нэвтэрч Community ашиглана уу.');
+      showToast('LOREVERSE бүртгэлээр нэвтэрч Нийгэмлэг хэсгийг ашиглана уу.');
       return;
     }
     const trimmed = rawText.trim();
@@ -679,7 +679,7 @@ export function App() {
     }
 
     if (!backendReadyRef.current || !backendUserIdRef.current) {
-      showToast('LOREVERSE бүртгэлээр нэвтэрч Community ашиглана уу.');
+      showToast('LOREVERSE бүртгэлээр нэвтэрч Нийгэмлэг хэсгийг ашиглана уу.');
       return;
     }
     if (pendingAttachments.length) {
