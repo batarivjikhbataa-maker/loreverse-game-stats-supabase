@@ -147,6 +147,12 @@ export function createApp(deps: AppDeps = {}) {
     res.sendFile(supabaseUmdPath, { maxAge: "1h" });
   });
 
+  app.use("/nahida-calculator", (req, res, next) => {
+    res.removeHeader("X-Frame-Options");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self' https://loreversegame.wordpress.com https://*.wordpress.com");
+    next();
+  }, express.static(path.resolve(__dirname, "../public/nahida-calculator")));
+
   app.use(express.static(path.resolve(__dirname, "../public")));
 
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
