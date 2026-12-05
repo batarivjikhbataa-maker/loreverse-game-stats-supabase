@@ -1295,7 +1295,7 @@ export const ServerSettingsModal: React.FC<{
               <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => setBannerFile(e.target.files?.[0])} />
             </label>
           </div>
-          <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WEBP, GIF · 8MB хүртэл</p>
+          <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WEBP, GIF · 8 МБ хүртэл</p>
           <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Серверийн нэр</label><input required maxLength={40} value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)]" /></div>
           <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Тайлбар</label><textarea maxLength={300} rows={3} value={description} onChange={e => setDescription(e.target.value)} className="w-full p-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)] resize-y" /></div>
           {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
