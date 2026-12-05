@@ -571,7 +571,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
             <button
               type="button"
               onClick={onOpenSoundboard}
-              title="Дууны самбар (Soundboard)"
+              title="Дууны самбар"
               className="h-8 rounded-[4px] bg-[var(--dc-input)] text-[var(--dc-icon)] hover:bg-[var(--dc-hover)] hover:text-[var(--dc-text-primary)] flex items-center justify-center transition-colors"
             >
               <Music className="w-4 h-4" />
