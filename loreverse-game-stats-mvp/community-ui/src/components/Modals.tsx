@@ -875,14 +875,14 @@ export const UserSettingsModal: React.FC<{
 
               <div className="space-y-3">
                 <div className="text-[11.5px] font-bold tracking-[0.03em] text-[var(--dc-text-secondary)]">
-                  ӨНГӨНИЙ ЗАГВАР (THEME)
+                  ӨНГӨНИЙ ЗАГВАР
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   {(
                     [
-                      { id: 'dark' as ThemeMode, label: 'Ash (Сонгодог)', bg: '#313338', side: '#2b2d31' },
-                      { id: 'onyx' as ThemeMode, label: 'Onyx (Гүн хар)', bg: '#1a1a1f', side: '#111115' },
-                      { id: 'light' as ThemeMode, label: 'Цайвар (Light)', bg: '#ffffff', side: '#f2f3f5' },
+                      { id: 'dark' as ThemeMode, label: 'Сонгодог саарал', bg: '#313338', side: '#2b2d31' },
+                      { id: 'onyx' as ThemeMode, label: 'Оникс хар', bg: '#1a1a1f', side: '#111115' },
+                      { id: 'light' as ThemeMode, label: 'Цайвар', bg: '#ffffff', side: '#f2f3f5' },
                     ]
                   ).map((t) => (
                     <button
@@ -917,8 +917,8 @@ export const UserSettingsModal: React.FC<{
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
-                      { id: 'cozy' as MessageDensity, label: 'Тухтай (Cozy)', desc: 'Том аватар, сийрэг зайтай' },
-                      { id: 'compact' as MessageDensity, label: 'Шахмал (Compact)', desc: 'Дэлгэцэнд олон зурвас багтана' },
+                      { id: 'cozy' as MessageDensity, label: 'Тухтай', desc: 'Том аватар, сийрэг зайтай' },
+                      { id: 'compact' as MessageDensity, label: 'Нягт', desc: 'Дэлгэцэнд олон зурвас багтана' },
                     ]
                   ).map((d) => (
                     <button
@@ -996,7 +996,7 @@ export const UserSettingsModal: React.FC<{
 
               <div>
                 <label className="block text-[11px] font-bold tracking-[0.03em] text-[var(--dc-text-secondary)] mb-1.5">
-                  ТӨЛӨВ (CUSTOM STATUS)
+                  ТӨЛӨВ
                 </label>
                 <input
                   type="text"
