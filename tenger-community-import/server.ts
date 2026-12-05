@@ -89,6 +89,8 @@ interface ClientSession {
   user?: VerifiedSupabaseUser;
   accessToken?: string;
   presence?: OnlinePresence;
+  authorizedChannelsByServer?: Map<string, Set<string>>;
+  authorizedServerTiers?: Map<string, RoleTier>;
 }
 
 async function startServer(): Promise<void> {
@@ -293,7 +295,7 @@ async function startServer(): Promise<void> {
         targetName: kind === 'icon' ? 'Серверийн лого' : 'Серверийн баннер',
         detail: kind === 'icon' ? 'Серверийн лого шинэчилсэн' : 'Серверийн баннер шинэчилсэн',
       });
-      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
       await refreshAllClientsForServer(serverId);
       res.json({ ok: true, kind, url: publicData.publicUrl });
     } catch (err) {
@@ -397,7 +399,7 @@ async function startServer(): Promise<void> {
             ? 'Сувгийн профайл зураг шинэчилсэн'
             : 'Сувгийн баннер шинэчилсэн',
       });
-      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
       await refreshAllClientsForServer(ctx.channel.server_id);
 
       res.json({ ok: true, kind, url: publicUrl, storagePath });
@@ -474,7 +476,7 @@ async function startServer(): Promise<void> {
             ? 'Сувгийн профайл зургийг устгасан'
             : 'Сувгийн баннерыг устгасан',
       });
-      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
       await refreshAllClientsForServer(ctx.channel.server_id);
 
       res.json({ ok: true, kind });
@@ -586,7 +588,7 @@ async function startServer(): Promise<void> {
         targetName: `:${nameCheck.name}:`,
         detail: `#${ctx.channel.name} сувагт Custom Emoji нэмэв`,
       });
-      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
       await refreshAllClientsForServer(ctx.channel.server_id);
 
       res.status(201).json({
@@ -669,7 +671,7 @@ async function startServer(): Promise<void> {
         targetName: `:${String(emojiRow.name)}:`,
         detail: `#${ctx.channel.name} сувгаас Custom Emoji устгав`,
       });
-      if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+      if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
       await refreshAllClientsForServer(ctx.channel.server_id);
 
       res.json({ ok: true });
@@ -707,6 +709,42 @@ async function startServer(): Promise<void> {
     }
   }
 
+  // Private server/channel events must only reach clients whose RLS-filtered
+  // snapshot proves membership and visibility for that exact resource.
+  function broadcastToChannel(serverId: string, channelId: string, event: ServerEvent): void {
+    const raw = JSON.stringify(event);
+    for (const entry of clients.values()) {
+      const allowedChannels = entry.authorizedChannelsByServer?.get(serverId);
+      if (
+        entry.ws.readyState === WebSocket.OPEN &&
+        entry.user &&
+        allowedChannels?.has(channelId)
+      ) {
+        entry.ws.send(raw);
+      }
+    }
+  }
+
+  function broadcastToServer(
+    serverId: string,
+    event: ServerEvent,
+    staffOnly = false
+  ): void {
+    const raw = JSON.stringify(event);
+    for (const entry of clients.values()) {
+      const tier = entry.authorizedServerTiers?.get(serverId);
+      const isStaff = tier === 'owner' || tier === 'admin' || tier === 'moderator';
+      if (
+        entry.ws.readyState === WebSocket.OPEN &&
+        entry.user &&
+        tier &&
+        (!staffOnly || isStaff)
+      ) {
+        entry.ws.send(raw);
+      }
+    }
+  }
+
   async function syncClientFromSupabase(
     entry: ClientSession,
     inviteCode?: string
@@ -720,6 +758,19 @@ async function startServer(): Promise<void> {
         entry.presence?.avatar,
         inviteCode
       );
+      entry.authorizedChannelsByServer = new Map(
+        snapshot.servers.map((server) => [
+          server.id,
+          new Set(server.channels.map((channel) => channel.id)),
+        ])
+      );
+      entry.authorizedServerTiers = new Map(
+        snapshot.servers.map((server) => [
+          server.id,
+          server.members.find((member) => member.id === entry.user!.id)?.tier || 'member',
+        ])
+      );
+
       const initEvent: ServerEvent = {
         type: 'init',
         payload: {
@@ -756,8 +807,21 @@ async function startServer(): Promise<void> {
               );
               const srv = snapshot.servers.find((s) => s.id === serverId);
               if (srv) {
+                entry.authorizedChannelsByServer ||= new Map();
+                entry.authorizedServerTiers ||= new Map();
+                entry.authorizedChannelsByServer.set(
+                  serverId,
+                  new Set(srv.channels.map((channel) => channel.id))
+                );
+                entry.authorizedServerTiers.set(
+                  serverId,
+                  srv.members.find((member) => member.id === entry.user!.id)?.tier || 'member'
+                );
                 const ev: ServerEvent = { type: 'server:updated', payload: srv };
                 entry.ws.send(JSON.stringify(ev));
+              } else {
+                entry.authorizedChannelsByServer?.delete(serverId);
+                entry.authorizedServerTiers?.delete(serverId);
               }
             } catch {
               // ignore individual refresh error
@@ -940,11 +1004,10 @@ async function startServer(): Promise<void> {
             typingUsers.delete(`${ctx.actor.id}:${channelId}`);
             broadcastAll({ type: 'typing:update', payload: Array.from(typingUsers.values()) });
 
-            for (const entry of clients.values()) {
-              if (entry.ws.readyState === WebSocket.OPEN && entry.user && entry.accessToken) {
-                entry.ws.send(JSON.stringify({ type: 'message:created', payload: message }));
-              }
-            }
+            broadcastToChannel(serverId, channelId, {
+              type: 'message:created',
+              payload: message,
+            });
             break;
           }
 
@@ -1021,7 +1084,10 @@ async function startServer(): Promise<void> {
               reactions: cleaned,
               attachment: updated.attachment ? (updated.attachment as ChatMessage['attachment']) : undefined,
             };
-            broadcastAll({ type: 'message:updated', payload: msgOut });
+            broadcastToChannel(String(row.server_id), String(row.channel_id), {
+              type: 'message:updated',
+              payload: msgOut,
+            });
             break;
           }
 
@@ -1056,7 +1122,7 @@ async function startServer(): Promise<void> {
               sendError(ws, error?.message || 'Зурвас бэхэлж чадсангүй.');
               break;
             }
-            broadcastAll({
+            broadcastToChannel(serverId, channelId, {
               type: 'message:updated',
               payload: {
                 id: String(updated.id),
@@ -1124,10 +1190,13 @@ async function startServer(): Promise<void> {
                 targetName: String(targetMsg.author_name),
                 detail: `#${ch.name} сувгаас зурвас устгав: "${String(targetMsg.content || '').slice(0, 60)}"`,
               });
-              if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+              if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             }
 
-            broadcastAll({ type: 'message:deleted', payload: { messageId } });
+            broadcastToChannel(serverId, channelId, {
+              type: 'message:deleted',
+              payload: { messageId, serverId, channelId },
+            });
             break;
           }
 
@@ -1140,6 +1209,13 @@ async function startServer(): Promise<void> {
               clientEntry.presence.avatar,
               event.payload
             );
+            clientEntry.authorizedChannelsByServer ||= new Map();
+            clientEntry.authorizedServerTiers ||= new Map();
+            clientEntry.authorizedChannelsByServer.set(
+              server.id,
+              new Set(server.channels.map((channel) => channel.id))
+            );
+            clientEntry.authorizedServerTiers.set(server.id, 'owner');
             ws.send(JSON.stringify({ type: 'server:created', payload: server } satisfies ServerEvent));
             if (welcomeMessage) {
               ws.send(
@@ -1190,7 +1266,7 @@ async function startServer(): Promise<void> {
               targetName: cleanName,
               detail: 'Серверийн нэр болон тайлбарыг шинэчлэв',
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1246,8 +1322,11 @@ async function startServer(): Promise<void> {
             for (const [uid, vp] of Array.from(voiceParticipants.entries())) {
               if (vp.serverId === serverId) voiceParticipants.delete(uid);
             }
+            broadcastToServer(serverId, {
+              type: 'server:deleted',
+              payload: { serverId },
+            });
             broadcastAll({ type: 'voice:update', payload: Array.from(voiceParticipants.values()) });
-            broadcastAll({ type: 'server:deleted', payload: { serverId } });
             break;
           }
 
@@ -1287,7 +1366,7 @@ async function startServer(): Promise<void> {
               targetName: target.name,
               detail: `${ctx.actor.name} (Owner → Admin) · ${target.name} (→ Owner)`,
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1354,7 +1433,7 @@ async function startServer(): Promise<void> {
               targetName: target.name,
               detail: formatRoleChangeDetail(target.tier, roleTier),
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1418,7 +1497,7 @@ async function startServer(): Promise<void> {
               targetName: target.name,
               detail: `${mins > 0 ? `${mins} минут` : 'Хугацаагүй'} · ${cleanReason}`,
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1468,7 +1547,7 @@ async function startServer(): Promise<void> {
               targetName: target.name,
               detail: 'Хязгаарлалтыг цуцлав',
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1538,7 +1617,7 @@ async function startServer(): Promise<void> {
               targetName: `${type === 'text' ? '#' : ''}${cleanName}`,
               detail: `Ангилал: ${cleanCategory}`,
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1603,7 +1682,7 @@ async function startServer(): Promise<void> {
               targetName: `#${ch.name}`,
               detail: `Member(Харах:${normalized.member.canView ? 'Тийм' : 'Үгүй'}, Бичих:${normalized.member.canSend ? 'Тийм' : 'Үгүй'}) · Moderator(Харах:${normalized.moderator.canView ? 'Тийм' : 'Үгүй'}, Бичих:${normalized.moderator.canSend ? 'Тийм' : 'Үгүй'})`,
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
@@ -1666,7 +1745,7 @@ async function startServer(): Promise<void> {
               targetName: `#${ch.name}`,
               detail: `${ch.type === 'voice' ? 'Дуут өрөө' : 'Текст суваг'} устгав`,
             });
-            if (audit) broadcastAll({ type: 'audit:created', payload: audit });
+            if (audit) broadcastToServer(audit.serverId, { type: 'audit:created', payload: audit }, true);
             await refreshAllClientsForServer(serverId);
             break;
           }
