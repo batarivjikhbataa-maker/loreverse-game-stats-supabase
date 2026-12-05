@@ -62,6 +62,7 @@ import {
   formatDateDivider,
   generateId,
   isSameCalendarDay,
+  localizedErrorMessage,
 } from './utils/format';
 import {
   playDeafenSound,
@@ -448,7 +449,7 @@ export function App() {
     if (!backendReadyRef.current || !backendUserIdRef.current) { showToast('LOREVERSE бүртгэлээр нэвтэрнэ үү.'); return ''; }
     let dmId: string;
     try { dmId = await getOrCreateDirectConversation(backendUserIdRef.current, userId); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Шууд чат нээж чадсангүй.'); return ''; }
+    catch (error) { showToast(localizedErrorMessage(error, 'Шууд чат нээж чадсангүй.')); return ''; }
     setState((prev) => {
       const exists = prev.dmThreads.find((d) => d.id === dmId);
       const nextThreads = exists
@@ -698,7 +699,7 @@ export function App() {
       setReplyTo(null);
       playMessageSound(state.settings.soundEnabled);
       requestAnimationFrame(() => scrollToBottom(true));
-    }).catch((error) => showToast(error instanceof Error ? error.message : 'Мессеж илгээж чадсангүй.'));
+    }).catch((error) => showToast(localizedErrorMessage(error, 'Мессеж илгээж чадсангүй.')));
   };
 
   const handleSendSticker = (stickerId: string) => {
@@ -868,7 +869,7 @@ export function App() {
       timestamp: Date.now(),
       reactions: [],
     };
-    void sendLoreverseDirectMessage(dmId, backendUserIdRef.current, text).then((saved) => appendMessage(dmId, saved, false)).catch((error) => showToast(error instanceof Error ? error.message : 'Шууд мессеж илгээж чадсангүй.'));
+    void sendLoreverseDirectMessage(dmId, backendUserIdRef.current, text).then((saved) => appendMessage(dmId, saved, false)).catch((error) => showToast(localizedErrorMessage(error, 'Шууд мессеж илгээж чадсангүй.')));
     playMessageSound(state.settings.soundEnabled);
   };
 
@@ -974,7 +975,7 @@ export function App() {
       const created = refreshed?.channels.find((c) => c.name === name && c.type === type);
       if (created && type !== 'voice') setActiveChannelByServer((prev) => ({ ...prev, [activeServer.id]: created.id }));
       showToast('Суваг Supabase-д хадгалагдлаа');
-    }).catch((error) => showToast(error instanceof Error ? error.message : 'Суваг үүсгэж чадсангүй.'));
+    }).catch((error) => showToast(localizedErrorMessage(error, 'Суваг үүсгэж чадсангүй.')));
     return;
     const chId = generateId('ch');
     setState((prev) => ({
@@ -1021,7 +1022,7 @@ export function App() {
       setShowFriends(false);
       setShowVoiceStage(false);
       showToast('Серверт амжилттай нэгдлээ');
-    }).catch((error) => showToast(error instanceof Error ? error.message : 'Серверт нэгдэж чадсангүй.'));
+    }).catch((error) => showToast(localizedErrorMessage(error, 'Серверт нэгдэж чадсангүй.')));
   };
 
   // Drag & Drop image files onto chat
@@ -1122,7 +1123,7 @@ export function App() {
 
   const handleChangeStatus = (status: UserStatus) => {
     updateProfile({ status });
-    if (backendReadyRef.current) void updateLoreversePresence(status, state.currentUser).catch((error) => showToast(error instanceof Error ? error.message : 'Төлөв хадгалж чадсангүй.'));
+    if (backendReadyRef.current) void updateLoreversePresence(status, state.currentUser).catch((error) => showToast(localizedErrorMessage(error, 'Төлөв хадгалж чадсангүй.')));
   };
 
   const handleToggleCategory = (categoryId: string) => {
@@ -1164,7 +1165,7 @@ export function App() {
       }));
       return { ok: true, message: `${target.displayName} (@${target.username}) руу найзын хүсэлт илгээлээ.` };
     } catch (error) {
-      return { ok: false, message: error instanceof Error ? error.message : 'Найзын хүсэлт илгээж чадсангүй.' };
+      return { ok: false, message: localizedErrorMessage(error, 'Найзын хүсэлт илгээж чадсангүй.') };
     }
   };
 
@@ -1338,11 +1339,11 @@ export function App() {
               if (!req) return;
               setState((prev) => ({ ...prev, friendIds: Array.from(new Set([...prev.friendIds, req.userId])), friendRequests: prev.friendRequests.filter((r) => r.id !== reqId) }));
               showToast(`${allUsersMap[req.userId]?.displayName ?? 'Хэрэглэгч'} найз боллоо`);
-            }).catch((error) => showToast(error instanceof Error ? error.message : 'Хүсэлт зөвшөөрч чадсангүй.'));
+            }).catch((error) => showToast(localizedErrorMessage(error, 'Хүсэлт зөвшөөрч чадсангүй.')));
           }}
           onDeclineRequest={(reqId) => {
             void respondLoreverseFriendRequest(reqId, 'rejected').then(() => setState((prev) => ({ ...prev, friendRequests: prev.friendRequests.filter((r) => r.id !== reqId) })))
-              .catch((error) => showToast(error instanceof Error ? error.message : 'Хүсэлт татгалзаж чадсангүй.'));
+              .catch((error) => showToast(localizedErrorMessage(error, 'Хүсэлт татгалзаж чадсангүй.')));
           }}
           onSendFriendRequest={handleSendFriendRequest}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
