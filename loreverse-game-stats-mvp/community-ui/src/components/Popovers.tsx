@@ -440,7 +440,7 @@ export const SoundboardPopover: React.FC<{
   const pos = clampPosition(anchor.x, anchor.y - 210, 260, 195);
 
   const items: Array<{ key: SoundboardKey; label: string; emoji: string }> = [
-    { key: 'gg', label: 'GG!', emoji: '🏆' },
+    { key: 'gg', label: 'Сайн тоглолоо!', emoji: '🏆' },
     { key: 'chime', label: 'Хонх', emoji: '🔔' },
     { key: 'drum', label: 'Бөмбөр', emoji: '🥁' },
     { key: 'spark', label: 'Амжилт', emoji: '✨' },

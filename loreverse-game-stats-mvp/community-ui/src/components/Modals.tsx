@@ -23,6 +23,7 @@ import type {
   UserProfile,
 } from '../types';
 import { UserAvatar } from './UserAvatar';
+import { localizedErrorMessage } from '../utils/format';
 
 /* Shared backdrop wrapper */
 const ModalFrame: React.FC<{
@@ -112,7 +113,7 @@ export const CreateServerModal: React.FC<{
             await onCreate(name.trim(), SERVER_COLORS[colorIdx], desc.trim(), iconFile, bannerFile);
             onClose();
           } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : 'Сервер үүсгэж чадсангүй.');
+            setSubmitError(localizedErrorMessage(error, 'Сервер үүсгэж чадсангүй.'));
           } finally { setCreating(false); }
         }}
       >
@@ -875,14 +876,14 @@ export const UserSettingsModal: React.FC<{
 
               <div className="space-y-3">
                 <div className="text-[11.5px] font-bold tracking-[0.03em] text-[var(--dc-text-secondary)]">
-                  ӨНГӨНИЙ ЗАГВАР (THEME)
+                  ӨНГӨНИЙ ЗАГВАР
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   {(
                     [
-                      { id: 'dark' as ThemeMode, label: 'Ash (Сонгодог)', bg: '#313338', side: '#2b2d31' },
-                      { id: 'onyx' as ThemeMode, label: 'Onyx (Гүн хар)', bg: '#1a1a1f', side: '#111115' },
-                      { id: 'light' as ThemeMode, label: 'Цайвар (Light)', bg: '#ffffff', side: '#f2f3f5' },
+                      { id: 'dark' as ThemeMode, label: 'Сонгодог саарал', bg: '#313338', side: '#2b2d31' },
+                      { id: 'onyx' as ThemeMode, label: 'Оникс хар', bg: '#1a1a1f', side: '#111115' },
+                      { id: 'light' as ThemeMode, label: 'Цайвар', bg: '#ffffff', side: '#f2f3f5' },
                     ]
                   ).map((t) => (
                     <button
@@ -917,8 +918,8 @@ export const UserSettingsModal: React.FC<{
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
-                      { id: 'cozy' as MessageDensity, label: 'Тухтай (Cozy)', desc: 'Том аватар, сийрэг зайтай' },
-                      { id: 'compact' as MessageDensity, label: 'Шахмал (Compact)', desc: 'Дэлгэцэнд олон зурвас багтана' },
+                      { id: 'cozy' as MessageDensity, label: 'Тухтай', desc: 'Том аватар, сийрэг зайтай' },
+                      { id: 'compact' as MessageDensity, label: 'Нягт', desc: 'Дэлгэцэнд олон зурвас багтана' },
                     ]
                   ).map((d) => (
                     <button
@@ -996,7 +997,7 @@ export const UserSettingsModal: React.FC<{
 
               <div>
                 <label className="block text-[11px] font-bold tracking-[0.03em] text-[var(--dc-text-secondary)] mb-1.5">
-                  ТӨЛӨВ (CUSTOM STATUS)
+                  ТӨЛӨВ
                 </label>
                 <input
                   type="text"
@@ -1169,7 +1170,7 @@ export const ServerAdminModal: React.FC<{
     try {
       setMembers(await onLoadMembers(server.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Гишүүдийн жагсаалт ачаалж чадсангүй.');
+      setError(localizedErrorMessage(e, 'Гишүүдийн жагсаалт ачаалж чадсангүй.'));
     } finally {
       setLoading(false);
     }
@@ -1184,7 +1185,7 @@ export const ServerAdminModal: React.FC<{
       await onSetRole(server.id, userId, role);
       await refreshMembers();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Эрх өөрчилж чадсангүй.');
+      setError(localizedErrorMessage(e, 'Эрх өөрчилж чадсангүй.'));
     } finally {
       setSavingUserId(null);
     }
@@ -1275,7 +1276,7 @@ export const ServerSettingsModal: React.FC<{
   useEffect(() => { if (!bannerFile) return; const url = URL.createObjectURL(bannerFile); setBannerPreview(url); return () => URL.revokeObjectURL(url); }, [bannerFile]);
   return (
     <ModalFrame onClose={onClose} maxWidth="max-w-[560px]">
-      <form onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { await onSave(name.trim(), description.trim(), iconFile, bannerFile); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'Серверийн тохиргоо хадгалж чадсангүй.'); } finally { setSaving(false); } }}>
+      <form onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { await onSave(name.trim(), description.trim(), iconFile, bannerFile); onClose(); } catch (e) { setError(localizedErrorMessage(e, 'Серверийн тохиргоо хадгалж чадсангүй.')); } finally { setSaving(false); } }}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--dc-divider)]">
           <h2 className="font-display font-bold text-[17px] text-[var(--dc-text-primary)]">Серверийн тохиргоо</h2>
           <button type="button" onClick={onClose} aria-label="Хаах" className="text-[var(--dc-text-muted)]"><X className="w-4 h-4" /></button>
@@ -1294,7 +1295,7 @@ export const ServerSettingsModal: React.FC<{
               <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => setBannerFile(e.target.files?.[0])} />
             </label>
           </div>
-          <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WEBP, GIF · 8MB хүртэл</p>
+          <p className="text-[11px] text-[var(--dc-text-muted)]">JPG, PNG, WEBP, GIF · 8 МБ хүртэл</p>
           <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Серверийн нэр</label><input required maxLength={40} value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)]" /></div>
           <div><label className="block text-xs font-semibold text-[var(--dc-text-secondary)] mb-1.5">Тайлбар</label><textarea maxLength={300} rows={3} value={description} onChange={e => setDescription(e.target.value)} className="w-full p-3 rounded-md bg-[var(--dc-rail)] text-[var(--dc-text-primary)] border border-[var(--dc-divider)] outline-none focus:border-[var(--dc-blurple)] resize-y" /></div>
           {error && <p role="alert" className="text-xs text-red-400">{error}</p>}

@@ -14,7 +14,7 @@ export function getLoreverseToken(): string | null {
 
 export async function connectLoreverse(): Promise<{ client: SupabaseClient; userId: string; user: UserProfile }> {
   const token = getLoreverseToken();
-  if (!token) throw new Error('LOREVERSE бүртгэлээр нэвтэрсний дараа Community ашиглана уу.');
+  if (!token) throw new Error('LOREVERSE бүртгэлээр нэвтэрсний дараа Нийгэмлэг хэсгийг ашиглана уу.');
   const configResponse = await fetch('/api/config', { cache: 'no-store' });
   if (!configResponse.ok) throw new Error('LOREVERSE серверийн тохиргоо ачаалсангүй.');
   const config = await configResponse.json() as { supabaseUrl?: string; supabaseAnonKey?: string; supabaseConfigured?: boolean };
@@ -268,7 +268,7 @@ export async function uploadLoreverseServerMedia(serverId: string, iconFile?: Fi
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   const uploadOne = async (file: File, kind: 'icon' | 'banner') => {
     if (!allowed.includes(file.type)) throw new Error('Зөвхөн JPG, PNG, WEBP эсвэл GIF зураг оруулна уу.');
-    if (file.size > 8 * 1024 * 1024) throw new Error('Зургийн хэмжээ 8MB-аас бага байх ёстой.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Зургийн хэмжээ 8 МБ-аас бага байх ёстой.');
     const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
     const path = `${userId}/${serverId}/${kind}-${Date.now()}.${ext}`;
     const { data, error } = await client!.storage.from('community-server-media').upload(path, file, {
