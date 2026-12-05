@@ -94,6 +94,8 @@ export function localizedErrorMessage(error: unknown, fallback: string): string 
       ? error.message
       : typeof error === 'string'
         ? error
-        : '';
+        : typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : '';
   return /[А-Яа-яЁёӨөҮү]/.test(message) ? message : fallback;
 }
