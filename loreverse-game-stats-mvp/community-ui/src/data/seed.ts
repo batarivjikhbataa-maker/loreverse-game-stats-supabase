@@ -37,7 +37,7 @@ export const EMOJI_CATEGORIES: Array<{ label: string; emojis: string[] }> = [
 export const STICKERS: StickerDef[] = [
   {
     id: 'stk_gg',
-    label: 'GG WP!',
+    label: 'Сайн тоглолоо!',
     subtitle: 'Гайхалтай тоглолт',
     bg: '#3f48b8',
     accent: '#8ea1ff',
@@ -45,8 +45,8 @@ export const STICKERS: StickerDef[] = [
   },
   {
     id: 'stk_ship',
-    label: 'Deploy амжилттай',
-    subtitle: 'Production руу орлоо',
+    label: 'Байршуулалт амжилттай',
+    subtitle: 'Үндсэн орчинд байршууллаа',
     bg: '#1c7c4a',
     accent: '#6ee7a8',
     emoji: '🚀',
@@ -77,7 +77,7 @@ export const STICKERS: StickerDef[] = [
   },
   {
     id: 'stk_focus',
-    label: 'Deep Work',
+    label: 'Гүн төвлөрөл',
     subtitle: 'Төвлөрч сууж байна',
     bg: '#4b3b75',
     accent: '#c4b5fd',
