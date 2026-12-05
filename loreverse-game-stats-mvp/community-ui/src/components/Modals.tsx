@@ -23,6 +23,7 @@ import type {
   UserProfile,
 } from '../types';
 import { UserAvatar } from './UserAvatar';
+import { localizedErrorMessage } from '../utils/format';
 
 /* Shared backdrop wrapper */
 const ModalFrame: React.FC<{
@@ -112,7 +113,7 @@ export const CreateServerModal: React.FC<{
             await onCreate(name.trim(), SERVER_COLORS[colorIdx], desc.trim(), iconFile, bannerFile);
             onClose();
           } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : 'Сервер үүсгэж чадсангүй.');
+            setSubmitError(localizedErrorMessage(error, 'Сервер үүсгэж чадсангүй.'));
           } finally { setCreating(false); }
         }}
       >
@@ -1169,7 +1170,7 @@ export const ServerAdminModal: React.FC<{
     try {
       setMembers(await onLoadMembers(server.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Гишүүдийн жагсаалт ачаалж чадсангүй.');
+      setError(localizedErrorMessage(e, 'Гишүүдийн жагсаалт ачаалж чадсангүй.'));
     } finally {
       setLoading(false);
     }
@@ -1184,7 +1185,7 @@ export const ServerAdminModal: React.FC<{
       await onSetRole(server.id, userId, role);
       await refreshMembers();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Эрх өөрчилж чадсангүй.');
+      setError(localizedErrorMessage(e, 'Эрх өөрчилж чадсангүй.'));
     } finally {
       setSavingUserId(null);
     }
@@ -1275,7 +1276,7 @@ export const ServerSettingsModal: React.FC<{
   useEffect(() => { if (!bannerFile) return; const url = URL.createObjectURL(bannerFile); setBannerPreview(url); return () => URL.revokeObjectURL(url); }, [bannerFile]);
   return (
     <ModalFrame onClose={onClose} maxWidth="max-w-[560px]">
-      <form onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { await onSave(name.trim(), description.trim(), iconFile, bannerFile); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'Серверийн тохиргоо хадгалж чадсангүй.'); } finally { setSaving(false); } }}>
+      <form onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { await onSave(name.trim(), description.trim(), iconFile, bannerFile); onClose(); } catch (e) { setError(localizedErrorMessage(e, 'Серверийн тохиргоо хадгалж чадсангүй.')); } finally { setSaving(false); } }}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--dc-divider)]">
           <h2 className="font-display font-bold text-[17px] text-[var(--dc-text-primary)]">Серверийн тохиргоо</h2>
           <button type="button" onClick={onClose} aria-label="Хаах" className="text-[var(--dc-text-muted)]"><X className="w-4 h-4" /></button>
