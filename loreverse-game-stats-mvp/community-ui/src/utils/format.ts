@@ -85,3 +85,15 @@ export function statusLabel(status: 'online' | 'idle' | 'dnd' | 'offline'): stri
       return 'Офлайн';
   }
 }
+
+
+/** Keep unexpected backend/network errors from leaking English text into the Mongolian UI. */
+export function localizedErrorMessage(error: unknown, fallback: string): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : '';
+  return /[А-Яа-яЁёӨөҮү]/.test(message) ? message : fallback;
+}
