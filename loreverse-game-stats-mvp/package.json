@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc && npm --prefix community-ui install --include=dev --no-audit --no-fund && npm --prefix community-ui run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-ui', { recursive: true }); await cp('community-ui/dist', 'public/community-ui', { recursive: true });\" && npm --prefix ../tenger-community-import install --include=dev --no-audit --no-fund && npm --prefix ../tenger-community-import run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-app', { recursive: true }); await cp('../tenger-community-import/dist', 'public/community-app', { recursive: true });\"",
+    "build": "tsc && npm --prefix community-ui install --include=dev --no-audit --no-fund && npm --prefix community-ui run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-ui', { recursive: true }); await cp('community-ui/dist', 'public/community-ui', { recursive: true });\" && node scripts/build-mongol-discord-web.mjs",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.js"
