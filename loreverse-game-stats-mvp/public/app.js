@@ -330,6 +330,42 @@
       badge.textContent = user ? `Нэвтэрсэн: ${label}` : "";
     }
     $("my-listings-panel").hidden = !user;
+    const wordpressSyncButton = $("wordpress-sync-btn");
+    if (wordpressSyncButton) wordpressSyncButton.hidden = !user;
+  }
+
+  async function syncWordPressDrafts() {
+    const button = $("wordpress-sync-btn");
+    if (!state.session?.access_token || !state.supabase) {
+      showGlobalNotice("WordPress синк хийхийн тулд LOREVERSE бүртгэлээрээ нэвтэрнэ үү.", "warn");
+      return;
+    }
+    if (button?.dataset.busy === "1") return;
+    if (button) { button.dataset.busy = "1"; button.disabled = true; button.textContent = "Синк хийж байна…"; }
+    try {
+      const { data, error } = await state.supabase.functions.invoke("wordpress-draft-sync", { body: {} });
+      if (error) {
+        let detail = error.message || "Edge Function хүсэлт амжилтгүй боллоо.";
+        try {
+          const payload = await error.context?.json?.();
+          if (payload?.error) detail = payload.error;
+          else if (payload?.message) detail = payload.message;
+        } catch {}
+        throw new Error(detail);
+      }
+      const results = Array.isArray(data?.results) ? data.results : [];
+      const synced = results.filter(item => item.status === "synced").length;
+      const failed = results.filter(item => item.status === "failed").length;
+      const skipped = results.filter(item => item.status === "skipped" || item.status === "skipped_busy").length;
+      showGlobalNotice(`WordPress синк дууслаа: ${synced} Draft амжилттай, ${failed} алдаа, ${skipped} алгассан. Нийт боловсруулсан: ${data?.processed ?? results.length}.`, failed ? "warn" : "ok");
+      console.info("WordPress draft sync result:", data);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "WordPress синк амжилтгүй боллоо.";
+      showGlobalNotice("WordPress синк амжилтгүй: " + message, "error");
+      console.error("WordPress draft sync failed:", error);
+    } finally {
+      if (button) { button.dataset.busy = "0"; button.disabled = false; button.textContent = "WordPress синк"; }
+    }
   }
 
   function renderDashboardCatalogPreview() {
@@ -2789,6 +2825,9 @@
         onNavigate: sec => switchSection(sec)
       });
     }
+
+    const wordpressSyncButton = $("wordpress-sync-btn");
+    if (wordpressSyncButton) wordpressSyncButton.onclick = syncWordPressDrafts;
 
     document.querySelectorAll("[data-section]").forEach(btn => {
       btn.onclick = () => switchSection(btn.dataset.section);
