@@ -8,7 +8,10 @@
     "build": "tsc && npm --prefix community-ui install --include=dev --no-audit --no-fund && npm --prefix community-ui run build && node --input-type=module -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('public/community-ui', { recursive: true }); await cp('community-ui/dist', 'public/community-ui', { recursive: true });\" && node scripts/build-mongol-discord-web.mjs",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:types": "wrangler types"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
@@ -24,6 +27,7 @@
     "@types/node": "^22.13.4",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
-    "@types/ws": "^8.5.13"
+    "@types/ws": "^8.5.13",
+    "wrangler": "^4.0.0"
   }
 }
