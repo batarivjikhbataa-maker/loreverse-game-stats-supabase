@@ -25,7 +25,7 @@ function corsHeaders(request: Request): Headers {
     headers.set("vary", "Origin");
   }
   headers.set("access-control-allow-headers", "authorization, content-type");
-  headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+  headers.set("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
   return headers;
 }
 
@@ -45,6 +45,97 @@ async function getAuthenticatedUser(request: Request, env: Env): Promise<{ id: s
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function handleSocialProfile(request: Request, env: Env): Promise<Response> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+    return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
+  }
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Нэвтрэх шаардлагатай." }, 401);
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Профайлын мэдээлэл буруу байна." }, 400);
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400);
+  }
+
+  const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 60) : "";
+  const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim().slice(0, 1000) : "";
+  const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 400) : "";
+  const country = typeof body.country === "string" ? body.country.trim().slice(0, 80) : "";
+  const isPublic = body.isPublic === true;
+  const hasPresenceUpdate = Object.prototype.hasOwnProperty.call(body, "presenceStatus");
+  const presenceValues = ["auto", "online", "away", "dnd", "playing", "invisible"];
+  const presenceStatus = presenceValues.includes(String(body.presenceStatus)) ? String(body.presenceStatus) : null;
+  const playingGameId = typeof body.playingGameId === "string" ? body.playingGameId.trim().slice(0, 60) : "";
+  const playingGameName = typeof body.playingGameName === "string" ? body.playingGameName.trim().slice(0, 80) : "";
+
+  if (displayName.length < 2) return json({ error: "Тоглогчийн нэр дор хаяж 2 тэмдэгт байна." }, 400);
+  if (hasPresenceUpdate && !presenceStatus) return json({ error: "Онлайн төлөв буруу байна." }, 400);
+  if (presenceStatus === "playing" && (!playingGameId || !playingGameName)) {
+    return json({ error: "Тоглож буй тоглоомоо сонгоно уу." }, 400);
+  }
+  if (avatarUrl) {
+    try {
+      const parsed = new URL(avatarUrl);
+      const expectedOrigin = new URL(env.SUPABASE_URL).origin;
+      if (parsed.origin === expectedOrigin) {
+        const publicMarker = "/storage/v1/object/public/game-assets/";
+        const privateMarker = "/storage/v1/object/authenticated/game-assets/";
+        const marker = parsed.pathname.startsWith(publicMarker) ? publicMarker
+          : parsed.pathname.startsWith(privateMarker) ? privateMarker : null;
+        if (marker && parsed.pathname.slice(marker.length).split("/")[0] !== user.id) {
+          return json({ error: "Аватар зургийн холбоос зөвшөөрөгдөхгүй байна." }, 400);
+        }
+      }
+    } catch {
+      return json({ error: "Аватар зургийн холбоос зөвшөөрөгдөхгүй байна." }, 400);
+    }
+  }
+
+  const profilePatch: Record<string, unknown> = {
+    user_id: user.id,
+    display_name: displayName,
+    avatar_url: avatarUrl,
+    bio,
+    country,
+    is_public: isPublic,
+    updated_at: new Date().toISOString()
+  };
+  if (hasPresenceUpdate) {
+    profilePatch.presence_status = presenceStatus;
+    profilePatch.playing_game_id = playingGameId;
+    profilePatch.playing_game_name = playingGameName;
+  }
+
+  const query = new URLSearchParams({
+    on_conflict: "user_id",
+    select: "user_id,display_name,avatar_url,bio,country,is_public,presence_status,playing_game_id,playing_game_name"
+  });
+  const response = await fetch(new URL(`/rest/v1/user_profiles?${query.toString()}`, env.SUPABASE_URL), {
+    method: "POST",
+    headers: {
+      apikey: env.SUPABASE_ANON_KEY,
+      authorization,
+      "content-type": "application/json",
+      accept: "application/vnd.pgrst.object+json",
+      prefer: "resolution=merge-duplicates,return=representation"
+    },
+    body: JSON.stringify(profilePatch)
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    return json({ error: detail || "Профайл хадгалахад алдаа гарлаа." }, response.status >= 500 ? 502 : 400);
+  }
+  return json({ profile: await response.json() });
 }
 
 async function handleStatsList(request: Request, env: Env): Promise<Response> {
@@ -392,6 +483,15 @@ export default {
         const failed = json({ error: "Showcase үйлчилгээтэй холбогдож чадсангүй. Дараа дахин оролдоно уу." }, 502);
         headers.forEach((value, key) => failed.headers.set(key, value));
         return failed;
+      }
+    }
+    if (url.pathname === "/api/profiles/social-profile" && request.method === "PUT") {
+      try {
+        const response = await handleSocialProfile(request, env);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch {
+        return json({ error: "Профайл хадгалахад серверийн алдаа гарлаа." }, 502);
       }
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
