@@ -190,7 +190,7 @@ test("caches successful showcase lookups with private cache headers", async () =
 
 test("preserves Enka showcase error status mapping", async () => {
   const originalFetch = globalThis.fetch;
-  const statuses = [404, 429, 424, 400, 503];
+  const statuses = [404, 429, 424, 400, 405];
   globalThis.fetch = async (input) => {
     const uid = String(input).match(/uid\/(\d+)\//)?.[1];
     const index = Number(uid?.slice(-1)) - 1;
