@@ -459,6 +459,327 @@ async function handleManualStats(request: Request, env: Env): Promise<Response> 
   } }, 201);
 }
 
+
+const GENSHIN_CATALOG_TYPES = ["characters", "weapons", "artifacts", "materials", "enemies"];
+let genshinCharacterAssetsCache: {
+  expiresAt: number;
+  body: Record<string, { iconName?: string; sideIconName?: string }>;
+} | null = null;
+
+
+const genshinCatalogCache = new Map<string, { expiresAt: number; body: unknown }>();
+const GENSHIN_CACHE_TTL_MS = 5 * 60 * 1000;
+const GENSHIN_CACHE_MAX_ENTRIES = 200;
+const GENSHIN_UPSTREAM_TIMEOUT_MS = 20_000;
+
+function genshinSlug(value: string): string {
+  return value.trim().toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function cacheGenshinCatalog(key: string, body: unknown): void {
+  genshinCatalogCache.delete(key);
+  genshinCatalogCache.set(key, { body, expiresAt: Date.now() + GENSHIN_CACHE_TTL_MS });
+  while (genshinCatalogCache.size > GENSHIN_CACHE_MAX_ENTRIES) {
+    const oldestKey = genshinCatalogCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    genshinCatalogCache.delete(oldestKey);
+  }
+}
+
+function getCachedGenshinCatalog(key: string): unknown | null {
+  const cached = genshinCatalogCache.get(key);
+  if (!cached) return null;
+  if (cached.expiresAt <= Date.now()) {
+    genshinCatalogCache.delete(key);
+    return null;
+  }
+  // Refresh insertion order so the cache behaves as a bounded LRU.
+  genshinCatalogCache.delete(key);
+  genshinCatalogCache.set(key, cached);
+  return cached.body;
+}
+
+async function fetchGenshinJson(
+  url: string,
+  timeoutMs = GENSHIN_UPSTREAM_TIMEOUT_MS,
+  allowTextPlain = false
+): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { accept: "application/json", "user-agent": "LOREVERSE-Game-Stats/1.0" },
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (response.status === 404) {
+        const error = new Error("Genshin мэдээлэл олдсонгүй") as Error & { status?: number };
+        error.status = 404;
+        throw error;
+      }
+      if (!response.ok) {
+        const error = new Error("Genshin upstream unavailable") as Error & { status?: number };
+        error.status = response.status === 429 || response.status >= 500 ? 503 : 502;
+        throw error;
+      }
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().includes("application/json") &&
+          !(allowTextPlain && contentType.toLowerCase().includes("text/plain"))) {
+        const error = new Error("Genshin upstream returned non-JSON data") as Error & { status?: number };
+        error.status = 502;
+        throw error;
+      }
+      const body: unknown = await response.json();
+      if (JSON.stringify(body).length > 1_500_000) {
+        const error = new Error("Genshin upstream response is too large") as Error & { status?: number };
+        error.status = 502;
+        throw error;
+      }
+      return body;
+    } catch (error) {
+      lastError = error;
+      const status = Number((error as { status?: number }).status) || 0;
+      if (status === 404 || (status > 0 && status < 500 && status !== 429) || attempt === 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Genshin upstream unavailable");
+}
+
+async function fetchGenshinDbNames(type: string): Promise<string[]> {
+  const params = new URLSearchParams({
+    query: "names",
+    matchCategories: "true",
+    queryLanguages: "english",
+    resultLanguage: "english"
+  });
+  const body = await fetchGenshinJson(
+    "https://genshin-db-api.vercel.app/api/v5/" + encodeURIComponent(type) + "?" + params.toString(),
+    12_000
+  );
+  if (!Array.isArray(body) || body.length > 5000 ||
+      !body.every(item => typeof item === "string" && item.trim().length > 0)) {
+    throw new Error("genshin-db catalog response invalid");
+  }
+  return body as string[];
+}
+
+async function fetchGenshinGithubCatalog(type: string): Promise<string[]> {
+  const url = "https://api.github.com/repos/genshindev/api/contents/assets/data/" +
+    encodeURIComponent(type) + "?ref=mistress";
+  const body = await fetchGenshinJson(url, 12_000);
+  if (!Array.isArray(body)) throw new Error("GitHub catalog response invalid");
+  return body
+    .filter((entry): entry is { name: string; type: string } =>
+      !!entry && typeof entry === "object" &&
+      typeof (entry as { name?: unknown }).name === "string" &&
+      (entry as { type?: unknown }).type === "dir")
+    .map(entry => entry.name)
+    .filter(name => /^[a-z0-9-]{1,100}$/.test(name))
+    .sort();
+}
+
+function genshinCatalogResponse(body: unknown): Response {
+  const response = json(body);
+  response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
+  return response;
+}
+
+async function handleGenshinCatalog(_request: Request, type: string): Promise<Response> {
+  if (!GENSHIN_CATALOG_TYPES.includes(type)) {
+    return json({ error: "Дэмжигдээгүй каталогийн төрөл байна" }, 400);
+  }
+  const cached = getCachedGenshinCatalog(type);
+  if (cached !== null) return genshinCatalogResponse(cached);
+
+  const sources: string[] = [];
+  const nameSets: string[][] = [];
+  try {
+    const body = await fetchGenshinJson("https://genshin.jmp.blue/" + encodeURIComponent(type));
+    if (!Array.isArray(body) || body.length > 5000 ||
+        !body.every(item => typeof item === "string" && item.trim().length > 0)) {
+      throw new Error("genshindev catalog response invalid");
+    }
+    nameSets.push(body as string[]);
+    sources.push("genshindev/api");
+  } catch { /* Continue through the same fallback chain as Express. */ }
+
+  if (!nameSets.length) {
+    try {
+      const names = await fetchGenshinGithubCatalog(type);
+      nameSets.push(names);
+      sources.push("genshindev/api-github");
+    } catch { /* genshin-db may still provide the catalog. */ }
+  }
+
+  try {
+    const names = await fetchGenshinDbNames(type);
+    nameSets.push(names);
+    sources.push("genshin-db");
+  } catch { /* Keep a valid catalog from an earlier source. */ }
+
+  if (!nameSets.length) {
+    return json({ error: "Genshin каталогийн эх сурвалжууд түр боломжгүй байна" }, 503);
+  }
+
+  const items = [...new Set(nameSets.flatMap(names => names.map(genshinSlug))
+    .filter(item => /^[a-z0-9-]{1,100}$/.test(item)))].sort();
+  const body = {
+    gameId: "genshin-impact",
+    type,
+    source: {
+      name: sources.join(" + "),
+      urls: ["https://github.com/theBowja/genshin-db", "https://github.com/theBowja/genshin-db-api", "https://github.com/genshindev/api"],
+      kind: "community",
+      official: false
+    },
+    count: items.length,
+    items
+  };
+  cacheGenshinCatalog(type, body);
+  return genshinCatalogResponse(body);
+}
+
+async function handleGenshinCatalogDetail(type: string, slug: string): Promise<Response> {
+  if (!GENSHIN_CATALOG_TYPES.includes(type)) {
+    return json({ error: "Дэмжигдээгүй каталогийн төрөл байна" }, 400);
+  }
+  if (!/^[a-z0-9-]{1,100}$/.test(slug)) {
+    return json({ error: "Нэршлийн формат буруу байна" }, 400);
+  }
+  const cacheKey = type + "/" + slug;
+  const cached = getCachedGenshinCatalog(cacheKey);
+  if (cached !== null) return genshinCatalogResponse(cached);
+
+  let primary: Record<string, unknown> | null = null;
+  let primarySource = "genshindev/api";
+  try {
+    const body = await fetchGenshinJson(
+      "https://genshin.jmp.blue/" + encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "?lang=en"
+    );
+    if (body && typeof body === "object" && !Array.isArray(body)) primary = body as Record<string, unknown>;
+  } catch {
+    // Express falls back to the maintained GitHub JSON only when the primary API fails.
+    try {
+      const body = await fetchGenshinJson(
+        "https://raw.githubusercontent.com/genshindev/api/mistress/assets/data/" +
+        encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "/en.json",
+        12_000,
+        true
+      );
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        primary = body as Record<string, unknown>;
+        primarySource = "genshindev/api-github";
+      }
+    } catch { /* genshin-db may still resolve this item. */ }
+  }
+
+  let structured: Record<string, unknown> | null = null;
+  try {
+    const names = await fetchGenshinDbNames(type);
+    const canonicalName = names.find(name => genshinSlug(name) === slug);
+    if (canonicalName) {
+      const params = new URLSearchParams({
+        query: canonicalName,
+        dumpResult: "true",
+        queryLanguages: "english",
+        resultLanguage: "english"
+      });
+      const body = await fetchGenshinJson(
+        "https://genshin-db-api.vercel.app/api/v5/" + encodeURIComponent(type) + "?" + params.toString(),
+        12_000
+      );
+      const result = body && typeof body === "object" && !Array.isArray(body)
+        ? (body as { result?: unknown }).result : null;
+      if (result && typeof result === "object" && !Array.isArray(result)) {
+        structured = result as Record<string, unknown>;
+      }
+    }
+  } catch { /* Preserve valid primary or GitHub data. */ }
+
+  if (!primary && !structured) {
+    return json({ error: "Энэ мэдээлэл эх сурвалжуудаас олдсонгүй эсвэл түр боломжгүй байна" }, 503);
+  }
+
+  // Match Express precedence: primary (or its GitHub fallback), then genshin-db.
+  const data = { ...(primary || {}), ...(structured || {}) };
+  const sourceNames = [
+    structured ? "genshin-db" : null,
+    primary ? primarySource : null
+  ].filter(Boolean);
+  const body = {
+    gameId: "genshin-impact", type, slug, language: "en",
+    source: {
+      name: sourceNames.join(" + "),
+      urls: ["https://github.com/theBowja/genshin-db", "https://github.com/theBowja/genshin-db-api", "https://github.com/genshindev/api"],
+      kind: "community", official: false
+    },
+    data
+  };
+  cacheGenshinCatalog(cacheKey, body);
+  return genshinCatalogResponse(body);
+}
+
+async function handleGenshinCharacterAssets(request: Request): Promise<Response> {
+  const ids = String(new URL(request.url).searchParams.get("ids") || "")
+    .split(",").map(value => value.trim())
+    .filter(value => /^\d{5,12}$/.test(value)).slice(0, 8);
+  if (!ids.length) return json({ error: "Дүрийн ID шаардлагатай." }, 400);
+
+  try {
+    if (!genshinCharacterAssetsCache || genshinCharacterAssetsCache.expiresAt <= Date.now()) {
+      const response = await fetch(
+        "https://raw.githubusercontent.com/sirilerklab/EnkaNetwork.py/master/enkanetwork/assets/data/characters.json",
+        { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10_000) }
+      );
+      if (!response.ok) throw new Error("Enka дүрийн asset сан түр боломжгүй байна.");
+      const body: unknown = await response.json();
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        throw new Error("Дүрийн asset сангийн бүтэц буруу байна.");
+      }
+      const map: Record<string, { iconName?: string; sideIconName?: string }> = {};
+      for (const [id, value] of Object.entries(body as Record<string, unknown>)) {
+        if (!value || typeof value !== "object") continue;
+        const item = value as { iconName?: unknown; sideIconName?: unknown };
+        const iconName = typeof item.iconName === "string" ? item.iconName : undefined;
+        const sideIconName = typeof item.sideIconName === "string" ? item.sideIconName : undefined;
+        if (iconName || sideIconName) map[id] = { iconName, sideIconName };
+      }
+      genshinCharacterAssetsCache = { body: map, expiresAt: Date.now() + 6 * 60 * 60 * 1000 };
+    }
+
+    const assets: Record<string, { iconName: string; sideIconName: string }> = {};
+    for (const id of ids) {
+      if (id === "10000117") {
+        assets[id] = {
+          iconName: "UI_AvatarIcon_MannequinBoy",
+          sideIconName: "UI_AvatarIcon_MannequinBoy"
+        };
+        continue;
+      }
+      const base = genshinCharacterAssetsCache.body[id];
+      const variants = Object.keys(genshinCharacterAssetsCache.body).filter(key => key.startsWith(id + "-"));
+      const variant = genshinCharacterAssetsCache.body[id + "-501"] ||
+        genshinCharacterAssetsCache.body[id + "-701"] ||
+        variants.map(key => genshinCharacterAssetsCache!.body[key])
+          .find(value => value.iconName || value.sideIconName);
+      const asset = base || variant;
+      if (asset) assets[id] = {
+        iconName: asset.iconName || asset.sideIconName || "",
+        sideIconName: asset.sideIconName || asset.iconName || ""
+      };
+    }
+    const response = json({ assets });
+    response.headers.set("cache-control", "public, max-age=3600, stale-while-revalidate=21600");
+    return response;
+  } catch {
+    return json({ error: "Дүрийн зургийн мэдээллийг түр татаж чадсангүй." }, 503);
+  }
+}
+
 async function handleAiChat(request: Request, env: Env): Promise<Response> {
   if (!env.OPENAI_API_KEY) {
     return json({ error: "LOREVERSE AI тохиргоо хийгдээгүй байна." }, 503);
@@ -605,6 +926,42 @@ export default {
     }
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "LOREVERSE GAME", authProvider: "supabase", runtime: "cloudflare-workers", supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY), aiConfigured: Boolean(env.OPENAI_API_KEY), environment: "cloudflare" });
+    }
+    if (url.pathname === "/api/genshin/status" && request.method === "GET") {
+      const response = json({
+        gameId: "genshin-impact",
+        source: "community-fallback-chain",
+        sourceType: "community",
+        sourceCandidates: ["genshindev/api", "genshin-db-api"],
+        official: false,
+        livePlayerData: false,
+        cacheTtlSeconds: 600,
+        supportedCatalogs: GENSHIN_CATALOG_TYPES
+      });
+      response.headers.set("cache-control", "no-store");
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
+    }
+    const genshinCatalogParts = url.pathname.startsWith("/api/genshin/catalog/")
+      ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
+    const genshinCatalogMatch = genshinCatalogParts.length === 1 && genshinCatalogParts[0] ? genshinCatalogParts : null;
+    if (genshinCatalogMatch && request.method === "GET") {
+      const response = await handleGenshinCatalog(request, genshinCatalogMatch[0]);
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
+    }
+    const genshinDetailParts = url.pathname.startsWith("/api/genshin/catalog/")
+      ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
+    const genshinDetailMatch = genshinDetailParts.length === 2 && genshinDetailParts.every(Boolean) ? genshinDetailParts : null;
+    if (genshinDetailMatch && request.method === "GET") {
+      const response = await handleGenshinCatalogDetail(genshinDetailMatch[0], genshinDetailMatch[1]);
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
+    }
+    if (url.pathname === "/api/genshin/character-assets" && request.method === "GET") {
+      const response = await handleGenshinCharacterAssets(request);
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
     }
     if (url.pathname.startsWith("/api/genshin/showcase/") && request.method === "GET") {
       const uid = url.pathname.slice("/api/genshin/showcase/".length);
