@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../worker/index.ts";
+
+const env = {
+  ASSETS: { fetch: async () => new Response("asset") },
+  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_ANON_KEY: "test-anon-key",
+  OPENAI_API_KEY: ""
+};
+
+function jsonResponse(body, status = 200, contentType = "application/json") {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": contentType }
+  });
+}
+
+async function call(path) {
+  return worker.fetch(new Request("https://loreverse.test" + path), env);
+}
+
+test("rejects unsupported Genshin catalog types", async () => {
+  const response = await call("/api/genshin/catalog/not-a-catalog");
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Дэмжигдээгүй/);
+});
+
+test("serves a primary catalog response and caches it", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls += 1;
+    if (url === "https://genshin.jmp.blue/weapons") {
+      return jsonResponse(["A Thousand Floating Dreams", "Favonius Sword"]);
+    }
+    if (url.includes("genshin-db-api.vercel.app")) {
+      return jsonResponse(["Favonius Sword", "Skyward Blade"]);
+    }
+    throw new Error("Unexpected upstream: " + url);
+  };
+
+  try {
+    const first = await call("/api/genshin/catalog/weapons");
+    assert.equal(first.status, 200);
+    const body = await first.json();
+    assert.equal(body.gameId, "genshin-impact");
+    assert.equal(body.type, "weapons");
+    assert.equal(body.source.official, false);
+    assert.deepEqual(body.items, ["a-thousand-floating-dreams", "favonius-sword", "skyward-blade"]);
+    assert.equal(body.count, 3);
+    assert.match(first.headers.get("cache-control"), /max-age=300/);
+
+    const callsAfterFirst = calls;
+    const second = await call("/api/genshin/catalog/weapons");
+    assert.equal(second.status, 200);
+    assert.deepEqual((await second.json()).items, body.items);
+    assert.equal(calls, callsAfterFirst, "cached request must not call upstream providers");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("uses GitHub raw text/plain detail fallback and merges genshin-db fields", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requested.push(url);
+    if (url.startsWith("https://genshin.jmp.blue/characters/albedo")) {
+      return jsonResponse({ error: "not found" }, 404);
+    }
+    if (url === "https://raw.githubusercontent.com/genshindev/api/mistress/assets/data/characters/albedo/en.json") {
+      return jsonResponse({ name: "Albedo", description: "GitHub description", sourceOnly: true }, 200, "text/plain");
+    }
+    if (url.includes("query=names")) return jsonResponse(["Albedo"]);
+    if (url.includes("dumpResult=true")) {
+      return jsonResponse({ result: { name: "Albedo from DB", rarity: 5 } });
+    }
+    throw new Error("Unexpected upstream: " + url);
+  };
+
+  try {
+    const response = await call("/api/genshin/catalog/characters/albedo");
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.slug, "albedo");
+    assert.equal(body.source.official, false);
+    assert.equal(body.data.name, "Albedo from DB", "genshin-db fields take merge precedence");
+    assert.equal(body.data.description, "GitHub description");
+    assert.equal(body.data.sourceOnly, true);
+    assert.equal(body.data.rarity, 5);
+    assert.ok(requested.some(url => url.includes("raw.githubusercontent.com/genshindev/api")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("returns 503 when every catalog provider fails", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonResponse({ error: "unavailable" }, 404);
+
+  try {
+    const response = await call("/api/genshin/catalog/enemies");
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /эх сурвалжууд/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
