@@ -472,7 +472,7 @@ const genshinCatalogCache = new Map<string, { expiresAt: number; body: unknown }
 function genshinSlug(value: string): string {
   return value.trim().toLowerCase()
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -865,13 +865,17 @@ export default {
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;
     }
-    const genshinCatalogMatch = url.pathname.match(/^\\/api\\/genshin\\/catalog\\/([^/]+)$/);
+    const genshinCatalogParts = url.pathname.startsWith("/api/genshin/catalog/")
+      ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
+    const genshinCatalogMatch = genshinCatalogParts.length === 1 && genshinCatalogParts[0] ? genshinCatalogParts : null;
     if (genshinCatalogMatch && request.method === "GET") {
       const response = await handleGenshinCatalog(request, genshinCatalogMatch[1]);
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;
     }
-    const genshinDetailMatch = url.pathname.match(/^\\/api\\/genshin\\/catalog\\/([^/]+)\\/([^/]+)$/);
+    const genshinDetailParts = url.pathname.startsWith("/api/genshin/catalog/")
+      ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
+    const genshinDetailMatch = genshinDetailParts.length === 2 && genshinDetailParts.every(Boolean) ? genshinDetailParts : null;
     if (genshinDetailMatch && request.method === "GET") {
       const response = await handleGenshinCatalogDetail(genshinDetailMatch[1], genshinDetailMatch[2]);
       headers.forEach((value, key) => response.headers.set(key, value));
