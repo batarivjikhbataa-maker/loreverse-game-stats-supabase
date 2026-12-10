@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Send, Mic, MicOff, Volume2, VolumeX, X, Sparkles, RotateCcw } from 'lucide-react';
 
 declare global { interface Window { loreverseGetAccessToken?: () => string | null } }
-import { Send, Mic, MicOff, Volume2, VolumeX, X, Sparkles, RotateCcw } from 'lucide-react';
 
 type ChatLine = { role: 'user' | 'assistant'; content: string };
 type RecognitionResult = { results: ArrayLike<{ 0: { transcript: string } }> };
@@ -87,7 +87,7 @@ export function LoreverseAiAssistant() {
   const send = async () => {
     const message = draft.trim();
     if (!message || busy) return;
-    const token = window.loreverseGetAccessToken?.() ?? null;
+    const token = window.parent.loreverseGetAccessToken?.() ?? window.loreverseGetAccessToken?.() ?? null;
     if (!token) {
       setError('AI ашиглахын тулд эхлээд LOREVERSE аккаунтаараа нэвтэрнэ үү.');
       return;
