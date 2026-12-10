@@ -352,7 +352,7 @@ export default {
     }
     if (url.pathname.startsWith("/api/genshin/showcase/") && request.method === "GET") {
       const uid = url.pathname.slice("/api/genshin/showcase/".length);
-      if (!/^\\d{9,10}$/.test(uid)) {
+      if (!/^\d{9,10}$/.test(uid)) {
         const invalid = json({ error: "UID нь 9–10 оронтой тоо байх ёстой." }, 400);
         headers.forEach((value, key) => invalid.headers.set(key, value));
         return invalid;
