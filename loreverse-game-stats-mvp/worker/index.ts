@@ -503,7 +503,11 @@ function getCachedGenshinCatalog(key: string): unknown | null {
   return cached.body;
 }
 
-async function fetchGenshinJson(url: string, timeoutMs = GENSHIN_UPSTREAM_TIMEOUT_MS): Promise<unknown> {
+async function fetchGenshinJson(
+  url: string,
+  timeoutMs = GENSHIN_UPSTREAM_TIMEOUT_MS,
+  allowTextPlain = false
+): Promise<unknown> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -522,7 +526,8 @@ async function fetchGenshinJson(url: string, timeoutMs = GENSHIN_UPSTREAM_TIMEOU
         throw error;
       }
       const contentType = response.headers.get("content-type") || "";
-      if (!contentType.toLowerCase().includes("application/json")) {
+      if (!contentType.toLowerCase().includes("application/json") &&
+          !(allowTextPlain && contentType.toLowerCase().includes("text/plain"))) {
         const error = new Error("Genshin upstream returned non-JSON data") as Error & { status?: number };
         error.status = 502;
         throw error;
@@ -662,7 +667,8 @@ async function handleGenshinCatalogDetail(type: string, slug: string): Promise<R
       const body = await fetchGenshinJson(
         "https://raw.githubusercontent.com/genshindev/api/mistress/assets/data/" +
         encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "/en.json",
-        12_000
+        12_000,
+        true
       );
       if (body && typeof body === "object" && !Array.isArray(body)) {
         primary = body as Record<string, unknown>;
