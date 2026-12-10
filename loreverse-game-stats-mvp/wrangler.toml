@@ -1,0 +1,17 @@
+name = "loreverse-game-stats"
+main = "worker/index.ts"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "AI_RATE_LIMITER"
+class_name = "AiRateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AiRateLimiter"]
