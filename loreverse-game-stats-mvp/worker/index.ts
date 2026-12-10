@@ -431,6 +431,64 @@ async function handleLibrary(request: Request, env: Env, id?: string): Promise<R
   return json({ error: "API route олдсонгүй." }, 404);
 }
 
+function mapLibraryRow(row: Record<string, unknown>) {
+  return { id:row.id,userId:row.user_id,gameId:row.game_id,gameTitle:row.game_title,genre:row.genre,platform:row.platform,
+    playerIdentifier:row.player_identifier??"",status:row.status,notes:row.notes??"",steamAppId:row.steam_app_id??null,
+    playtimeMinutes:Number(row.playtime_minutes??0),playtime2WeeksMinutes:Number(row.playtime_2weeks_minutes??0),
+    imageUrl:row.image_url??"",sourceType:row.source_type??"manual",createdAt:row.created_at,updatedAt:row.updated_at };
+}
+async function handleLibraryRoutes(request:Request,env:Env,itemId:string|null):Promise<Response>{
+  if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY)return json({error:"Supabase тохиргоо дутуу байна."},503);
+  const authorization=request.headers.get("authorization")||"";
+  if(!authorization.startsWith("Bearer "))return json({error:"Нэвтрэх шаардлагатай."},401);
+  const user=await getAuthenticatedUser(request,env);
+  if(!user)return json({error:"Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна."},401);
+  const headers={apikey:env.SUPABASE_ANON_KEY,authorization,accept:"application/json"};
+  const base=new URL("/rest/v1/game_library",env.SUPABASE_URL);
+  const statuses=["playing","completed","paused","wishlist"],platforms=["PC","Mobile","Console","Cross-Platform","Web"];
+  const validId=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+  const readBody=async():Promise<Record<string,unknown>|null>=>{try{const v:unknown=await request.json();return v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;}catch{return null;}};
+  const field=(body:Record<string,unknown>,key:string,max:number,required=false)=>{const v=body[key];if(v===undefined&&!required)return undefined;if(typeof v!=="string")return null;const s=v.trim();return s.length<=max&&(!required||s.length>0)?s:null;};
+  if(request.method==="GET"&&!itemId){
+    const u=new URL(request.url),q=new URLSearchParams({select:"*",user_id:`eq.${user.id}`,order:"created_at.desc",limit:"200"});
+    const term=(u.searchParams.get("q")||"").trim().slice(0,80).replace(/[,()%]/g," ").trim(),platform=u.searchParams.get("platform")||"",status=u.searchParams.get("status")||"";
+    if(platform)q.set("platform",`eq.${platform}`);if(status)q.set("status",`eq.${status}`);
+    if(term)q.set("or",`(game_title.ilike.%${term}%,genre.ilike.%${term}%,player_identifier.ilike.%${term}%)`);
+    const r=await fetch(new URL(`${base.pathname}?${q}`,env.SUPABASE_URL),{headers});
+    if(!r.ok)return json({error:await r.text()||"Тоглоомын сан уншихад алдаа гарлаа."},400);
+    const rows=await r.json() as Record<string,unknown>[];return json({games:rows.map(mapLibraryRow)});
+  }
+  if(request.method==="POST"&&!itemId){
+    const b=await readBody();if(!b)return json({error:"Тоглоомын сангийн мэдээлэл буруу байна."},400);
+    const gameId=field(b,"gameId",60,true),gameTitle=field(b,"gameTitle",100,true),genre=field(b,"genre",50,true),playerIdentifier=field(b,"playerIdentifier",80),notes=field(b,"notes",500);
+    const platform=b.platform,status=b.status===undefined?"playing":b.status;
+    if(gameId===null||gameTitle===null||genre===null||playerIdentifier===null||notes===null||!platforms.includes(String(platform))||!statuses.includes(String(status)))return json({error:"Тоглоомын сангийн мэдээлэл буруу байна."},400);
+    const r=await fetch(base,{method:"POST",headers:{...headers,"content-type":"application/json",prefer:"return=representation"},body:JSON.stringify({user_id:user.id,game_id:gameId,game_title:gameTitle,genre,platform,player_identifier:playerIdentifier??"",status,notes:notes??""})});
+    if(!r.ok)return json({error:await r.text()||"Тоглоом хадгалахад алдаа гарлаа."},400);
+    const rows=await r.json() as Record<string,unknown>[];return json({game:mapLibraryRow(rows[0])},201);
+  }
+  if(itemId&&!validId(itemId))return json({error:"Тоглоомын бүртгэлийн ID буруу байна."},400);
+  if(request.method==="PATCH"&&itemId){
+    const b=await readBody();if(!b)return json({error:"Шинэчлэх мэдээлэл буруу байна."},400);
+    const patch:Record<string,unknown>={},fields:[string,string,number][]=[["gameId","game_id",60],["gameTitle","game_title",100],["genre","genre",50],["playerIdentifier","player_identifier",80],["notes","notes",500]];
+    for(const [input,column,max] of fields)if(Object.prototype.hasOwnProperty.call(b,input)){const v=field(b,input,max,input!=="playerIdentifier"&&input!=="notes");if(v===null)return json({error:"Шинэчлэх мэдээлэл буруу байна."},400);patch[column]=v;}
+    if(Object.prototype.hasOwnProperty.call(b,"platform")){if(!platforms.includes(String(b.platform)))return json({error:"Платформ буруу байна."},400);patch.platform=b.platform;}
+    if(Object.prototype.hasOwnProperty.call(b,"status")){if(!statuses.includes(String(b.status)))return json({error:"Төлөв буруу байна."},400);patch.status=b.status;}
+    if(!Object.keys(patch).length)return json({error:"Шинэчлэх мэдээлэл оруулна уу."},400);
+    patch.updated_at=new Date().toISOString();const q=new URLSearchParams({id:`eq.${itemId}`,user_id:`eq.${user.id}`,select:"*"});
+    const r=await fetch(new URL(`${base.pathname}?${q}`,env.SUPABASE_URL),{method:"PATCH",headers:{...headers,"content-type":"application/json",prefer:"return=representation"},body:JSON.stringify(patch)});
+    if(!r.ok)return json({error:await r.text()||"Тоглоом шинэчлэхэд алдаа гарлаа."},400);
+    const rows=await r.json() as Record<string,unknown>[];if(!rows.length)return json({error:"Тоглоом олдсонгүй эсвэл эрх хүрэхгүй байна."},404);return json({game:mapLibraryRow(rows[0])});
+  }
+  if(request.method==="DELETE"&&itemId){
+    const q=new URLSearchParams({id:`eq.${itemId}`,user_id:`eq.${user.id}`,select:"id"});
+    const r=await fetch(new URL(`${base.pathname}?${q}`,env.SUPABASE_URL),{method:"DELETE",headers:{...headers,prefer:"return=representation"}});
+    if(!r.ok)return json({error:await r.text()||"Тоглоом устгахад алдаа гарлаа."},400);
+    const rows=await r.json() as Record<string,unknown>[];if(!rows.length)return json({error:"Тоглоом олдсонгүй эсвэл устгах эрхгүй байна."},404);return new Response(null,{status:204});
+  }
+  return json({error:"API route олдсонгүй."},404);
+}
+
 async function handleStatsList(request: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
@@ -815,6 +873,14 @@ export default {
       } catch {
         return json({ error: "Тоглоомын сангийн хүсэлтийг боловсруулахад серверийн алдаа гарлаа." }, 502);
       }
+    }
+    if (url.pathname === "/api/library" || /^\\/api\\/library\\/[^/]+$/.test(url.pathname)) {
+      try {
+        const itemId = url.pathname === "/api/library" ? null : url.pathname.slice("/api/library/".length);
+        const response = await handleLibraryRoutes(request, env, itemId);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch { return json({ error: "Тоглоомын санг боловсруулахад серверийн алдаа гарлаа." }, 502); }
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
       try {
