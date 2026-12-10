@@ -726,7 +726,7 @@ async function handleGenshinCatalogDetail(type: string, slug: string): Promise<R
 async function handleGenshinCharacterAssets(request: Request): Promise<Response> {
   const ids = String(new URL(request.url).searchParams.get("ids") || "")
     .split(",").map(value => value.trim())
-    .filter(value => /^\\d{5,12}$/.test(value)).slice(0, 8);
+    .filter(value => /^\d{5,12}$/.test(value)).slice(0, 8);
   if (!ids.length) return json({ error: "Дүрийн ID шаардлагатай." }, 400);
 
   try {
