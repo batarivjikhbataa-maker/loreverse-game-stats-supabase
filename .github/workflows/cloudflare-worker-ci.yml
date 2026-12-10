@@ -1,0 +1,31 @@
+name: Cloudflare Worker CI
+
+on:
+  pull_request:
+    paths:
+      - "loreverse-game-stats-mvp/**"
+      - ".github/workflows/cloudflare-worker-ci.yml"
+  push:
+    branches:
+      - feature/cloudflare-workers-migration
+    paths:
+      - "loreverse-game-stats-mvp/**"
+      - ".github/workflows/cloudflare-worker-ci.yml"
+
+jobs:
+  worker-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: loreverse-game-stats-mvp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Build existing app and static assets
+        run: npm run build
+      - name: Validate Cloudflare Worker bundle
+        run: npx wrangler deploy --dry-run
