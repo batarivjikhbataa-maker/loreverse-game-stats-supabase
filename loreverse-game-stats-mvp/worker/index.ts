@@ -126,8 +126,69 @@ export default {
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") return new Response(null, { headers });
+    if (url.pathname === "/api/config" && request.method === "GET") {
+      const supabaseConfigured = Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY);
+      const projectRef = env.SUPABASE_URL
+        ? new URL(env.SUPABASE_URL).hostname.split(".")[0]
+        : null;
+      const response = json({
+        projectRef,
+        supabaseUrl: env.SUPABASE_URL || null,
+        supabaseAnonKey: env.SUPABASE_ANON_KEY || null,
+        supabaseConfigured,
+        publicKeySource: supabaseConfigured ? "cloudflare-worker" : null,
+        missingEnvVars: [
+          ...(!env.SUPABASE_URL ? ["SUPABASE_URL"] : []),
+          ...(!env.SUPABASE_ANON_KEY ? ["SUPABASE_ANON_KEY"] : [])
+        ],
+        invalidEnvVars: [],
+        configIssue: supabaseConfigured ? null : "Supabase public configuration is incomplete",
+        steamStatsApiConfigured: null,
+        steamLinkConfigured: null,
+        riotRsoConfigured: null,
+        riotApiConfigured: null,
+        aiConfigured: Boolean(env.OPENAI_API_KEY)
+      });
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
+    }
+    if (url.pathname === "/api/me" && request.method === "GET") {
+      try {
+        const authorization = request.headers.get("authorization") || "";
+        if (!authorization.startsWith("Bearer ")) {
+          const response = json({ error: "Нэвтрэх шаардлагатай." }, 401);
+          headers.forEach((value, key) => response.headers.set(key, value));
+          return response;
+        }
+        const response = await fetch(new URL("/auth/v1/user", env.SUPABASE_URL), {
+          headers: { apikey: env.SUPABASE_ANON_KEY, authorization }
+        });
+        if (!response.ok) {
+          const denied = json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+          headers.forEach((value, key) => denied.headers.set(key, value));
+          return denied;
+        }
+        const user = await response.json() as { id?: string; email?: string; user_metadata?: Record<string, unknown> };
+        if (typeof user.id !== "string") {
+          const invalid = json({ error: "Хэрэглэгчийн мэдээлэл буруу байна." }, 401);
+          headers.forEach((value, key) => invalid.headers.set(key, value));
+          return invalid;
+        }
+        const authenticated = json({
+          user: {
+            id: user.id,
+            email: user.email ?? null,
+            userMetadata: user.user_metadata ?? {}
+          }
+        });
+        headers.forEach((value, key) => authenticated.headers.set(key, value));
+        return authenticated;
+      } catch {
+        return json({ error: "Хэрэглэгчийг баталгаажуулахад алдаа гарлаа." }, 502);
+      }
+    }
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "LOREVERSE GAME", runtime: "cloudflare-workers", aiConfigured: Boolean(env.OPENAI_API_KEY) });
+      return json({ ok: true, service: "LOREVERSE GAME", authProvider: "supabase", runtime: "cloudflare-workers", supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY), aiConfigured: Boolean(env.OPENAI_API_KEY), environment: "cloudflare" });
     }
     if (url.pathname === "/api/ai/chat" && request.method === "POST") {
       try {
