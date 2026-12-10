@@ -303,6 +303,134 @@ async function handleFriendRoutes(request: Request, env: Env, route: string): Pr
   return json({ error: "API route олдсонгүй." }, 404);
 }
 
+function mapLibraryRow(row: Record<string, unknown>) {
+  return {
+    id: row.id, userId: row.user_id, gameId: row.game_id, gameTitle: row.game_title,
+    genre: row.genre, platform: row.platform, playerIdentifier: row.player_identifier ?? "",
+    status: row.status, notes: row.notes ?? "", steamAppId: row.steam_app_id ?? null,
+    playtimeMinutes: Number(row.playtime_minutes ?? 0),
+    playtime2WeeksMinutes: Number(row.playtime_2weeks_minutes ?? 0),
+    imageUrl: row.image_url ?? "", sourceType: row.source_type ?? "manual",
+    createdAt: row.created_at, updatedAt: row.updated_at
+  };
+}
+
+async function handleLibrary(request: Request, env: Env, id?: string): Promise<Response> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Нэвтрэх шаардлагатай." }, 401);
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+
+  const url = new URL(request.url);
+  const baseHeaders = { apikey: env.SUPABASE_ANON_KEY, authorization, accept: "application/json" };
+  const tableUrl = (query: URLSearchParams) => new URL(`/rest/v1/game_library?${query.toString()}`, env.SUPABASE_URL);
+
+  if (!id && request.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim().slice(0, 80).replace(/[,()]/g, " ").trim();
+    const platform = (url.searchParams.get("platform") || "").trim();
+    const status = (url.searchParams.get("status") || "").trim();
+    const query = new URLSearchParams({
+      select: "*", user_id: `eq.${user.id}`,
+      order: "created_at.desc", limit: "200"
+    });
+    if (platform) query.set("platform", `eq.${platform}`);
+    if (status) query.set("status", `eq.${status}`);
+    if (q) query.set("or", `(game_title.ilike.%${q}%,genre.ilike.%${q}%,player_identifier.ilike.%${q}%)`);
+    const response = await fetch(tableUrl(query), { headers: baseHeaders });
+    if (!response.ok) return json({ error: await response.text() || "Тоглоомын сан уншихад алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    return json({ games: rows.map(mapLibraryRow) });
+  }
+
+  if (!id && request.method === "POST") {
+    let body: Record<string, unknown>;
+    try {
+      const value: unknown = await request.json();
+      if (!value || typeof value !== "object" || Array.isArray(value)) return json({ error: "Тоглоомын сангийн мэдээлэл буруу байна.", details: {} }, 400);
+      body = value as Record<string, unknown>;
+    } catch { return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400); }
+    const str = (key: string, min: number, max: number, fallback?: string): string | null => {
+      const v = body[key] === undefined && fallback !== undefined ? fallback : body[key];
+      if (typeof v !== "string") return null;
+      const s = v.trim();
+      return s.length >= min && s.length <= max ? s : null;
+    };
+    const gameId = str("gameId",1,60), gameTitle = str("gameTitle",1,100);
+    const genre = str("genre",1,50), platform = str("platform",1,30);
+    const playerIdentifier = str("playerIdentifier",0,80,"");
+    const status = str("status",1,20,"playing"), notes = str("notes",0,500,"");
+    if (!gameId || !gameTitle || !genre || !playerIdentifier || !notes ||
+      !["PC","Mobile","Console","Cross-Platform","Web"].includes(platform || "") ||
+      !["playing","completed","paused","wishlist"].includes(status || "")) {
+      return json({ error: "Тоглоомын сангийн мэдээлэл буруу байна", details: {} }, 400);
+    }
+    const response = await fetch(new URL("/rest/v1/game_library", env.SUPABASE_URL), {
+      method: "POST",
+      headers: { ...baseHeaders, "content-type": "application/json", prefer: "return=representation" },
+      body: JSON.stringify({
+        user_id: user.id, game_id: gameId, game_title: gameTitle, genre, platform,
+        player_identifier: playerIdentifier, status, notes
+      })
+    });
+    if (!response.ok) return json({ error: await response.text() || "Тоглоом хадгалахад алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    return json({ game: mapLibraryRow(rows[0]) }, 201);
+  }
+
+  if (id && !isUuid(id)) return json({ error: "Тоглоомын бүртгэлийн ID буруу байна" }, 400);
+  if (id && request.method === "PATCH") {
+    let body: Record<string, unknown>;
+    try {
+      const value: unknown = await request.json();
+      if (!value || typeof value !== "object" || Array.isArray(value)) return json({ error: "Шинэчлэх мэдээлэл буруу байна", details: {} }, 400);
+      body = value as Record<string, unknown>;
+    } catch { return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400); }
+    const patch: Record<string, unknown> = {};
+    const rules: Record<string, { column: string; max: number; min?: number; values?: string[] }> = {
+      gameId: { column: "game_id", min: 1, max: 60 },
+      gameTitle: { column: "game_title", min: 1, max: 100 },
+      genre: { column: "genre", min: 1, max: 50 },
+      platform: { column: "platform", min: 1, max: 30, values: ["PC","Mobile","Console","Cross-Platform","Web"] },
+      playerIdentifier: { column: "player_identifier", min: 0, max: 80 },
+      status: { column: "status", min: 1, max: 20, values: ["playing","completed","paused","wishlist"] },
+      notes: { column: "notes", min: 0, max: 500 }
+    };
+    for (const [key, rule] of Object.entries(rules)) {
+      if (!(key in body)) continue;
+      if (typeof body[key] !== "string") return json({ error: "Шинэчлэх мэдээлэл буруу байна", details: {} }, 400);
+      const value = (body[key] as string).trim();
+      if (value.length < (rule.min ?? 0) || value.length > rule.max || (rule.values && !rule.values.includes(value))) {
+        return json({ error: "Шинэчлэх мэдээлэл буруу байна", details: {} }, 400);
+      }
+      patch[rule.column] = value;
+    }
+    if (!Object.keys(patch).length) return json({ error: "Шинэчлэх мэдээлэл буруу байна", details: {} }, 400);
+    const query = new URLSearchParams({ id: `eq.${id}`, user_id: `eq.${user.id}`, select: "*" });
+    const response = await fetch(tableUrl(query), {
+      method: "PATCH",
+      headers: { ...baseHeaders, "content-type": "application/json", prefer: "return=representation" },
+      body: JSON.stringify(patch)
+    });
+    if (!response.ok) return json({ error: await response.text() || "Тоглоом шинэчлэхэд алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    if (!rows.length) return json({ error: "Тоглоом олдсонгүй эсвэл эрх хүрэхгүй байна" }, 404);
+    return json({ game: mapLibraryRow(rows[0]) });
+  }
+
+  if (id && request.method === "DELETE") {
+    const query = new URLSearchParams({ id: `eq.${id}`, user_id: `eq.${user.id}`, select: "id" });
+    const response = await fetch(tableUrl(query), {
+      method: "DELETE", headers: { ...baseHeaders, prefer: "return=representation" }
+    });
+    if (!response.ok) return json({ error: await response.text() || "Тоглоом устгахад алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    if (!rows.length) return json({ error: "Тоглоом олдсонгүй эсвэл устгах эрхгүй байна" }, 404);
+    return new Response(null, { status: 204 });
+  }
+  return json({ error: "API route олдсонгүй." }, 404);
+}
+
 async function handleStatsList(request: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
@@ -671,6 +799,21 @@ export default {
         return response;
       } catch {
         return json({ error: "Найзын хүсэлтийг боловсруулахад серверийн алдаа гарлаа." }, 502);
+      }
+    }
+    if (url.pathname === "/api/library" || /^\/api\/library\/[^/]+$/.test(url.pathname)) {
+      // Steam import remains on the legacy backend because it requires privileged server-side credentials.
+      if (url.pathname === "/api/library/import/steam") {
+        if (!env.LEGACY_API_ORIGIN) return json({ error: "Steam импорт одоогоор legacy сервер дээр ажиллана." }, 501);
+        return fetch(new Request(new URL(url.pathname + url.search, env.LEGACY_API_ORIGIN), request));
+      }
+      try {
+        const id = url.pathname === "/api/library" ? undefined : url.pathname.slice("/api/library/".length);
+        const response = await handleLibrary(request, env, id);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch {
+        return json({ error: "Тоглоомын сангийн хүсэлтийг боловсруулахад серверийн алдаа гарлаа." }, 502);
       }
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
