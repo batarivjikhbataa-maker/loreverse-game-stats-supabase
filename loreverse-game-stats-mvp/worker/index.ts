@@ -190,6 +190,50 @@ export default {
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "LOREVERSE GAME", authProvider: "supabase", runtime: "cloudflare-workers", supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY), aiConfigured: Boolean(env.OPENAI_API_KEY), environment: "cloudflare" });
     }
+    if (url.pathname.startsWith("/api/genshin/showcase/") && request.method === "GET") {
+      const uid = url.pathname.slice("/api/genshin/showcase/".length);
+      if (!/^\\d{9,10}$/.test(uid)) {
+        const invalid = json({ error: "UID нь 9–10 оронтой тоо байх ёстой." }, 400);
+        headers.forEach((value, key) => invalid.headers.set(key, value));
+        return invalid;
+      }
+      try {
+        const upstream = await fetch("https://enka.network/api/uid/" + encodeURIComponent(uid) + "/", {
+          headers: {
+            accept: "application/json",
+            "user-agent": "LOREVERSE-Game-Stats/1.0 (Genshin showcase lookup)"
+          },
+          signal: AbortSignal.timeout(12_000)
+        });
+        if (!upstream.ok) {
+          const status = upstream.status === 400 ? 400 : upstream.status === 404 ? 404 :
+            upstream.status === 429 ? 429 : upstream.status === 424 ? 503 : 502;
+          const message = upstream.status === 404
+            ? "UID олдсонгүй эсвэл Character Showcase нээлттэй биш байна."
+            : upstream.status === 429 ? "Enka.Network хүсэлтийн хязгаарт хүрсэн. Дараа дахин оролдоно уу."
+            : upstream.status === 424 ? "Genshin Impact шинэчлэл/засварын улмаас өгөгдөл түр боломжгүй байна."
+            : "Enka.Network-ээс мэдээлэл татаж чадсангүй.";
+          const failed = json({ error: message }, status);
+          headers.forEach((value, key) => failed.headers.set(key, value));
+          return failed;
+        }
+        const body: unknown = await upstream.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          const invalidBody = json({ error: "Showcase өгөгдлийн бүтэц буруу байна." }, 502);
+          headers.forEach((value, key) => invalidBody.headers.set(key, value));
+          return invalidBody;
+        }
+        const ttl = Math.max(60, Math.min(Number((body as { ttl?: number }).ttl) || 300, 3600));
+        const result = json(body);
+        result.headers.set("cache-control", `public, max-age=60, s-maxage=${ttl}`);
+        headers.forEach((value, key) => result.headers.set(key, value));
+        return result;
+      } catch {
+        const failed = json({ error: "Showcase үйлчилгээтэй холбогдож чадсангүй. Дараа дахин оролдоно уу." }, 502);
+        headers.forEach((value, key) => failed.headers.set(key, value));
+        return failed;
+      }
+    }
     if (url.pathname === "/api/ai/chat" && request.method === "POST") {
       try {
         const response = await handleAiChat(request, env);
