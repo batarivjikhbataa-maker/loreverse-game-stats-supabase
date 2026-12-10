@@ -25,7 +25,7 @@ function corsHeaders(request: Request): Headers {
     headers.set("vary", "Origin");
   }
   headers.set("access-control-allow-headers", "authorization, content-type");
-  headers.set("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
+  headers.set("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   return headers;
 }
 
@@ -136,6 +136,171 @@ async function handleSocialProfile(request: Request, env: Env): Promise<Response
     return json({ error: detail || "Профайл хадгалахад алдаа гарлаа." }, response.status >= 500 ? 502 : 400);
   }
   return json({ profile: await response.json() });
+}
+
+async function handleFriendRoutes(request: Request, env: Env, route: string): Promise<Response> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+    return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
+  }
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Нэвтрэх шаардлагатай." }, 401);
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+
+  const api = (table: string, query: URLSearchParams) =>
+    new URL(`/rest/v1/${table}?${query.toString()}`, env.SUPABASE_URL);
+  const headers = { apikey: env.SUPABASE_ANON_KEY, authorization, accept: "application/json" };
+
+  if (route === "search" && request.method === "GET") {
+    const q = new URL(request.url).searchParams.get("q")?.trim().slice(0, 60) || "";
+    if (q.length < 2) return json({ users: [] });
+    const safe = q.replace(/[,%()]/g, " ").trim();
+    const profileQuery = new URLSearchParams({
+      select: "user_id,username,display_name,avatar_url,bio,country",
+      is_public: "eq.true",
+      user_id: `neq.${user.id}`,
+      or: `(display_name.ilike.%${safe}%,username.ilike.%${safe}%)`,
+      order: "display_name.asc",
+      limit: "20"
+    });
+    const profileResponse = await fetch(api("user_profiles", profileQuery), { headers });
+    if (!profileResponse.ok) return json({ error: await profileResponse.text() || "Профайл хайхад алдаа гарлаа." }, 400);
+    const profiles = await profileResponse.json() as Record<string, unknown>[];
+    const ids = profiles.map(row => String(row.user_id));
+    let requests: Record<string, unknown>[] = [];
+    if (ids.length) {
+      const requestQuery = new URLSearchParams({
+        select: "id,requester_id,addressee_id,status",
+        or: `(requester_id.in.(${ids.join(",")}),addressee_id.in.(${ids.join(",")}))`
+      });
+      const requestResponse = await fetch(api("friend_requests", requestQuery), { headers });
+      if (!requestResponse.ok) return json({ error: await requestResponse.text() || "Найзын хүсэлт уншихад алдаа гарлаа." }, 400);
+      requests = await requestResponse.json() as Record<string, unknown>[];
+    }
+    return json({ users: profiles.map(row => {
+      const relation = requests.find(r =>
+        (r.requester_id === user.id && r.addressee_id === row.user_id) ||
+        (r.addressee_id === user.id && r.requester_id === row.user_id));
+      return {
+        userId: row.user_id, username: row.username, displayName: row.display_name,
+        avatarUrl: row.avatar_url, bio: row.bio, country: row.country,
+        requestId: relation?.id ?? null, requestStatus: relation?.status ?? null,
+        direction: relation ? (relation.requester_id === user.id ? "outgoing" : "incoming") : null
+      };
+    }) });
+  }
+
+  if (route === "requests" && request.method === "GET") {
+    const requestQuery = new URLSearchParams({
+      select: "id,requester_id,addressee_id,status,created_at",
+      or: `(requester_id.eq.${user.id},addressee_id.eq.${user.id})`,
+      order: "created_at.desc",
+      limit: "100"
+    });
+    const response = await fetch(api("friend_requests", requestQuery), { headers });
+    if (!response.ok) return json({ error: await response.text() || "Найзын хүсэлт уншихад алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    const ids = [...new Set(rows.flatMap(r => [r.requester_id, r.addressee_id]).filter(id => id !== user.id).map(String))];
+    let profiles: Record<string, unknown>[] = [];
+    if (ids.length) {
+      const profileQuery = new URLSearchParams({
+        select: "user_id,username,display_name,avatar_url,bio,country",
+        user_id: `in.(${ids.join(",")})`
+      });
+      const profileResponse = await fetch(api("user_profiles", profileQuery), { headers });
+      if (!profileResponse.ok) return json({ error: await profileResponse.text() || "Хэрэглэгчийн профайл уншихад алдаа гарлаа." }, 400);
+      profiles = await profileResponse.json() as Record<string, unknown>[];
+    }
+    const byId = new Map(profiles.map(p => [String(p.user_id), p]));
+    return json({ requests: rows.map(r => ({
+      id: r.id, status: r.status, createdAt: r.created_at,
+      direction: r.requester_id === user.id ? "outgoing" : "incoming",
+      user: byId.get(String(r.requester_id === user.id ? r.addressee_id : r.requester_id)) ?? null
+    })) });
+  }
+
+  if (route === "requests" && request.method === "POST") {
+    let body: Record<string, unknown>;
+    try {
+      const value: unknown = await request.json();
+      if (!value || typeof value !== "object" || Array.isArray(value)) return json({ error: "Хүсэлтийн мэдээлэл буруу байна." }, 400);
+      body = value as Record<string, unknown>;
+    } catch { return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400); }
+    const targetId = typeof body.targetUserId === "string" ? body.targetUserId : "";
+    if (!isUuid(targetId) || targetId === user.id) return json({ error: "Найз болох хэрэглэгчийн ID буруу байна." }, 400);
+
+    const targetQuery = new URLSearchParams({ select: "user_id", user_id: `eq.${targetId}`, is_public: "eq.true" });
+    const targetResponse = await fetch(api("user_profiles", targetQuery), { headers });
+    if (!targetResponse.ok) return json({ error: await targetResponse.text() || "Профайл шалгахад алдаа гарлаа." }, 400);
+    const targets = await targetResponse.json() as Record<string, unknown>[];
+    if (!targets.length) return json({ error: "Нийтийн профайл олдсонгүй." }, 404);
+
+    const existingQuery = new URLSearchParams({
+      select: "id,status,requester_id,addressee_id",
+      or: `(and(requester_id.eq.${user.id},addressee_id.eq.${targetId}),and(requester_id.eq.${targetId},addressee_id.eq.${user.id}))`,
+      limit: "1"
+    });
+    const existingResponse = await fetch(api("friend_requests", existingQuery), { headers });
+    if (!existingResponse.ok) return json({ error: await existingResponse.text() || "Одоогийн хүсэлт шалгахад алдаа гарлаа." }, 400);
+    const existingRows = await existingResponse.json() as Record<string, unknown>[];
+    const existing = existingRows[0];
+    if (existing?.status === "accepted") return json({ error: "Та хоёр аль хэдийн найзууд байна." }, 409);
+    if (existing?.status === "pending") return json({
+      error: existing.requester_id === user.id ? "Найзын хүсэлт аль хэдийн илгээгдсэн." : "Танд ирсэн хүсэлтийг хүлээн авна уу."
+    }, 409);
+
+    const insertResponse = await fetch(new URL("/rest/v1/friend_requests", env.SUPABASE_URL), {
+      method: "POST",
+      headers: {
+        ...headers, "content-type": "application/json",
+        prefer: "return=representation"
+      },
+      body: JSON.stringify({ requester_id: user.id, addressee_id: targetId, status: "pending" })
+    });
+    if (!insertResponse.ok) return json({ error: await insertResponse.text() || "Найзын хүсэлт илгээхэд алдаа гарлаа." }, 400);
+    const inserted = await insertResponse.json() as Record<string, unknown>[];
+    return json({ request: inserted[0] }, 201);
+  }
+
+  const match = route.match(/^requests\/([^/]+)$/);
+  if (match && !isUuid(match[1])) return json({ error: "Хүсэлтийн ID буруу байна." }, 400);
+  if (match && request.method === "PATCH") {
+    let body: Record<string, unknown>;
+    try {
+      const value: unknown = await request.json();
+      if (!value || typeof value !== "object" || Array.isArray(value)) return json({ error: "Хүсэлтийн мэдээлэл буруу байна." }, 400);
+      body = value as Record<string, unknown>;
+    } catch { return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400); }
+    const status = body.status;
+    if (status !== "accepted" && status !== "rejected") return json({ error: "Хүсэлтийн ID эсвэл төлөв буруу байна." }, 400);
+    const query = new URLSearchParams({
+      id: `eq.${match[1]}`, addressee_id: `eq.${user.id}`, status: "eq.pending",
+      select: "id,status"
+    });
+    const response = await fetch(api("friend_requests", query), {
+      method: "PATCH",
+      headers: { ...headers, "content-type": "application/json", prefer: "return=representation" },
+      body: JSON.stringify({ status, updated_at: new Date().toISOString() })
+    });
+    if (!response.ok) return json({ error: await response.text() || "Хүсэлтийг шинэчлэхэд алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    if (!rows.length) return json({ error: "Хүлээн авах хүсэлт олдсонгүй." }, 404);
+    return json({ request: rows[0] });
+  }
+  if (match && request.method === "DELETE") {
+    const query = new URLSearchParams({
+      id: `eq.${match[1]}`, requester_id: `eq.${user.id}`, status: "eq.pending", select: "id"
+    });
+    const response = await fetch(api("friend_requests", query), {
+      method: "DELETE",
+      headers: { ...headers, prefer: "return=representation" }
+    });
+    if (!response.ok) return json({ error: await response.text() || "Хүсэлтийг буцаахад алдаа гарлаа." }, 400);
+    const rows = await response.json() as Record<string, unknown>[];
+    if (!rows.length) return json({ error: "Буцаах боломжтой илгээсэн хүсэлт олдсонгүй." }, 404);
+    return json({ success: true, requestId: rows[0].id });
+  }
+  return json({ error: "API route олдсонгүй." }, 404);
 }
 
 async function handleStatsList(request: Request, env: Env): Promise<Response> {
@@ -492,6 +657,20 @@ export default {
         return response;
       } catch {
         return json({ error: "Профайл хадгалахад серверийн алдаа гарлаа." }, 502);
+      }
+    }
+    if (url.pathname === "/api/profiles/friends/search" ||
+        url.pathname === "/api/profiles/friends/requests" ||
+        /^\/api\/profiles\/friends\/requests\/[^/]+$/.test(url.pathname)) {
+      try {
+        const route = url.pathname.endsWith("/search") ? "search"
+          : url.pathname.endsWith("/requests") ? "requests"
+          : "requests/" + url.pathname.split("/").pop();
+        const response = await handleFriendRoutes(request, env, route);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch {
+        return json({ error: "Найзын хүсэлтийг боловсруулахад серверийн алдаа гарлаа." }, 502);
       }
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
