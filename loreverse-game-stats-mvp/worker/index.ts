@@ -47,6 +47,54 @@ function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+async function handleStatsList(request: Request, env: Env): Promise<Response> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+    return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
+  }
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Нэвтрэх шаардлагатай." }, 401);
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+
+  const requestUrl = new URL(request.url);
+  const gameId = (requestUrl.searchParams.get("gameId") || "").trim();
+  if (gameId.length > 60) return json({ error: "Тоглоомын ID буруу байна." }, 400);
+
+  const query = new URLSearchParams({
+    select: "*",
+    user_id: `eq.${user.id}`,
+    order: "updated_at.desc",
+    limit: "200"
+  });
+  if (gameId) query.set("game_id", `eq.${gameId}`);
+
+  const response = await fetch(new URL(`/rest/v1/game_stats?${query.toString()}`, env.SUPABASE_URL), {
+    headers: { apikey: env.SUPABASE_ANON_KEY, authorization, accept: "application/json" }
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    return json({ error: detail || "Статистик уншихад алдаа гарлаа." }, response.status >= 500 ? 502 : 400);
+  }
+  const rows = await response.json() as Record<string, unknown>[];
+  return json({ stats: rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    libraryEntryId: row.library_entry_id ?? null,
+    gameId: row.game_id,
+    gameTitle: row.game_title,
+    sourceType: row.source_type,
+    verified: Boolean(row.verified),
+    hoursPlayed: row.hours_played !== null && row.hours_played !== undefined ? Number(row.hours_played) : null,
+    matchesPlayed: row.matches_played !== null && row.matches_played !== undefined ? Number(row.matches_played) : null,
+    wins: row.wins !== null && row.wins !== undefined ? Number(row.wins) : null,
+    rankLabel: row.rank_label ?? "",
+    customMetrics: (row.custom_metrics as Record<string, unknown>) ?? {},
+    syncedAt: row.synced_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  })) });
+}
+
 async function handleManualStats(request: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
@@ -344,6 +392,15 @@ export default {
         const failed = json({ error: "Showcase үйлчилгээтэй холбогдож чадсангүй. Дараа дахин оролдоно уу." }, 502);
         headers.forEach((value, key) => failed.headers.set(key, value));
         return failed;
+      }
+    }
+    if (url.pathname === "/api/stats" && request.method === "GET") {
+      try {
+        const response = await handleStatsList(request, env);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch {
+        return json({ error: "Статистик уншихад серверийн алдаа гарлаа." }, 502);
       }
     }
     if (url.pathname === "/api/stats/manual" && request.method === "POST") {
