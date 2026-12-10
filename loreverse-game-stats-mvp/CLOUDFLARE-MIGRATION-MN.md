@@ -4,7 +4,11 @@
 
 - `worker/index.ts`: Cloudflare Worker entry point.
 - `/api/health`: Worker runtime-ийн health endpoint.
+- `/api/config`: Supabase public config-ийг Worker-оос буцаана (Anon Key л public; Service Role Key огт гаргахгүй).
+- `/api/me`: Supabase Auth JWT-г шалгаж нэвтэрсэн хэрэглэгчийн identity-г буцаана.
 - `/api/ai/chat`: Supabase Auth JWT-г баталгаажуулж, OpenAI Responses API-г Worker-оос дуудна.
+- `/api/genshin/showcase/:uid`: Enka.Network showcase мэдээллийг Worker-оос авна; UID 9–10 оронтой эсэхийг шалгаж cache header тохируулна.
+- `GET /api/stats` болон `POST /api/stats/manual`: хэрэглэгчийн JWT-г баталгаажуулж Supabase REST API-г RLS эрхээр ашиглана.
 - `AiRateLimiter`: Durable Object ашиглан хэрэглэгч бүрийн AI хүсэлтийг 60 секундэд 10-аар хязгаарлана.
 - Бусад `/api/*` endpoint-уудыг түр хугацаанд `LEGACY_API_ORIGIN`-оор одоогийн backend рүү дамжуулна.
 - Бусад хүсэлтүүдийг Worker Assets binding-ээр static файлаас үйлчилнэ.
@@ -44,11 +48,11 @@ Deploy хийсний дараа:
 1. `/api/health` нь `runtime: cloudflare-workers` буцаах.
 2. Supabase нэвтэрсэн хэрэглэгч `/api/ai/chat` руу хүсэлт илгээхэд AI хариу ирэх.
 3. Нэг хэрэглэгч 60 секундэд 10-аас олон хүсэлт илгээвэл 429 буцах.
-4. Steam, Riot, marketplace, profile, community API-ууд түр хугацаанд Render рүү proxy хийгдэнэ.
+4. Дээр жагсаасан нүүлгэсэн endpoint-ууд Worker дээр ажиллана; бусад Steam, Riot, Marketplace, Profile, Library, Community болон Stats-ийн үлдсэн үйлдлүүд `LEGACY_API_ORIGIN`-оор Render рүү proxy хийгдэнэ.
 
 ## Нүүлгэлтийн хязгаарлалт
 
-Энэ нь бүрэн нүүлгэлт биш, аюулгүй үе шаттай шилжилтийн эхний шат. Express route-ууд, Steam OpenID callback, Tenger Community WebSocket сервер, сервер талын файл унших хэсгүүд одоогоор Render backend дээр үлдэнэ. Tenger Community-г Durable Objects/WebSocket-д тусад нь шилжүүлнэ.
+Энэ нь бүрэн нүүлгэлт биш, аюулгүй үе шаттай шилжилт. Нүүлгэсэн API-уудын CI build/typecheck амжилттай байх нь production secrets, RLS policy, live upstream болон хэрэглэгчийн урсгал production-д баталгаажсан гэсэн үг биш. Express route-ууд, Steam OpenID callback, Tenger Community WebSocket сервер, сервер талын файл унших хэсгүүд одоогоор Render backend дээр үлдэнэ. Tenger Community-г Durable Objects/WebSocket-д тусад нь шилжүүлнэ.
 
 Render-ийг дараах бүх зүйл биелтэл унтрааж болохгүй:
 
