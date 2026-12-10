@@ -43,7 +43,7 @@ test("serves a primary catalog response and caches it", async () => {
 
   try {
     const first = await call("/api/genshin/catalog/weapons");
-    assert.equal(first.status, 200);
+    assert.equal(first.status, 200, await first.clone().text());
     const body = await first.json();
     assert.equal(body.gameId, "genshin-impact");
     assert.equal(body.type, "weapons");
@@ -83,7 +83,7 @@ test("uses GitHub raw text/plain detail fallback and merges genshin-db fields", 
 
   try {
     const response = await call("/api/genshin/catalog/characters/albedo");
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, await response.clone().text());
     const body = await response.json();
     assert.equal(body.slug, "albedo");
     assert.equal(body.source.official, false);
@@ -103,7 +103,7 @@ test("returns 503 when every catalog provider fails", async () => {
 
   try {
     const response = await call("/api/genshin/catalog/enemies");
-    assert.equal(response.status, 503);
+    assert.equal(response.status, 503, await response.clone().text());
     assert.match((await response.json()).error, /эх сурвалжууд/);
   } finally {
     globalThis.fetch = originalFetch;
