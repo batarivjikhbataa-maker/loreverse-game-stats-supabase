@@ -35,7 +35,6 @@ import {
 import { ServerRail } from './components/ServerRail';
 import { UserAvatar } from './components/UserAvatar';
 import { VoiceStageView } from './components/VoiceStageView';
-import { LoreverseAiAssistant } from './components/LoreverseAiAssistant';
 import {
   createInitialState,
   loadPersistedState,
@@ -1796,8 +1795,6 @@ export function App() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
-
-      <LoreverseAiAssistant />
 
       {/* Subtle Toast Notification */}
       {toast && (
