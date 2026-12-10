@@ -471,6 +471,7 @@ const genshinCatalogCache = new Map<string, { expiresAt: number; body: unknown }
 const GENSHIN_CACHE_TTL_MS = 5 * 60 * 1000;
 const GENSHIN_CACHE_MAX_ENTRIES = 200;
 const GENSHIN_UPSTREAM_TIMEOUT_MS = 20_000;
+const genshinShowcaseCache = new Map<string, { expiresAt: number; body: unknown }>();
 
 function genshinSlug(value: string): string {
   return value.trim().toLowerCase()
@@ -970,6 +971,14 @@ export default {
         headers.forEach((value, key) => invalid.headers.set(key, value));
         return invalid;
       }
+      const cached = genshinShowcaseCache.get(uid);
+      if (cached && cached.expiresAt > Date.now()) {
+        const result = json(cached.body);
+        result.headers.set("cache-control", "private, max-age=60");
+        headers.forEach((value, key) => result.headers.set(key, value));
+        return result;
+      }
+      if (cached) genshinShowcaseCache.delete(uid);
       try {
         const upstream = await fetch("https://enka.network/api/uid/" + encodeURIComponent(uid) + "/", {
           headers: {
@@ -997,8 +1006,15 @@ export default {
           return invalidBody;
         }
         const ttl = Math.max(60, Math.min(Number((body as { ttl?: number }).ttl) || 300, 3600));
+        genshinShowcaseCache.delete(uid);
+        genshinShowcaseCache.set(uid, { body, expiresAt: Date.now() + ttl * 1000 });
+        while (genshinShowcaseCache.size > 100) {
+          const oldestUid = genshinShowcaseCache.keys().next().value;
+          if (oldestUid === undefined) break;
+          genshinShowcaseCache.delete(oldestUid);
+        }
         const result = json(body);
-        result.headers.set("cache-control", `public, max-age=60, s-maxage=${ttl}`);
+        result.headers.set("cache-control", "private, max-age=60");
         headers.forEach((value, key) => result.headers.set(key, value));
         return result;
       } catch {
