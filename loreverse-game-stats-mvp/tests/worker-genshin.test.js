@@ -109,3 +109,55 @@ test("returns 503 when every catalog provider fails", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("reports Genshin status as community data, not official live player data", async () => {
+  const response = await call("/api/genshin/status");
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.gameId, "genshin-impact");
+  assert.equal(body.official, false);
+  assert.equal(body.livePlayerData, false);
+  assert.deepEqual(body.supportedCatalogs, ["characters", "weapons", "artifacts", "materials", "enemies"]);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("validates character asset IDs before calling the upstream source", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    throw new Error("upstream must not be called for invalid IDs");
+  };
+
+  try {
+    const response = await call("/api/genshin/character-assets?ids=abc,12");
+    assert.equal(response.status, 400);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("returns character assets for valid IDs and applies known traveler asset mapping", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    assert.match(url, /characters\.json$/);
+    return jsonResponse({
+      "10000002": { iconName: "UI_AvatarIcon_PlayerBoy", sideIconName: "UI_AvatarIcon_Side_PlayerBoy" },
+      "10000003-501": { iconName: "UI_AvatarIcon_PlayerGirl", sideIconName: "UI_AvatarIcon_Side_PlayerGirl" }
+    });
+  };
+
+  try {
+    const response = await call("/api/genshin/character-assets?ids=10000002,10000003,10000117");
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.assets["10000002"].iconName, "UI_AvatarIcon_PlayerBoy");
+    assert.equal(body.assets["10000003"].iconName, "UI_AvatarIcon_PlayerGirl");
+    assert.equal(body.assets["10000117"].iconName, "UI_AvatarIcon_MannequinBoy");
+    assert.match(response.headers.get("cache-control"), /max-age=3600/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
