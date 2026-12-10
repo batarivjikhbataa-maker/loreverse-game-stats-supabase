@@ -160,12 +160,18 @@ export class AiRateLimiter {
   async fetch(): Promise<Response> {
     const now = Date.now();
     const windowStart = Math.floor(now / 60_000) * 60_000;
-    const current = await this.state.storage.get<{ count: number; windowStart: number }>("bucket");
-    const next = !current || current.windowStart !== windowStart
-      ? { count: 1, windowStart }
-      : { count: current.count + 1, windowStart };
-    if (next.count > 10) return new Response("rate limited", { status: 429 });
-    await this.state.storage.put("bucket", next, { expirationTtl: 120 });
-    return new Response("ok");
+    let allowed = false;
+    await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get<{ count: number; windowStart: number }>("bucket");
+      const next = !current || current.windowStart !== windowStart
+        ? { count: 1, windowStart }
+        : { count: current.count + 1, windowStart };
+      if (next.count > 10) return;
+      await txn.put("bucket", next, { expirationTtl: 120 });
+      allowed = true;
+    });
+    return allowed
+      ? new Response("ok")
+      : new Response("rate limited", { status: 429 });
   }
 }
