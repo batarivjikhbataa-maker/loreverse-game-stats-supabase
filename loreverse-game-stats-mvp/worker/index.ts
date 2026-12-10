@@ -360,7 +360,7 @@ async function handleLibrary(request: Request, env: Env, id?: string): Promise<R
     const genre = str("genre",1,50), platform = str("platform",1,30);
     const playerIdentifier = str("playerIdentifier",0,80,"");
     const status = str("status",1,20,"playing"), notes = str("notes",0,500,"");
-    if (!gameId || !gameTitle || !genre || !playerIdentifier || !notes ||
+    if (!gameId || !gameTitle || !genre || playerIdentifier === null || notes === null ||
       !["PC","Mobile","Console","Cross-Platform","Web"].includes(platform || "") ||
       !["playing","completed","paused","wishlist"].includes(status || "")) {
       return json({ error: "Тоглоомын сангийн мэдээлэл буруу байна", details: {} }, 400);
