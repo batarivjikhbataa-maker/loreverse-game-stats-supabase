@@ -43,6 +43,118 @@ async function getAuthenticatedUser(request: Request, env: Env): Promise<{ id: s
   return typeof user.id === "string" ? { id: user.id } : null;
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function handleManualStats(request: Request, env: Env): Promise<Response> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+    return json({ error: "Supabase тохиргоо дутуу байна." }, 503);
+  }
+  const authorization = request.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) {
+    return json({ error: "Нэвтрэх шаардлагатай." }, 401);
+  }
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return json({ error: "Нэвтрэлтийн хугацаа дууссан эсвэл хүчингүй байна." }, 401);
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Статистикийн мэдээлэл буруу байна." }, 400);
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return json({ error: "Хүсэлтийн JSON формат буруу байна." }, 400);
+  }
+
+  const textField = (key: string, min: number, max: number): string | null => {
+    const value = body[key];
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed.length >= min && trimmed.length <= max ? trimmed : null;
+  };
+  const nullableNumber = (key: string, min: number, max: number, integer = false): number | null | undefined => {
+    const value = body[key];
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) return undefined;
+    return value;
+  };
+
+  const gameId = textField("gameId", 1, 60);
+  const gameTitle = textField("gameTitle", 1, 100);
+  const rankLabel = body.rankLabel === undefined ? "" : typeof body.rankLabel === "string" ? body.rankLabel.trim() : null;
+  const libraryEntryId = body.libraryEntryId === undefined ? null : body.libraryEntryId;
+  const hoursPlayed = nullableNumber("hoursPlayed", 0, 100000);
+  const matchesPlayed = nullableNumber("matchesPlayed", 0, 1000000, true);
+  const wins = nullableNumber("wins", 0, 1000000, true);
+  const metrics = body.customMetrics === undefined ? {} : body.customMetrics;
+
+  if (!gameId || !gameTitle || rankLabel === null || rankLabel.length > 60 ||
+      (libraryEntryId !== null && (typeof libraryEntryId !== "string" || !isUuid(libraryEntryId))) ||
+      hoursPlayed === undefined || matchesPlayed === undefined || wins === undefined ||
+      (wins !== null && matchesPlayed !== null && wins > matchesPlayed) ||
+      !metrics || typeof metrics !== "object" || Array.isArray(metrics)) {
+    return json({ error: "Статистикийн мэдээлэл буруу байна." }, 400);
+  }
+  const customMetrics: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(metrics as Record<string, unknown>)) {
+    if (!key.trim() || key.trim().length > 40 ||
+        !(typeof value === "string" && value.length <= 80) &&
+        !(typeof value === "number" && Number.isFinite(value))) {
+      return json({ error: "Нэмэлт үзүүлэлтийн формат буруу байна." }, 400);
+    }
+    customMetrics[key.trim()] = value as string | number;
+  }
+
+  const response = await fetch(new URL("/rest/v1/game_stats", env.SUPABASE_URL), {
+    method: "POST",
+    headers: {
+      apikey: env.SUPABASE_ANON_KEY,
+      authorization,
+      "content-type": "application/json",
+      accept: "application/vnd.pgrst.object+json",
+      prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      user_id: user.id,
+      library_entry_id: libraryEntryId,
+      game_id: gameId,
+      game_title: gameTitle,
+      source_type: "manual",
+      verified: false,
+      hours_played: hoursPlayed,
+      matches_played: matchesPlayed,
+      wins,
+      rank_label: rankLabel,
+      custom_metrics: customMetrics
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    return json({ error: detail || "Статистик хадгалахад алдаа гарлаа." }, response.status >= 500 ? 502 : 400);
+  }
+  const row = await response.json() as Record<string, unknown>;
+  return json({ stat: {
+    id: row.id,
+    userId: row.user_id,
+    libraryEntryId: row.library_entry_id ?? null,
+    gameId: row.game_id,
+    gameTitle: row.game_title,
+    sourceType: row.source_type,
+    verified: Boolean(row.verified),
+    hoursPlayed: row.hours_played !== null && row.hours_played !== undefined ? Number(row.hours_played) : null,
+    matchesPlayed: row.matches_played !== null && row.matches_played !== undefined ? Number(row.matches_played) : null,
+    wins: row.wins !== null && row.wins !== undefined ? Number(row.wins) : null,
+    rankLabel: row.rank_label ?? "",
+    customMetrics: (row.custom_metrics as Record<string, unknown>) ?? {},
+    syncedAt: row.synced_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  } }, 201);
+}
+
 async function handleAiChat(request: Request, env: Env): Promise<Response> {
   if (!env.OPENAI_API_KEY) {
     return json({ error: "LOREVERSE AI тохиргоо хийгдээгүй байна." }, 503);
@@ -232,6 +344,15 @@ export default {
         const failed = json({ error: "Showcase үйлчилгээтэй холбогдож чадсангүй. Дараа дахин оролдоно уу." }, 502);
         headers.forEach((value, key) => failed.headers.set(key, value));
         return failed;
+      }
+    }
+    if (url.pathname === "/api/stats/manual" && request.method === "POST") {
+      try {
+        const response = await handleManualStats(request, env);
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      } catch {
+        return json({ error: "Статистик хадгалахад серверийн алдаа гарлаа." }, 502);
       }
     }
     if (url.pathname === "/api/ai/chat" && request.method === "POST") {
