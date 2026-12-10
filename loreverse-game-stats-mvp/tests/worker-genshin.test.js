@@ -161,3 +161,67 @@ test("returns character assets for valid IDs and applies known traveler asset ma
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("caches successful showcase responses privately for the Enka TTL", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (input) => {
+    calls += 1;
+    assert.equal(String(input), "https://enka.network/api/uid/812345678/");
+    return jsonResponse({ ttl: 300, playerInfo: { nickname: "Test Traveler" } });
+  };
+
+  try {
+    const first = await call("/api/genshin/showcase/812345678");
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("cache-control"), "private, max-age=60");
+    assert.deepEqual(await first.json(), { ttl: 300, playerInfo: { nickname: "Test Traveler" } });
+
+    const second = await call("/api/genshin/showcase/812345678");
+    assert.equal(second.status, 200);
+    assert.equal(second.headers.get("cache-control"), "private, max-age=60");
+    assert.deepEqual(await second.json(), { ttl: 300, playerInfo: { nickname: "Test Traveler" } });
+    assert.equal(calls, 1, "a cached showcase UID must not call Enka again");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("preserves Enka showcase error status and message mapping", async () => {
+  const originalFetch = globalThis.fetch;
+  const cases = [
+    [404, 404, /UID олдсонгүй/],
+    [429, 429, /хязгаарт хүрсэн/],
+    [424, 503, /шинэчлэл\/засварын/],
+    [500, 502, /Enka.Network-ээс/]
+  ];
+
+  try {
+    for (const [upstreamStatus, expectedStatus, expectedMessage] of cases) {
+      globalThis.fetch = async () => jsonResponse({ error: "upstream" }, upstreamStatus);
+      const response = await call("/api/genshin/showcase/" + (820000000 + upstreamStatus));
+      assert.equal(response.status, expectedStatus);
+      assert.match((await response.json()).error, expectedMessage);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects malformed Enka showcase payloads and maps network errors to 502", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => jsonResponse(["not", "an", "object"]);
+    const malformed = await call("/api/genshin/showcase/830000001");
+    assert.equal(malformed.status, 502);
+    assert.match((await malformed.json()).error, /Showcase өгөгдлийн бүтэц/);
+
+    globalThis.fetch = async () => { throw new Error("network down"); };
+    const failed = await call("/api/genshin/showcase/830000002");
+    assert.equal(failed.status, 502);
+    assert.match((await failed.json()).error, /Showcase үйлчилгээтэй холбогдож чадсангүй/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
