@@ -161,3 +161,63 @@ test("returns character assets for valid IDs and applies known traveler asset ma
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("caches successful showcase lookups with private cache headers", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (input) => {
+    assert.match(String(input), /enka\.network\/api\/uid\/123456789\//);
+    calls += 1;
+    return jsonResponse({ ttl: 300, player: { nickname: "Test" } });
+  };
+
+  try {
+    const first = await call("/api/genshin/showcase/123456789");
+    assert.equal(first.status, 200);
+    assert.match(first.headers.get("cache-control"), /private, max-age=60/);
+    assert.doesNotMatch(first.headers.get("cache-control"), /public|s-maxage/);
+    assert.deepEqual(await first.json(), { ttl: 300, player: { nickname: "Test" } });
+
+    const second = await call("/api/genshin/showcase/123456789");
+    assert.equal(second.status, 200);
+    assert.deepEqual(await second.json(), { ttl: 300, player: { nickname: "Test" } });
+    assert.equal(calls, 1, "second lookup must be served from the Worker cache");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("preserves Enka showcase error status mapping", async () => {
+  const originalFetch = globalThis.fetch;
+  const statuses = [404, 429, 424, 400, 503];
+  globalThis.fetch = async (input) => {
+    const uid = String(input).match(/uid\/(\d+)\//)?.[1];
+    const index = Number(uid?.slice(-1)) - 1;
+    return jsonResponse({ error: "upstream" }, statuses[index]);
+  };
+
+  try {
+    const expected = [[404, 404], [429, 429], [424, 503], [400, 400], [405, 502]];
+    for (const [upstreamStatus, expectedStatus] of expected) {
+      const uid = "12345678" + String(statuses.indexOf(upstreamStatus) + 1);
+      const response = await call("/api/genshin/showcase/" + uid);
+      assert.equal(response.status, expectedStatus, "upstream " + upstreamStatus);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects malformed Enka showcase payloads", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonResponse(["not", "an", "object"]);
+
+  try {
+    const response = await call("/api/genshin/showcase/987654321");
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).error, /Showcase өгөгдлийн бүтэц/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
