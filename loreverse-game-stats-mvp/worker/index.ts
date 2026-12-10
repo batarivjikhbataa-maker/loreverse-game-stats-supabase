@@ -461,6 +461,31 @@ async function handleManualStats(request: Request, env: Env): Promise<Response> 
 
 
 const GENSHIN_CATALOG_TYPES = ["characters", "weapons", "artifacts", "materials", "enemies"];
+const genshinShowcaseCache = new Map<string, { expiresAt: number; body: unknown }>();
+const GENSHIN_SHOWCASE_CACHE_MAX_ENTRIES = 100;
+
+function cacheGenshinShowcase(uid: string, body: unknown, ttlSeconds: number): void {
+  genshinShowcaseCache.delete(uid);
+  genshinShowcaseCache.set(uid, { body, expiresAt: Date.now() + ttlSeconds * 1000 });
+  while (genshinShowcaseCache.size > GENSHIN_SHOWCASE_CACHE_MAX_ENTRIES) {
+    const oldestKey = genshinShowcaseCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    genshinShowcaseCache.delete(oldestKey);
+  }
+}
+
+function getCachedGenshinShowcase(uid: string): unknown | null {
+  const cached = genshinShowcaseCache.get(uid);
+  if (!cached) return null;
+  if (cached.expiresAt <= Date.now()) {
+    genshinShowcaseCache.delete(uid);
+    return null;
+  }
+  genshinShowcaseCache.delete(uid);
+  genshinShowcaseCache.set(uid, cached);
+  return cached.body;
+}
+
 let genshinCharacterAssetsCache: {
   expiresAt: number;
   body: Record<string, { iconName?: string; sideIconName?: string }>;
@@ -965,10 +990,17 @@ export default {
     }
     if (url.pathname.startsWith("/api/genshin/showcase/") && request.method === "GET") {
       const uid = url.pathname.slice("/api/genshin/showcase/".length);
-      if (!/^\d{9,10}$/.test(uid)) {
+      if (!/^\\d{9,10}$/.test(uid)) {
         const invalid = json({ error: "UID нь 9–10 оронтой тоо байх ёстой." }, 400);
         headers.forEach((value, key) => invalid.headers.set(key, value));
         return invalid;
+      }
+      const cached = getCachedGenshinShowcase(uid);
+      if (cached !== null) {
+        const result = json(cached);
+        result.headers.set("cache-control", "private, max-age=60");
+        headers.forEach((value, key) => result.headers.set(key, value));
+        return result;
       }
       try {
         const upstream = await fetch("https://enka.network/api/uid/" + encodeURIComponent(uid) + "/", {
@@ -997,8 +1029,9 @@ export default {
           return invalidBody;
         }
         const ttl = Math.max(60, Math.min(Number((body as { ttl?: number }).ttl) || 300, 3600));
+        cacheGenshinShowcase(uid, body, ttl);
         const result = json(body);
-        result.headers.set("cache-control", `public, max-age=60, s-maxage=${ttl}`);
+        result.headers.set("cache-control", "private, max-age=60");
         headers.forEach((value, key) => result.headers.set(key, value));
         return result;
       } catch {
