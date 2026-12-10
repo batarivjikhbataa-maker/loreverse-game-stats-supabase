@@ -946,7 +946,7 @@ export default {
       ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
     const genshinCatalogMatch = genshinCatalogParts.length === 1 && genshinCatalogParts[0] ? genshinCatalogParts : null;
     if (genshinCatalogMatch && request.method === "GET") {
-      const response = await handleGenshinCatalog(request, genshinCatalogMatch[1]);
+      const response = await handleGenshinCatalog(request, genshinCatalogMatch[0]);
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;
     }
@@ -954,7 +954,7 @@ export default {
       ? url.pathname.slice("/api/genshin/catalog/".length).split("/") : [];
     const genshinDetailMatch = genshinDetailParts.length === 2 && genshinDetailParts.every(Boolean) ? genshinDetailParts : null;
     if (genshinDetailMatch && request.method === "GET") {
-      const response = await handleGenshinCatalogDetail(genshinDetailMatch[1], genshinDetailMatch[2]);
+      const response = await handleGenshinCatalogDetail(genshinDetailMatch[0], genshinDetailMatch[1]);
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;
     }
