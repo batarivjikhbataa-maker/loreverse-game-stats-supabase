@@ -466,6 +466,96 @@ let genshinCharacterAssetsCache: {
   body: Record<string, { iconName?: string; sideIconName?: string }>;
 } | null = null;
 
+
+const GENSHIN_CATALOG_TYPES = ["characters", "weapons", "artifacts", "materials", "enemies"];
+const genshinCatalogCache = new Map<string, { expiresAt: number; body: unknown }>();
+
+function genshinSlug(value: string): string {
+  return value.trim().toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function fetchGenshinDbNames(type: string): Promise<string[]> {
+  const params = new URLSearchParams({
+    query: "names",
+    matchCategories: "true",
+    queryLanguages: "english",
+    resultLanguage: "english"
+  });
+  const response = await fetch(
+    "https://genshin-db-api.vercel.app/api/v5/" + encodeURIComponent(type) + "?" + params.toString(),
+    { headers: { accept: "application/json", "user-agent": "LOREVERSE-Game-Stats/1.0" }, signal: AbortSignal.timeout(12_000) }
+  );
+  if (!response.ok) throw new Error("genshin-db fallback unavailable");
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || body.length > 5000 ||
+      !body.every(item => typeof item === "string" && item.trim().length > 0)) {
+    throw new Error("genshin-db catalog response invalid");
+  }
+  return body as string[];
+}
+
+async function handleGenshinCatalog(request: Request, type: string): Promise<Response> {
+  if (!GENSHIN_CATALOG_TYPES.includes(type)) {
+    return json({ error: "Дэмжигдээгүй каталогийн төрөл байна" }, 400);
+  }
+  const cached = genshinCatalogCache.get(type);
+  if (cached && cached.expiresAt > Date.now()) {
+    const response = json(cached.body);
+    response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
+    return response;
+  }
+
+  const sources: string[] = [];
+  const nameSets: string[][] = [];
+  try {
+    const response = await fetch("https://genshin.jmp.blue/" + encodeURIComponent(type), {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(20_000)
+    });
+    if (!response.ok) throw new Error("genshindev catalog unavailable");
+    const body: unknown = await response.json();
+    if (!Array.isArray(body) || body.length > 5000 ||
+        !body.every(item => typeof item === "string" && item.trim().length > 0)) {
+      throw new Error("genshindev catalog response invalid");
+    }
+    nameSets.push(body as string[]);
+    sources.push("genshindev/api");
+  } catch { /* The maintained genshin-db source below may still provide a valid catalog. */ }
+
+  try {
+    const names = await fetchGenshinDbNames(type);
+    nameSets.push(names);
+    sources.push("genshin-db");
+  } catch { /* Keep a valid primary catalog if the fallback is unavailable. */ }
+
+  if (!nameSets.length) {
+    return json({ error: "Genshin каталогийн эх сурвалжууд түр боломжгүй байна" }, 503);
+  }
+
+  const items = [...new Set(nameSets.flatMap(names => names.map(genshinSlug))
+    .filter(item => /^[a-z0-9-]{1,100}$/.test(item)))].sort();
+  const body = {
+    gameId: "genshin-impact",
+    type,
+    source: {
+      name: sources.join(" + "),
+      urls: ["https://github.com/theBowja/genshin-db", "https://github.com/theBowja/genshin-db-api", "https://github.com/genshindev/api"],
+      kind: "community",
+      official: false
+    },
+    count: items.length,
+    items
+  };
+  genshinCatalogCache.set(type, { body, expiresAt: Date.now() + 5 * 60 * 1000 });
+  const response = json(body);
+  response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
+  return response;
+}
+
 async function handleGenshinCharacterAssets(request: Request): Promise<Response> {
   const ids = String(new URL(request.url).searchParams.get("ids") || "")
     .split(",").map(value => value.trim())
@@ -682,6 +772,12 @@ export default {
         supportedCatalogs: GENSHIN_CATALOG_TYPES
       });
       response.headers.set("cache-control", "no-store");
+      headers.forEach((value, key) => response.headers.set(key, value));
+      return response;
+    }
+    const genshinCatalogMatch = url.pathname.match(/^\\/api\\/genshin\\/catalog\\/([^/]+)$/);
+    if (genshinCatalogMatch && request.method === "GET") {
+      const response = await handleGenshinCatalog(request, genshinCatalogMatch[1]);
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;
     }
