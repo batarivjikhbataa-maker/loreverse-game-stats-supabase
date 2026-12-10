@@ -26,3 +26,10 @@ Node.js + TypeScript + Express + Supabase (`nfacspfctvunwbxtvvyi`) дээр су
 - **Game Marketplace**: Одоо байгаа `marketplace_listings`-аас тусдаа `game_marketplace_listings` хүснэгт, зар үүсгэх/засах/устгах/мэдээлэх, болон `MARKETPLACE_ADMIN_USER_ID`-тэй яг таарах баталгаажсан Supabase JWT-ээр админ шалгалт хийнэ (`reviewed_by`-д админы UID бичигдэнэ).
 - **Community**: Нийтийн тоглогчдын профайл хайх, шүүх.
 - **RLS ба Аюулгүй байдал**: Бүх хүснэгтэд `auth.uid()` RLS идэвхтэй, `SUPABASE_SERVICE_ROLE_KEY` зөвхөн серверт хадгалагдана.
+## LOREVERSE AI — Монгол анимэ туслах
+- Community UI-ийн баруун доод буланд байрлах ✦ товчоор 2D анимэ дүртэй туслахыг нээнэ.
+- Supabase-д нэвтэрсэн хэрэглэгч /api/ai/chat endpoint-оор асуулт илгээнэ. Endpoint нь одоо байгаа Supabase JWT баталгаажуулалт болон rate limit-ийг ашиглана.
+- AI хариулт Монгол хэлээр гарна; сүүлийн 12 хүртэлх харилцан ярианы мөрийг контекст болгон дамжуулна. Энэ контекст одоогоор тухайн хөтчийн санах ойд байна, төхөөрөмж хооронд синк хийхгүй.
+- Сервер дээр OPENAI_API_KEY тохируулна. Сонголтоор OPENAI_MODEL тохируулж болно; default нь gpt-4.1-mini. API key-г frontend-д бүү байршуул.
+- Дуугаар асуух нь browser-ийн Web Speech Recognition-ийг, хариултыг унших нь browser-ийн Speech Synthesis-ийг ашиглана. Монгол хэлний танилт болон Монгол TTS дуу хоолой нь хэрэглэгчийн browser/OS дэмжлэгээс хамаарна; дэмжлэггүй үед текст чат ажиллана.
+- Хөгжүүлэлтийн шалгалт: npm run typecheck (API workspace), мөн npm --prefix community-ui run lint ба npm --prefix community-ui run build.
