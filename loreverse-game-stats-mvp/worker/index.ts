@@ -468,6 +468,9 @@ let genshinCharacterAssetsCache: {
 
 
 const genshinCatalogCache = new Map<string, { expiresAt: number; body: unknown }>();
+const GENSHIN_CACHE_TTL_MS = 5 * 60 * 1000;
+const GENSHIN_CACHE_MAX_ENTRIES = 200;
+const GENSHIN_UPSTREAM_TIMEOUT_MS = 20_000;
 
 function genshinSlug(value: string): string {
   return value.trim().toLowerCase()
@@ -477,6 +480,70 @@ function genshinSlug(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function cacheGenshinCatalog(key: string, body: unknown): void {
+  genshinCatalogCache.delete(key);
+  genshinCatalogCache.set(key, { body, expiresAt: Date.now() + GENSHIN_CACHE_TTL_MS });
+  while (genshinCatalogCache.size > GENSHIN_CACHE_MAX_ENTRIES) {
+    const oldestKey = genshinCatalogCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    genshinCatalogCache.delete(oldestKey);
+  }
+}
+
+function getCachedGenshinCatalog(key: string): unknown | null {
+  const cached = genshinCatalogCache.get(key);
+  if (!cached) return null;
+  if (cached.expiresAt <= Date.now()) {
+    genshinCatalogCache.delete(key);
+    return null;
+  }
+  // Refresh insertion order so the cache behaves as a bounded LRU.
+  genshinCatalogCache.delete(key);
+  genshinCatalogCache.set(key, cached);
+  return cached.body;
+}
+
+async function fetchGenshinJson(url: string, timeoutMs = GENSHIN_UPSTREAM_TIMEOUT_MS): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { accept: "application/json", "user-agent": "LOREVERSE-Game-Stats/1.0" },
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (response.status === 404) {
+        const error = new Error("Genshin мэдээлэл олдсонгүй") as Error & { status?: number };
+        error.status = 404;
+        throw error;
+      }
+      if (!response.ok) {
+        const error = new Error("Genshin upstream unavailable") as Error & { status?: number };
+        error.status = response.status === 429 || response.status >= 500 ? 503 : 502;
+        throw error;
+      }
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        const error = new Error("Genshin upstream returned non-JSON data") as Error & { status?: number };
+        error.status = 502;
+        throw error;
+      }
+      const body: unknown = await response.json();
+      if (JSON.stringify(body).length > 1_500_000) {
+        const error = new Error("Genshin upstream response is too large") as Error & { status?: number };
+        error.status = 502;
+        throw error;
+      }
+      return body;
+    } catch (error) {
+      lastError = error;
+      const status = Number((error as { status?: number }).status) || 0;
+      if (status === 404 || (status > 0 && status < 500 && status !== 429) || attempt === 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Genshin upstream unavailable");
+}
+
 async function fetchGenshinDbNames(type: string): Promise<string[]> {
   const params = new URLSearchParams({
     query: "names",
@@ -484,12 +551,10 @@ async function fetchGenshinDbNames(type: string): Promise<string[]> {
     queryLanguages: "english",
     resultLanguage: "english"
   });
-  const response = await fetch(
+  const body = await fetchGenshinJson(
     "https://genshin-db-api.vercel.app/api/v5/" + encodeURIComponent(type) + "?" + params.toString(),
-    { headers: { accept: "application/json", "user-agent": "LOREVERSE-Game-Stats/1.0" }, signal: AbortSignal.timeout(12_000) }
+    12_000
   );
-  if (!response.ok) throw new Error("genshin-db fallback unavailable");
-  const body: unknown = await response.json();
   if (!Array.isArray(body) || body.length > 5000 ||
       !body.every(item => typeof item === "string" && item.trim().length > 0)) {
     throw new Error("genshin-db catalog response invalid");
@@ -497,39 +562,59 @@ async function fetchGenshinDbNames(type: string): Promise<string[]> {
   return body as string[];
 }
 
-async function handleGenshinCatalog(request: Request, type: string): Promise<Response> {
+async function fetchGenshinGithubCatalog(type: string): Promise<string[]> {
+  const url = "https://api.github.com/repos/genshindev/api/contents/assets/data/" +
+    encodeURIComponent(type) + "?ref=mistress";
+  const body = await fetchGenshinJson(url, 12_000);
+  if (!Array.isArray(body)) throw new Error("GitHub catalog response invalid");
+  return body
+    .filter((entry): entry is { name: string; type: string } =>
+      !!entry && typeof entry === "object" &&
+      typeof (entry as { name?: unknown }).name === "string" &&
+      (entry as { type?: unknown }).type === "dir")
+    .map(entry => entry.name)
+    .filter(name => /^[a-z0-9-]{1,100}$/.test(name))
+    .sort();
+}
+
+function genshinCatalogResponse(body: unknown): Response {
+  const response = json(body);
+  response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
+  return response;
+}
+
+async function handleGenshinCatalog(_request: Request, type: string): Promise<Response> {
   if (!GENSHIN_CATALOG_TYPES.includes(type)) {
     return json({ error: "Дэмжигдээгүй каталогийн төрөл байна" }, 400);
   }
-  const cached = genshinCatalogCache.get(type);
-  if (cached && cached.expiresAt > Date.now()) {
-    const response = json(cached.body);
-    response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
-    return response;
-  }
+  const cached = getCachedGenshinCatalog(type);
+  if (cached !== null) return genshinCatalogResponse(cached);
 
   const sources: string[] = [];
   const nameSets: string[][] = [];
   try {
-    const response = await fetch("https://genshin.jmp.blue/" + encodeURIComponent(type), {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(20_000)
-    });
-    if (!response.ok) throw new Error("genshindev catalog unavailable");
-    const body: unknown = await response.json();
+    const body = await fetchGenshinJson("https://genshin.jmp.blue/" + encodeURIComponent(type));
     if (!Array.isArray(body) || body.length > 5000 ||
         !body.every(item => typeof item === "string" && item.trim().length > 0)) {
       throw new Error("genshindev catalog response invalid");
     }
     nameSets.push(body as string[]);
     sources.push("genshindev/api");
-  } catch { /* The maintained genshin-db source below may still provide a valid catalog. */ }
+  } catch { /* Continue through the same fallback chain as Express. */ }
+
+  if (!nameSets.length) {
+    try {
+      const names = await fetchGenshinGithubCatalog(type);
+      nameSets.push(names);
+      sources.push("genshindev/api-github");
+    } catch { /* genshin-db may still provide the catalog. */ }
+  }
 
   try {
     const names = await fetchGenshinDbNames(type);
     nameSets.push(names);
     sources.push("genshin-db");
-  } catch { /* Keep a valid primary catalog if the fallback is unavailable. */ }
+  } catch { /* Keep a valid catalog from an earlier source. */ }
 
   if (!nameSets.length) {
     return json({ error: "Genshin каталогийн эх сурвалжууд түр боломжгүй байна" }, 503);
@@ -549,12 +634,9 @@ async function handleGenshinCatalog(request: Request, type: string): Promise<Res
     count: items.length,
     items
   };
-  genshinCatalogCache.set(type, { body, expiresAt: Date.now() + 5 * 60 * 1000 });
-  const response = json(body);
-  response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
-  return response;
+  cacheGenshinCatalog(type, body);
+  return genshinCatalogResponse(body);
 }
-
 
 async function handleGenshinCatalogDetail(type: string, slug: string): Promise<Response> {
   if (!GENSHIN_CATALOG_TYPES.includes(type)) {
@@ -564,72 +646,63 @@ async function handleGenshinCatalogDetail(type: string, slug: string): Promise<R
     return json({ error: "Нэршлийн формат буруу байна" }, 400);
   }
   const cacheKey = type + "/" + slug;
-  const cached = genshinCatalogCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    const response = json(cached.body);
-    response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
-    return response;
-  }
+  const cached = getCachedGenshinCatalog(cacheKey);
+  if (cached !== null) return genshinCatalogResponse(cached);
 
   let primary: Record<string, unknown> | null = null;
-  let github: Record<string, unknown> | null = null;
-  let structured: Record<string, unknown> | null = null;
+  let primarySource = "genshindev/api";
   try {
-    const response = await fetch("https://genshin.jmp.blue/" + encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "?lang=en", {
-      headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000)
-    });
-    if (!response.ok) throw new Error("primary detail unavailable");
-    const body: unknown = await response.json();
-    if (body && typeof body === "object" && !Array.isArray(body) && JSON.stringify(body).length <= 1_500_000) {
-      primary = body as Record<string, unknown>;
-    }
-  } catch { /* Try maintained GitHub and genshin-db fallbacks. */ }
-
-  try {
-    const response = await fetch(
-      "https://raw.githubusercontent.com/genshindev/api/mistress/assets/data/" +
-      encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "/en.json",
-      { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12_000) }
+    const body = await fetchGenshinJson(
+      "https://genshin.jmp.blue/" + encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "?lang=en"
     );
-    if (response.ok) {
-      const body: unknown = await response.json();
-      if (body && typeof body === "object" && !Array.isArray(body) && JSON.stringify(body).length <= 1_500_000) {
-        github = body as Record<string, unknown>;
+    if (body && typeof body === "object" && !Array.isArray(body)) primary = body as Record<string, unknown>;
+  } catch {
+    // Express falls back to the maintained GitHub JSON only when the primary API fails.
+    try {
+      const body = await fetchGenshinJson(
+        "https://raw.githubusercontent.com/genshindev/api/mistress/assets/data/" +
+        encodeURIComponent(type) + "/" + encodeURIComponent(slug) + "/en.json",
+        12_000
+      );
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        primary = body as Record<string, unknown>;
+        primarySource = "genshindev/api-github";
       }
-    }
-  } catch { /* Continue with available provider data. */ }
+    } catch { /* genshin-db may still resolve this item. */ }
+  }
 
+  let structured: Record<string, unknown> | null = null;
   try {
     const names = await fetchGenshinDbNames(type);
     const canonicalName = names.find(name => genshinSlug(name) === slug);
     if (canonicalName) {
       const params = new URLSearchParams({
-        query: canonicalName, dumpResult: "true",
-        queryLanguages: "english", resultLanguage: "english"
+        query: canonicalName,
+        dumpResult: "true",
+        queryLanguages: "english",
+        resultLanguage: "english"
       });
-      const response = await fetch(
+      const body = await fetchGenshinJson(
         "https://genshin-db-api.vercel.app/api/v5/" + encodeURIComponent(type) + "?" + params.toString(),
-        { headers: { accept: "application/json", "user-agent": "LOREVERSE-Game-Stats/1.0" }, signal: AbortSignal.timeout(12_000) }
+        12_000
       );
-      if (response.ok) {
-        const body: unknown = await response.json();
-        const result = body && typeof body === "object" && !Array.isArray(body)
-          ? (body as { result?: unknown }).result : null;
-        if (result && typeof result === "object" && !Array.isArray(result)) {
-          structured = result as Record<string, unknown>;
-        }
+      const result = body && typeof body === "object" && !Array.isArray(body)
+        ? (body as { result?: unknown }).result : null;
+      if (result && typeof result === "object" && !Array.isArray(result)) {
+        structured = result as Record<string, unknown>;
       }
     }
-  } catch { /* Preserve the valid responses from other sources. */ }
+  } catch { /* Preserve valid primary or GitHub data. */ }
 
-  if (!primary && !github && !structured) {
+  if (!primary && !structured) {
     return json({ error: "Энэ мэдээлэл эх сурвалжуудаас олдсонгүй эсвэл түр боломжгүй байна" }, 503);
   }
-  const data = { ...(github || {}), ...(primary || {}), ...(structured || {}) };
+
+  // Match Express precedence: primary (or its GitHub fallback), then genshin-db.
+  const data = { ...(primary || {}), ...(structured || {}) };
   const sourceNames = [
     structured ? "genshin-db" : null,
-    primary ? "genshindev/api" : null,
-    github ? "genshindev/api-github" : null
+    primary ? primarySource : null
   ].filter(Boolean);
   const body = {
     gameId: "genshin-impact", type, slug, language: "en",
@@ -640,10 +713,8 @@ async function handleGenshinCatalogDetail(type: string, slug: string): Promise<R
     },
     data
   };
-  genshinCatalogCache.set(cacheKey, { body, expiresAt: Date.now() + 5 * 60 * 1000 });
-  const response = json(body);
-  response.headers.set("cache-control", "public, max-age=300, stale-while-revalidate=600");
-  return response;
+  cacheGenshinCatalog(cacheKey, body);
+  return genshinCatalogResponse(body);
 }
 
 async function handleGenshinCharacterAssets(request: Request): Promise<Response> {
