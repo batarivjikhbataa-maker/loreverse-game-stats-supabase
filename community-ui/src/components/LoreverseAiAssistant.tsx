@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, Mic, MicOff, Volume2, VolumeX, X, Sparkles, RotateCcw } from 'lucide-react';
+import { Send, Mic, MicOff, Volume2, VolumeX, X, Sparkles, RotateCcw } from 'lucide-react';
 
 type ChatLine = { role: 'user' | 'assistant'; content: string };
 type RecognitionResult = { results: ArrayLike<{ 0: { transcript: string } }> };
